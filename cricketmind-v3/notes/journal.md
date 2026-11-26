@@ -2723,3 +2723,41 @@ counts word lies and number lies apart. All four follow from D-088.
 **The architecture:** two stale lines corrected (the premise, the risk table) and C7's text. Still
 version 4: the nodes, the checks and the invariants are the same, and what changed is how they are
 built. A version 5 would be for a new design, such as a learned engine with receipts (Phase 9c).
+
+---
+
+## Architecture v5 — 2026-11-27
+
+**Asked by the supervisor:** more autonomous agents; shot classification like any other agent, not
+the centre; automation. **Done:** a new design, `docs/CricketMind_Architecture_v5.pdf` (D-097),
+after a search of how strong agent systems are built: Magentic-One's ledgers, LLMCompiler's plans
+as graphs, ReAct, CRITIC, blackboard systems, HuggingGPT's models as tools, levels of autonomy,
+OpenTelemetry for agents.
+**The idea:** agents decide; code computes; code checks. The agents plan, choose tools, retry and
+ask; only tools make numbers; nothing reaches the reader without the Faith Check.
+**What changes:** an Orchestrator plans and replans; eight specialists choose their own tools;
+the twelve stakeholders become the Writer's audiences; the shot classifier is a tool of the Video
+Analyst; Shot DNA goes; an operations plane automates data, evaluation and monitoring.
+**What stays:** most of Days 1-79, and the fixed workflow as the fallback when the model fails.
+**No code was changed today.** The code follows the plan, one day at a time, from Day 80.
+
+### Plan restructure (v5)
+
+218 days became 233. Days 1-79 keep their numbers. The rest map like this:
+
+| Old days | New days | Note |
+|---|---|---|
+| 67, 78 | 95, 96 | The first real runs, now of the autonomous graph |
+| — | 80-97 | New: Phase 5R, autonomous agents |
+| 80-91 | 98-109 | The web API |
+| — | 110-117 | New: Phase 6A, automation |
+| 92-111 | 118-137 | The website |
+| 112-128 | 138-148 | Video, now perception as a tool: 114-115 → 140; 117-119 → 142; 120-121 → 143; 122 and 126 → 144; 127-128 → 148 |
+| 129-144 | 149-156 | Shots in history, optional: 130-131 → 150; 133-134 → 152; 138, 139, 141 → 155; 140, 142-144 → 156; 137 dropped |
+| 145-173 | 157-185 | Football, the learned model, and evaluation to the routers |
+| — | 186-188 | New: autonomy and automation in the evaluation |
+| 174-218 | 189-233 | Evaluation from the practice set; ship it; the paper |
+
+The final exam runs on Day 193 (was 178); the football exam is written on Day 157 and run on Day
+162 (were 145 and 150); CricShot's package arrives on Day 138 (was 112). Day numbers in older
+entries of `decisions.md`, `evidence.md` and `limitations.md` are the old ones.

@@ -1,0 +1,918 @@
+% =====================================================================
+%  CricketMind -- Architecture v5
+%  Autonomous Agents, Verified Claims
+%
+%  Revision notes vs. v4 (requested by the supervisor, 2026-11-27):
+%    * Agents are autonomous: an orchestrator plans with ledgers and
+%      replans; specialists choose their own tools in a loop.
+%    * Shot classification is no longer a stage at the entrance: it is a
+%      tool used by one specialist, the Video Analyst, when a plan needs it.
+%    * Automation: data refresh, continuous evaluation, tracing,
+%      monitoring, proactive briefs and durable runs.
+%    * Kept: numbers only from code (I1-I3), the Faith Check C1-C7,
+%      receipts (I8), and honest answers (I9).
+%
+%  Status: design. The v4 build (plan days 1-79) is reused; nothing of
+%  v5's new control flow is built yet.
+%  Compile with: pdflatex CricketMind_Architecture_v5.tex   (run twice)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{capt-of}
+\usepackage[section]{placeins}
+\usepackage[font=small,labelfont=bf,hypcap=false]{caption}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+\def\UrlBreaks{\do\/\do-\do\_}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\newenvironment{keep}{\par\medskip\noindent\begin{minipage}{\textwidth}\centering}{\end{minipage}\par\medskip}
+
+% ---------------------------------------------------------------- colours
+\definecolor{encblue}{RGB}{31,58,110}
+\definecolor{fuseteal}{RGB}{17,110,110}
+\definecolor{retbrown}{RGB}{124,76,38}
+\definecolor{svcorange}{RGB}{176,90,20}
+\definecolor{routeviolet}{RGB}{88,48,132}
+\definecolor{agentgreen}{RGB}{27,94,58}
+\definecolor{gatered}{RGB}{170,30,40}
+\definecolor{gatepurple}{RGB}{112,44,132}
+\definecolor{dbtan}{RGB}{222,196,160}
+\definecolor{outgrey}{RGB}{45,45,50}
+\definecolor{gateslate}{RGB}{72,88,104}
+
+% ---------------------------------------------------------------- styles
+\tikzset{
+  base/.style   = {draw, rounded corners=2pt, align=center, font=\small,
+                   minimum width=2.9cm, minimum height=1.1cm, inner sep=3pt,
+                   line width=0.7pt},
+  svc/.style    = {base, fill=svcorange,   text=white, draw=svcorange!55!black},
+  route/.style  = {base, fill=routeviolet, text=white, draw=routeviolet!55!black},
+  agent/.style  = {base, fill=agentgreen,  text=white, draw=agentgreen!55!black},
+  outnode/.style= {base, fill=outgrey,     text=white, draw=black},
+  gate/.style   = {draw, diamond, aspect=2.0, align=center,
+                   font=\footnotesize\bfseries, inner sep=2pt, line width=0.7pt},
+  faithgate/.style = {gate, fill=gatepurple, text=white, draw=gatepurple!55!black},
+  entrygate/.style = {gate, fill=gateslate,  text=white, draw=gateslate!55!black},
+  db/.style     = {draw, cylinder, shape border rotate=90, aspect=0.28,
+                   fill=dbtan, align=center, font=\scriptsize,
+                   minimum width=1.8cm, minimum height=1.0cm, line width=0.7pt},
+  flow/.style   = {-{Stealth[length=2.4mm]}, line width=0.9pt, draw=black!72},
+  both/.style   = {{Stealth[length=2.4mm]}-{Stealth[length=2.4mm]},
+                   line width=0.9pt, draw=black!72},
+  redloop/.style= {-{Stealth[length=2.4mm]}, line width=0.9pt,
+                   draw=gatered, dashed, dash pattern=on 4pt off 2.5pt},
+  planloop/.style = {-{Stealth[length=2.4mm]}, line width=0.9pt,
+                   draw=routeviolet, dashed, dash pattern=on 4pt off 2.5pt},
+  yield/.style  = {-{Stealth[length=2.2mm]}, line width=0.8pt,
+                   draw=agentgreen!85, dashed, dash pattern=on 3pt off 2pt},
+  static/.style = {-{Stealth[length=2.2mm]}, line width=0.8pt, draw=black!55,
+                   dash pattern=on 1.5pt off 1.5pt},
+  withhold/.style = {-{Stealth[length=2.2mm]}, line width=0.8pt,
+                   draw=black!45, dashed, dash pattern=on 3pt off 2pt},
+  elab/.style   = {font=\scriptsize\itshape, inner sep=1.5pt, fill=white},
+  plane/.style  = {draw=#1!55, fill=#1!5, rounded corners=5pt, line width=0.9pt},
+  planetitle/.style = {font=\small\bfseries, text=#1!75!black, anchor=west},
+  spec/.style   = {agent, minimum width=2.7cm, minimum height=1.15cm,
+                   font=\scriptsize},
+  tool/.style   = {svc, minimum width=5.2cm, minimum height=1.0cm,
+                   font=\scriptsize},
+  ledger/.style = {base, fill=dbtan!55, text=black, draw=retbrown,
+                   minimum width=10cm, font=\scriptsize},
+  ops/.style    = {base, fill=gateslate!12, text=black, draw=gateslate,
+                   minimum width=4.4cm, minimum height=1.0cm, font=\scriptsize},
+  trig/.style   = {base, fill=white, text=black, draw=black!60,
+                   minimum width=3.2cm, minimum height=0.8cm, font=\scriptsize},
+  group/.style  = {draw=#1, dashed, rounded corners=3pt, inner sep=6pt,
+                   line width=0.8pt},
+}
+
+\title{\textbf{CricketMind}\\[0.3em]
+       \large Autonomous Agents, Verified Claims\\[0.2em]
+       \normalsize Thesis Architecture Draft --- Version 5}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+\begin{center}
+\fbox{\parbox{0.92\textwidth}{\small
+\textbf{Status.} This is a design. It answers three requests from the
+supervisor (27 November 2026): the agents must be more autonomous; shot
+classification must be one agent's tool like any other, not the centre of the
+system; and the system must be automated. What is built is Version~4's code, up
+to day 79 of the plan (the claim language, the Faith Check, the engines on real
+Cricsheet data, the question reader, the router and twelve agents run with
+scripted words; 1,331 tests). Version~5 reuses most of it. None of Version~5's
+new control flow is built yet. Every number here is a design parameter or a
+figure cited from the literature. The accuracy of the shot classifier belongs to
+a separate study and is not reported here.}}
+\end{center}
+
+% =====================================================================
+\section{What Changes in Version 5, and Why}
+
+Version~4 is a fixed flowchart. A question enters through the video path, the
+shot classifier and a ``Shot DNA'' record; the engines compute everything that
+fits the question; a router picks agents; each agent fills in one sentence.
+That design made every number checkable, but it has three weaknesses the
+supervisor named:
+
+\begin{enumerate}[leftmargin=1.6em]
+\item \textbf{The agents are not autonomous.} They choose no step, call no tool,
+  and cannot look for more evidence, ask a question back or change the plan.
+  The flowchart decides everything; the language model only writes words.
+\item \textbf{Shot classification sits at the centre.} The entrance of the graph
+  is the clip path (N1--N5, the confidence gate, N2b) and the Shot DNA record
+  (N6); the running example is a shot comparison; and the plan spends 33 days on
+  shots alone (17 on video, 16 on reading shots from commentary). Most cricket
+  questions have no clip and need no shot.
+\item \textbf{Nothing is automated.} Data is loaded by hand, evaluation is run by
+  hand, and nothing watches the system once it runs.
+\end{enumerate}
+
+\noindent Version~5 keeps what made Version~4 trustworthy and changes who
+decides. Its design in one sentence:
+
+\begin{center}
+\fbox{\parbox{0.86\textwidth}{\centering
+\textbf{Agents decide. Code computes. Code checks.}\\[2pt]
+\small The language-model agents plan, choose tools, retry and ask; only code
+produces a number; and nothing reaches the reader without passing the Faith
+Check.}}
+\end{center}
+
+\noindent This is \emph{bounded autonomy}: the agents are free inside an
+envelope, and the envelope is enforced by code, not by the model's good
+behaviour. Table~\ref{tab:changes} maps the requests to the changes.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.2cm}
+                  >{\raggedright\arraybackslash}p{5.6cm}
+                  >{\raggedright\arraybackslash}p{6.8cm}@{}}
+\toprule
+\textbf{Request} & \textbf{Version 4} & \textbf{Version 5} \\
+\midrule
+More autonomous agents & A fixed flowchart; the router picks agents; agents fill one sentence & An Orchestrator plans with a task ledger and replans; specialists choose their own tools in a loop; the system asks the user when unsure (Section~\ref{sec:control}) \\
+Shot classification like any other agent & The clip path and Shot DNA are the entrance; 33 plan days on shots & Perception is a tool of one specialist, the Video Analyst, called only when a plan needs it; Shot DNA is removed; the commentary bridge is optional (Section~\ref{sec:evidence}) \\
+Automation & None & An operations plane: data refresh, continuous evaluation, tracing, monitoring, proactive briefs, durable runs (Section~\ref{sec:ops}) \\
+\midrule
+Kept & Numbers only from code; Faith Check C1--C7; receipts; honest answers & The same, with C1 also checking that each claim's fact came from a tool the agent may use \\
+\bottomrule
+\end{tabular}
+\caption{The supervisor's three requests, and what changes.}
+\label{tab:changes}
+\end{table}
+
+% =====================================================================
+\section{Design Invariants}
+\label{sec:invariants}
+
+Version~5 keeps Version~4's nine invariants, rewords two of them, and adds three.
+
+\begin{description}[leftmargin=1.2em,style=nextline,itemsep=2pt]
+\item[I1 --- Numeric authority.] Only tools produce numbers, and every tool is
+  code: counted from history (D), simulated (P) or measured from a clip (M). No
+  number is ever produced by a language model.
+\item[I2 --- No hollow claims.] Every tool and every claim type resolves to a
+  registered engine with words to show it. This is checked when the graph is
+  built.
+\item[I3 --- Agents never type numbers.] Agents write words with slots; a slot
+  points to a fact in the ledger; the renderer fills it in.
+\item[I4 --- Uncertainty travels with the claim.] Unchanged.
+\item[I5 --- No measurement without a clip.] Unchanged.
+\item[I6 --- Bounded autonomy.] Every loop and every agent has a budget: rounds,
+  replans, tool calls, regenerations, active agents, and a cap on model calls per
+  question (Table~\ref{tab:bounds}). The worst case stays a sum.
+\item[I7 --- No unsupported judgment.] Unchanged.
+\item[I8 --- Every number can be re-checked.] Unchanged: each fact keeps the
+  receipt of the tool call that made it.
+\item[I9 --- Every question gets an honest answer.] Unchanged, and now also when a
+  budget runs out: the answer says what it could not finish.
+\item[I10 --- Autonomy is bounded by verification (new).] An agent may choose any
+  plan and any tool on its allow-list, but nothing it writes reaches the reader
+  without passing the Faith Check, and the Faith Check is code.
+\item[I11 --- Perception is a tool, not a stage (new).] No step waits for a clip
+  unless the plan asked for one. A text question never runs the shot classifier.
+\item[I12 --- Every run is resumable and traceable (new).] The state is saved after
+  every step, so a run stopped by a power cut resumes; every plan, tool call and
+  check is traced.
+\end{description}
+
+% =====================================================================
+\section{The Architecture at a Glance}
+
+Figure~\ref{fig:arch-v5} shows four planes. The \textbf{control plane} decides:
+it reads the question, plans, and runs autonomous specialists. The
+\textbf{evidence plane} computes: typed tools around the engines, the clip
+models and the registers, and a shared fact ledger. The \textbf{assurance plane}
+checks: the Faith Check, a reviewer, the writer and the answer. The
+\textbf{operations plane} automates the rest. Only the control plane uses a
+language model to make decisions; the other three are code, except the writer,
+whose words are checked again.
+
+\begin{figure}[p]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+
+% ---------------------------------------------------------------- planes
+\draw[plane=routeviolet] (-0.8,-1.15) rectangle (12.45,-13.8);
+\node[planetitle=routeviolet] at (-0.6,-1.55) {CONTROL: decides};
+\draw[plane=svcorange] (13.0,-1.15) rectangle (26.2,-13.8);
+\node[planetitle=svcorange] at (13.2,-1.55) {EVIDENCE: computes, in code};
+\draw[plane=gatepurple] (-1.6,-14.3) rectangle (26.2,-18.1);
+\node[planetitle=gatepurple, anchor=east] at (26.0,-14.7) {ASSURANCE: checks, in code};
+\draw[plane=gateslate] (-1.6,-18.6) rectangle (26.2,-21.0);
+\node[planetitle=gateslate] at (-1.4,-18.95) {OPERATIONS: automates};
+
+% ---------------------------------------------------------------- triggers
+\node[trig] (t1) at (4.4,0.1) {A question\\(and a clip, if any)};
+\node[trig] (t2) at (8.2,0.1) {A schedule or an event\\(new matches, a watchlist)};
+
+% ---------------------------------------------------------------- control
+\node[route, minimum width=5.5cm] (reader) at (6.2,-2.9)
+  {\textbf{Reader} (was N3)\\kind, subject, premise; read-back};
+\node[route, minimum width=5.5cm, minimum height=1.5cm] (orch) at (6.2,-4.9)
+  {\textbf{Orchestrator} (was N10)\\task ledger, progress ledger:\\plans, dispatches, replans, asks};
+
+\node[spec] (s1) at (1.7,-7.7)   {\textbf{Batting}\\Analyst};
+\node[spec] (s2) at (4.65,-7.7)  {\textbf{Bowling}\\Analyst};
+\node[spec] (s3) at (7.6,-7.7)   {\textbf{Forecaster}\\(predictions)};
+\node[spec] (s4) at (10.55,-7.7) {\textbf{Venue}\\Analyst};
+\node[spec] (s5) at (1.7,-9.7)   {\textbf{Team and}\\\textbf{Match} Analyst};
+\node[spec] (s6) at (4.65,-9.7)  {\textbf{Workload}\\Monitor};
+\node[spec] (s7) at (7.6,-9.7)   {\textbf{Video}\\Analyst};
+\node[spec] (s8) at (10.55,-9.7) {\textbf{Knowledge}\\Agent (was N11m)};
+\node[group=agentgreen, fit=(s1)(s8)] (specs) {};
+\node[elab, anchor=west, fill=none] at (4.9,-10.85)
+  {specialists: each a tool-using loop; their claims point to facts};
+
+\draw[flow] (t1.south) -- (t1.south |- reader.north);
+\draw[flow] (t2.south) -- (t2.south |- reader.north);
+\draw[flow] (reader) -- (orch);
+\draw[flow] (orch.south) -- (orch.south |- specs.north)
+  node[elab, midway, right] {sub-tasks, side by side};
+
+% ---------------------------------------------------------------- evidence
+\node[db] (d1) at (15.8,-3.05) {Cricsheet\\snapshot};
+\node[db] (d2) at (19.6,-3.05) {CricShot package,\\pose model};
+\node[db] (d3) at (23.4,-3.05) {The Laws\\(if permitted)};
+
+\node[tool] (k1) at (16.6,-5.3) {\textbf{Count}: N8 M1--M5\\any measure $\times$ filters};
+\node[tool] (k2) at (22.4,-5.3) {\textbf{Simulate}: N9 T1 (dismissal),\\T2 (what-if between bowlers)};
+\node[tool] (k3) at (16.6,-6.8) {\textbf{Perceive}: the shot (CricShot's\\agent), the pose and posture};
+\node[tool] (k4) at (22.4,-6.8) {\textbf{Look up}: players, grounds,\\teams (the registers)};
+\node[tool] (k5) at (16.6,-8.3) {\textbf{Retrieve}: the Laws\\(only with MCC's permission)};
+\node[tool] (k6) at (22.4,-8.3) {\textbf{Ask the user}:\\pause, then resume};
+\node[group=svcorange, fit=(k1)(k6)] (tools) {};
+\node[elab, anchor=west, fill=none] at (13.9,-9.35)
+  {typed tools: one registry, checked when the graph is built};
+
+\node[ledger] (ledger) at (19.5,-11.0)
+  {\textbf{Fact ledger} (a blackboard): every tool result,\\filed by its subject, with its receipt};
+
+\draw[flow] (d1.south) -- (d1.south |- tools.north);
+\draw[flow] (d2.south) -- (d2.south |- tools.north);
+\draw[flow] (d3.south) -- (d3.south |- tools.north);
+\draw[flow] (23.0,-9.02) -- (23.0,-10.45)
+  node[elab, midway, right] {results and receipts};
+\draw[both] (specs.east |- 0,-7.6) -- (tools.west |- 0,-7.6);
+\node[elab, fill=none] at (12.72,-7.3) {calls};
+\node[elab, fill=none] at (12.72,-7.9) {facts};
+\draw[flow] (orch.east) -- (orch.east -| tools.west)
+  node[elab, midway, above] {look up; ask the user};
+
+% ---------------------------------------------------------------- assurance
+\node[faithgate] (gate) at (3.6,-16.3) {Faith gate\\C1--C7};
+\node[route, minimum width=3.6cm] (rev) at (9.6,-16.3)
+  {\textbf{Reviewer}\\answered the question?};
+\node[agent, minimum width=3.8cm] (writer) at (15.8,-16.3)
+  {\textbf{Writer} (was N12)\\for the audience};
+\node[outnode, minimum width=4.6cm] (answer) at (22.2,-16.3)
+  {\textbf{Answer} (was N13)\\read-back, tags, receipts, withheld};
+\node[elab, fill=none] at (3.6,-17.35) {withheld: listed, never shown};
+
+\draw[yield] (3.6,-10.48) -- (gate.north);
+\node[elab, anchor=west] at (3.75,-12.4) {findings};
+\draw[flow] (gate) -- (rev) node[elab, midway, above] {passed};
+\draw[flow] (rev) -- (writer);
+\draw[flow] (writer) -- (answer);
+\draw[static] (ledger.south) -- (19.5,-13.3) -- (4.6,-13.3) -- (gate.north east);
+\node[elab] at (12.1,-13.05) {asks the tools again; facts and receipts (C2)};
+\draw[redloop] (gate.west) -- (-0.4,-16.3) -- (-0.4,-8.7) -- (specs.west |- 0,-8.7);
+\node[elab, rotate=90] at (-0.4,-12.3) {regenerate, with reasons};
+\draw[planloop] (rev.south) -- (9.6,-17.7) -- (-1.2,-17.7) -- (-1.2,-4.9) -- (orch.west);
+\node[elab, rotate=90] at (-1.2,-6.9) {replan};
+
+% ---------------------------------------------------------------- operations
+\node[ops] (o1) at (2.6,-19.95)  {\textbf{Scheduler}\\daily; after new data};
+\node[ops] (o2) at (7.6,-19.95)  {\textbf{Data refresh}\\new matches, a new snapshot};
+\node[ops] (o3) at (12.6,-19.95) {\textbf{Evaluation gate} (CI)\\tests, the 8 lies, practice set};
+\node[ops] (o4) at (17.6,-19.95) {\textbf{Tracing and monitoring}\\every step; alerts};
+\node[ops] (o5) at (22.6,-19.95) {\textbf{Registry and durable runs}\\prompts, models, checkpoints};
+
+\end{tikzpicture}}
+\caption{CricketMind Version~5. Agents in the control plane decide what to
+do; tools in the evidence plane compute every number and file it, with its
+receipt, in the fact ledger; the assurance plane checks every finding against
+the ledger and the tools before anything is shown; the operations plane
+refreshes the data, evaluates every change, and watches every run. Red: a
+finding that fails goes back to its agent, with the reasons. Violet: a reviewer
+that finds part of the question unanswered asks for a new plan. Each loop has a
+budget (Table~\ref{tab:bounds}).}
+\label{fig:arch-v5}
+\end{figure}
+
+% =====================================================================
+\section{The Control Plane: Who Decides}
+\label{sec:control}
+
+\subsection{The Reader}
+Unchanged from Version~4 (N3): the model reads the question into a structured
+form, and code checks every name, number and value against the question's own
+words; names are found by a small agentic search in the player register. It sets
+the kind of question, the subject, any judgment the question takes for granted
+(I7), and the read-back. If a name or a date is unclear it does not guess: it asks
+the user, through the Orchestrator.
+
+\subsection{The Orchestrator}
+Version~4's router (N10) chose which agents should answer. The Orchestrator
+plans. It follows Magentic-One's design \cite{magentic}: an outer loop keeps a
+\emph{task ledger} (what is known, what is asked, and the plan), and an inner loop
+keeps a \emph{progress ledger} (what each specialist has done and whether the
+work is moving). The plan is a small graph of sub-tasks with their dependencies,
+as in LLMCompiler \cite{llmcompiler}, so independent sub-tasks run side by side.
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item \textbf{Plan.} ``Why is Kohli bad against spin in T20s?'' becomes: the
+  Batting Analyst finds his record against spin and his record against the
+  average batter; the Forecaster is not needed; the answer must test the
+  judgment ``bad'' first.
+\item \textbf{Dispatch.} Ready sub-tasks go to their specialists side by side, at
+  most four at a time.
+\item \textbf{Track and replan.} After each round the progress ledger is updated.
+  If two rounds pass with no new verified finding, the Orchestrator writes a new
+  plan, at most twice.
+\item \textbf{Ask.} Only the Orchestrator talks to the user. When a specialist
+  reports that something is missing (``the workload flag needs a date''), it asks,
+  and the run pauses until the reply (a LangGraph interrupt \cite{langgraph}).
+\item \textbf{Fall back.} If its model's reply fails twice, the plan is made by
+  code: Version~4's capability filter and router rules. \emph{Autonomy when the
+  model can; the fixed workflow when it cannot.}
+\end{itemize}
+
+\noindent A central orchestrator was chosen over a swarm, where agents hand the
+work to each other directly. LangChain's own benchmark found a swarm slightly
+better on its tasks \cite{lcbench}, but CricketMind needs one place that holds
+the budgets, the ledgers and the only line to the user.
+
+\subsection{The specialists}
+Version~4's twelve agents differed only in their voice and their list of
+measures, and eight of them could answer the same batting question. Version~5
+divides the work by \emph{what an agent can find out}, not by who reads the
+answer (Table~\ref{tab:specialists}). Each specialist is a ReAct loop \cite{react}:
+it thinks, calls one of its tools, reads the fact, and decides what to do next,
+until it is done or its tool budget is spent. It can go beyond the obvious: when
+its words would judge a player, it fetches the comparison that can back the
+judgment (C7). It hands in a finding: words with slots, each slot pointing to a
+fact in the ledger. It never types a number (I3).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}
+                  >{\raggedright\arraybackslash}p{4.4cm}
+                  >{\raggedright\arraybackslash}p{7.0cm}
+                  >{\raggedright\arraybackslash}p{0.8cm}@{}}
+\toprule
+\textbf{Specialist} & \textbf{What it finds out} & \textbf{Its tools (the allow-list)} & \textbf{Prov.} \\
+\midrule
+Batting Analyst & A batter's record under any filters; against the average batter; shot against shot, when shots are known & Count: runs, strike rate, dismissal rate, average, boundary and dot-ball share, \texttt{sr\_vs\_average}, \texttt{sr\_difference}; Look up & D \\
+Bowling Analyst & A bowler's record; a batter against a bowler & Count: wickets, economy, bowling strike rate; Look up & D \\
+Forecaster & The chance of a dismissal within $k$ balls; a what-if between two bowlers & Simulate: \texttt{p\_dismissal\_within\_k}, \texttt{matchup\_difference}; Look up & P \\
+Venue Analyst & How a ground plays & Count: first-innings average, chasing win share, pace and spin share of wickets & D \\
+Team and Match Analyst & Results, margins, win shares; DRS reviews & Count: \texttt{team\_win\_share}, margins, \texttt{review\_overturn\_rate}; Look up & D \\
+Workload Monitor & A bowler's recent load, as a flag, never an injury chance & Count: \texttt{workload\_ratio\_flag} & D \\
+Video Analyst & What a clip shows: the shot and how sure; the body's posture & Perceive: CricShot's agent, the pose model; posture measures & M \\
+Knowledge Agent & Rules and terms, in words & Retrieve the Laws (only with MCC's permission); otherwise none & --- \\
+\bottomrule
+\end{tabular}
+\caption{The eight specialists. Each may call only the tools on its list; C1
+checks that every claim's fact came from one of them.}
+\label{tab:specialists}
+\end{table}
+
+\paragraph{The audience.} The twelve stakeholders of Version~2 and Version~4
+\cite{iccit} are kept, as \emph{audiences}: coach, player, scout, fan, medical
+team and the rest. Their voices and their ``never say'' rules (written as twelve
+prompt files on plan day~65) go to the Writer, which writes the verified
+findings for the audience the question comes from. The Orchestrator infers the
+audience from the question (``as a coach''), or uses a general one. So the
+system still serves twelve kinds of people, but a coach's question and a fan's
+question about the same batter are researched once.
+
+\subsection{The autonomy envelope}
+Table~\ref{tab:envelope} states what the agents may decide alone, what they may
+never do, and when they must ask. In the terms of Feng et al.\ \cite{autonomy}, the
+user is a \emph{consultant}: the system works alone and asks only what it cannot
+settle safely.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}
+                  >{\raggedright\arraybackslash}p{5.0cm}
+                  >{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+\textbf{Decides alone} & \textbf{Never} & \textbf{Asks the user} \\
+\midrule
+How to read the question (checked by code) & Produce or change a number & A name several players share \\
+Which specialists, in what order, side by side & Call a tool outside its allow-list & A date a measure needs (``overworked when?'') \\
+Which tools, how many, and with what filters & Write to the data, or act outside it & A clip the question is about, if none came \\
+Whether a judgment needs a comparison, and fetching it & Skip the Faith Check, or show a withheld finding & Nothing else: an unclear audience gets the general voice \\
+When to replan, and when to stop & Exceed a budget & \\
+For whom to write & State an injury chance, a salary or a feeling & \\
+\bottomrule
+\end{tabular}
+\caption{The autonomy envelope. The middle column is enforced by code.}
+\label{tab:envelope}
+\end{table}
+
+% =====================================================================
+\section{The Evidence Plane: Where Numbers Come From}
+\label{sec:evidence}
+
+\paragraph{Typed tools.} Every engine of Version~4 becomes a tool with a typed
+input (a subject and its filters) and a typed output (a fact with its sample, its
+range and its receipt). The tools are read-only, run locally, and hold no other
+authority: the security reviews of the Model Context Protocol show the risk of
+tools that can do more than they need \cite{mcpsec}. Their schemas follow the
+protocol, so other assistants could use them too. The registry of claim types
+becomes the registry of tools, and the start-up check of Version~4 (I2) now
+covers both.
+
+\paragraph{The fact ledger.} Tool results are written to the ledger by the tool
+layer, never by an agent. The ledger is a blackboard \cite{blackboard1,blackboard2}:
+every specialist can read what the others found, so the Venue Analyst and the
+Batting Analyst never count the same balls twice. Facts are filed by subject, as
+in Version~4, so one player's number can never be passed off as another's. This
+is the idea of proof-carrying numbers and tool receipts \cite{pcn,receipts},
+applied to a team of agents.
+
+\paragraph{Perception is a tool.} The shot classifier is treated the way
+HuggingGPT and ViperGPT treat vision models: an expert model that an agent calls
+when it needs one \cite{hugginggpt,vipergpt}. CricShot's agent \cite{cricshot10k}
+stays exactly as it is handed over: a frozen package with its own frame picking,
+batter crop, fast model, experts and refusal. It is wrapped in two tools,
+\emph{classify the shot} and \emph{measure the pose}. The Video Analyst calls
+them only when a plan asks what a clip shows. Its answers become measured facts
+(M) with their confidence and status (\texttt{ok}, \texttt{low\_confidence},
+\texttt{cannot\_classify}); a low confidence is reported as such, never retried
+blindly. Version~4's Shot DNA record is removed: there is nothing for the other
+agents to wait for.
+
+\paragraph{Shots in history become optional.} Reading which shot was played on
+each past ball from commentary text (Version~4's ``bridge'') added shot filters
+to the counts. In Version~5 it is an optional extension, behind a go/no-go
+decision on the commentary's licence: if it is built, the Count tool gains one
+more filter; if not, nothing else changes.
+
+% =====================================================================
+\section{The Assurance Plane: Nothing Unchecked Is Shown}
+
+\paragraph{The Faith Check.} Checks C1--C7 are unchanged (Table~\ref{tab:checks}).
+C1 gains one rule: each claim's fact must be in this run's ledger, made by a tool
+on the claiming agent's allow-list. C2 still asks the tool again with the claim's
+subject, compares the answer, and keeps the receipt. A finding that fails goes
+back to its specialist with the reasons, at most twice, and is then withheld.
+This is an evaluator--optimizer loop \cite{effective} whose evaluator is code,
+in the spirit of CRITIC \cite{critic}: the feedback comes from tools, not from
+the model judging itself.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}
+                  >{\raggedright\arraybackslash}p{12.4cm}@{}}
+\toprule
+\textbf{Check} & \textbf{What it stops} \\
+\midrule
+C1 Registry & A claim type no tool computes; a fact the agent may not use, or that is not in the ledger; a reply that cannot be read \\
+C2 Re-query & A wrong value, or the right value for the wrong subject \\
+C3 Evidence floor & A small sample stated without saying so \\
+C4 Wording & Words too strong for a chance; a difference that may be nothing; a workload flag's words beyond the flag \\
+C5 No typed numbers & A number typed in the words \\
+C6 Names agree & A player, team or ground named that the claim is not about \\
+C7 Judgments backed & Praise or blame with no comparison behind it, or a superlative \\
+\bottomrule
+\end{tabular}
+\caption{The Faith Check, unchanged from Version~4 but for C1's new rule.}
+\label{tab:checks}
+\end{table}
+
+\paragraph{The Reviewer.} After the findings pass, a language-model reviewer asks
+one question: does what passed answer what was asked? If part is missing, it can
+ask the Orchestrator for one new plan. It cannot pass, change or block a
+number; its false alarms are counted in the evaluation.
+
+\paragraph{The Writer and the Answer.} As in Version~4 (N12, N13): the Writer joins
+the findings for the audience under the same rules (slots only, C3--C7 again);
+the Answer shows the read-back, the test of a judgment, the findings with their
+tags, what was withheld, what was missing, and a receipt for every number. When a
+budget runs out, it says what was not finished (I9).
+
+% =====================================================================
+\section{The Orchestration Loop and Its Budgets}
+
+Figure~\ref{fig:loop} shows one question's journey. Every loop in it has a
+budget (Table~\ref{tab:bounds}), so the cost of a question stays bounded (I6).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.86\textwidth}{!}{%
+\begin{tikzpicture}
+\node[trig, minimum width=6cm] (q) at (0,0) {A question (and a clip, if any)};
+\node[route, minimum width=6cm] (read) at (0,-1.5)
+  {\textbf{Read and check}\\the model reads, the code checks};
+\node[entrygate] (unsure) at (0,-3.2) {Unsure?};
+\node[trig, minimum width=3.4cm, minimum height=1.0cm] (ask) at (5.4,-3.2)
+  {\textbf{Ask the user}\\pause; resume on the reply};
+\node[route, minimum width=6cm] (plan) at (0,-5.0)
+  {\textbf{Plan}: the task ledger\\what is known; sub-tasks as a small graph};
+\node[route, minimum width=6cm] (disp) at (0,-6.8)
+  {\textbf{Dispatch} the ready sub-tasks\\side by side, at most four};
+\node[agent, minimum width=6cm, minimum height=1.4cm] (spec) at (0,-8.8)
+  {\textbf{A specialist's loop}\\think, call a tool, read the fact\\until done, or its tool budget is spent};
+\node[svc, minimum width=3.4cm] (tools) at (6.0,-8.8)
+  {\textbf{Tools}\\facts, receipts, ledger};
+\node[faithgate] (gate) at (0,-11.0) {Faith gate\\C1--C7};
+\node[base, fill=white, minimum width=3.2cm] (held) at (5.6,-11.0)
+  {\textbf{Withheld}\\listed, never shown};
+\node[route, minimum width=6cm] (prog) at (0,-13.0)
+  {\textbf{Progress ledger}\\done? stalled? more sub-tasks?};
+\node[route, minimum width=6cm] (rev) at (0,-15.0)
+  {\textbf{Reviewer}\\did we answer the question?};
+\node[agent, minimum width=6cm] (writer) at (0,-16.8)
+  {\textbf{Writer}: for the audience};
+\node[outnode, minimum width=6cm] (ans) at (0,-18.4) {\textbf{Answer}};
+
+\draw[flow] (q) -- (read);
+\draw[flow] (read) -- (unsure);
+\draw[flow] (unsure) -- (plan) node[elab, midway, right] {no};
+\draw[flow] (unsure) -- (ask) node[elab, midway, above] {yes};
+\draw[flow] (ask.north) -- (5.4,-1.5) -- (read.east) node[elab, pos=0.25, right] {the reply};
+\draw[flow] (plan) -- (disp);
+\draw[flow] (disp) -- (spec);
+\draw[both] (spec) -- (tools);
+\draw[flow] (spec) -- (gate) node[elab, midway, right] {finding};
+\draw[flow] (gate) -- (held) node[elab, midway, above] {budget spent};
+\draw[flow] (held.south) -- (5.6,-13.0) -- (prog.east);
+\draw[flow] (gate) -- (prog) node[elab, midway, right] {passed};
+\draw[flow] (prog) -- (rev) node[elab, midway, right] {done};
+\draw[flow] (rev) -- (writer) node[elab, midway, right] {yes};
+\draw[flow] (writer) -- (ans);
+
+\draw[redloop] (gate.west) -- (-4.0,-11.0) -- (-4.0,-8.8) -- (spec.west);
+\node[elab, rotate=90] at (-4.0,-9.9) {fails: back, with reasons ($\leq 2$)};
+\draw[planloop] ([yshift=2mm]prog.west) -- (-5.0,-12.8) -- (-5.0,-6.8) -- (disp.west);
+\node[elab, rotate=90] at (-5.0,-9.8) {more sub-tasks};
+\draw[planloop] ([yshift=-2mm]prog.west) -- (-6.0,-13.2) -- (-6.0,-5.2) -- ([yshift=-2mm]plan.west);
+\node[elab, rotate=90] at (-6.0,-9.2) {stalled twice: replan ($\leq 2$)};
+\draw[planloop] (rev.west) -- (-7.0,-15.0) -- (-7.0,-4.8) -- ([yshift=2mm]plan.west);
+\node[elab, rotate=90] at (-7.0,-9.9) {part missing: replan ($\leq 1$)};
+\end{tikzpicture}}
+\caption{One question's journey. Solid: the main path. Red: a finding that
+fails the Faith Check goes back to its specialist with the reasons. Violet: the
+Orchestrator's loops, each bounded.}
+\label{fig:loop}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.2cm}
+                  >{\raggedright\arraybackslash}p{1.6cm}
+                  >{\raggedright\arraybackslash}p{7.6cm}@{}}
+\toprule
+\textbf{Budget} & \textbf{Default} & \textbf{Why} \\
+\midrule
+Reader: model calls; look-ups for each name & 2; 3 & As in Version~4 \\
+Plans, including replans & 3 & Magentic-One's reset count \cite{magentic} \\
+Rounds of dispatch; rounds with no progress before replanning & 4; 2 & Magentic-One's stall count \\
+Specialists active at once (the Knowledge Agent counts) & 4 & As in Version~4 \\
+Tool calls in one specialist's turn & 4 & Most questions need one to three \\
+Regenerations of a failing finding & 2 & As in Version~4 \\
+Reviewer's replans & 1 & It may ask once, never block \\
+\textbf{Model calls for one question, in all} & \textbf{60} & A cap: when reached, the answer is written from what has passed, and says so \\
+\bottomrule
+\end{tabular}
+\caption{The budgets (design parameters, to be measured and tuned on the
+practice set, never on a locked exam). The cap makes the worst case a
+single number whatever the plan.}
+\label{tab:bounds}
+\end{table}
+
+% =====================================================================
+\section{The Operations Plane: Automation}
+\label{sec:ops}
+
+The system keeps itself up to date, tests itself on every change, and records
+everything it does (Table~\ref{tab:ops}). These are the practices of MLOps,
+applied to an agent system.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}
+                  >{\raggedright\arraybackslash}p{2.6cm}
+                  >{\raggedright\arraybackslash}p{5.4cm}
+                  >{\raggedright\arraybackslash}p{4.8cm}@{}}
+\toprule
+\textbf{Job} & \textbf{When} & \textbf{What it does} & \textbf{Its guard} \\
+\midrule
+Data refresh & Daily & Downloads new Cricsheet matches, validates them, loads them, and makes a new snapshot with its checksum & Resumable; a file that fails validation is refused and the last good snapshot stays live; old snapshots are kept, so old receipts still re-check \\
+Continuous evaluation & Every change (CI) and nightly & The tests, the 8-lie harness and the practice set with fake models; nightly, a sample with the real model & A drop in lies caught, a rise in correct findings wrongly stopped, or any unverified number shown fails the build \\
+Tracing & Every run & One trace per question: the plan, every agent step, tool call and check, with times and model calls, in OpenTelemetry's conventions for AI agents \cite{otel} & Kept locally; no secrets in a trace \\
+Monitoring & Hourly & By day: withheld, regenerated and replanned answers, questions asked back, tool errors, time and model calls & An alert on a sudden change, with links to the traces \\
+Proactive briefs & After each refresh & Runs a user's saved questions (``workload flags of my bowlers'') through the same agents and gate, and saves a checked brief & The same gate; a brief names its snapshot and time \\
+Registry & On every change & Each answer records the hashes of its prompt files and its model's name; a change is a release & A release must pass the evaluation gate; the last passing release can be restored \\
+Durable runs & Every step & The state is saved after each step (a checkpointer \cite{langgraph}) & A run stopped by a power cut resumes where it stopped \\
+\bottomrule
+\end{tabular}
+\caption{The automation jobs.}
+\label{tab:ops}
+\end{table}
+
+% =====================================================================
+\section{What Stays, What Moves, What Goes}
+
+Most of what is built is reused unchanged: the claim language and renderer, the
+registry and its start-up check, the Faith Check and its harness, the engines and
+their receipts, the reader and its name search, the router's rules (now the
+fallback plan), the agent factory (now a specialist's last step), the regeneration
+loop, the report and the answer, and the exam lock. Table~\ref{tab:map} maps
+Version~4's nodes.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.4cm}
+                  >{\raggedright\arraybackslash}p{8.2cm}
+                  >{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+\textbf{Version 4} & \textbf{Version 5} & \textbf{Change} \\
+\midrule
+N1--N5, the confidence gate, N2b & The Perceive tools, called by the Video Analyst only when a plan needs them & A stage becomes a tool \\
+N3 question reader & The Reader & Kept \\
+N6 Shot DNA & Removed: what a clip shows becomes measured facts in the ledger & Removed \\
+N7a evidence, N7b context & Look-up tools; the ledger files facts by subject & Moved \\
+N8, N9 engines & The Count and Simulate tools & Kept as code \\
+N10 router & The Orchestrator; its rules become the fallback plan & Grown \\
+N11a--N11l, twelve agents & Seven capability specialists, and twelve audiences for the Writer & Restructured \\
+N11m Explainer & The Knowledge Agent & Renamed \\
+Faith gate, C1--C7 & Unchanged; C1 also checks where each fact came from & Extended \\
+N12, N13 & The Writer, the Answer & Kept \\
+--- & The Reviewer; the operations plane & New \\
+\bottomrule
+\end{tabular}
+\caption{From Version~4 to Version~5.}
+\label{tab:map}
+\end{table}
+
+% =====================================================================
+\section{Evaluation: What Version 5 Must Show}
+
+Version~4's evaluation stays: the locked exam, the 8-lie test, the baselines, the
+ablation, the AI checkers, three models and the human study. Version~5 adds the
+questions in Table~\ref{tab:eval}. The central one is honest: does autonomy answer
+more questions without answering any wrongly, and at what cost?
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.4cm}
+                  >{\raggedright\arraybackslash}p{6.6cm}
+                  >{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+\textbf{Question} & \textbf{Method} & \textbf{Measured} \\
+\midrule
+Does autonomy help? & Version~5 against Version~4's fixed workflow, with the same model, tools and gate: on the practice set, and once on the locked exam & Questions answered, declined and wrong; numbers withheld; time and model calls \\
+Does it plan well? & Practice questions labelled with the right specialists and tools & Right and unneeded specialists and tool calls; replans; questions asked back \\
+Is perception only used when needed? & Text questions and clip questions & Shot-classifier calls on text questions (target: none, I11) \\
+Which parts of autonomy matter? & Ablations: no replanning, no reviewer, no asking back, no ledger sharing & The change in answers and cost \\
+What does a question cost? & The traces of every run & Model and tool calls, and time, against the budgets \\
+Does the automation work? & Planted faults & A broken data file refused; a planted regression stopped by the evaluation gate; a run resumed after it was killed \\
+\bottomrule
+\end{tabular}
+\caption{What Version~5 adds to the evaluation. Every rule is written before
+its run.}
+\label{tab:eval}
+\end{table}
+
+% =====================================================================
+\section{Risks}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}
+                  >{\raggedright\arraybackslash}p{10.2cm}@{}}
+\toprule
+\textbf{Risk} & \textbf{What is done} \\
+\midrule
+A small local model calls tools badly & Every tool call is a typed form checked by code; a reply that fails twice falls back to the fixed workflow; how often this happens is measured \\
+More model calls make a question slow on a laptop & Budgets, side-by-side dispatch, the cap of 60 calls; time is reported, not hidden \\
+Answers differ from run to run & Temperature 0 and a fixed seed; every run traced; the evaluation repeated three times \\
+A question or a tool result carries instructions & Tool results are data in fixed shapes; only the Orchestrator talks to the user; no tool can write or act outside the data \\
+The Reviewer stops good answers & It may ask for one replan and never blocks; its false alarms are counted \\
+Automation fails silently & Alerts; the evaluation gate; the last good snapshot stays live \\
+More parts to build than Version~4 & Most code is reused; each new part has its plan days and its tests \\
+\bottomrule
+\end{tabular}
+\caption{Risks of Version~5.}
+\label{tab:risks}
+\end{table}
+
+% =====================================================================
+\section{The Plan, Restructured}
+
+The plan grows from 218 to 233 days. The new control flow is built first, before
+the web API, so that everything after it is built on Version~5. The video phase
+shrinks and the commentary bridge becomes optional, because shots are no longer
+central; the days they free go to autonomy and automation
+(Table~\ref{tab:plan}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.0cm}
+                  >{\raggedright\arraybackslash}p{7.6cm}
+                  >{\raggedright\arraybackslash}p{2.2cm}
+                  >{\raggedright\arraybackslash}p{3.4cm}@{}}
+\toprule
+\textbf{Phase} & \textbf{What is built} & \textbf{Days} & \textbf{Before} \\
+\midrule
+0--5 & Foundations to the graph: built, Version~4 & 1--79 & (Days 67, 78 move to 5R) \\
+5R & Autonomous agents: tools, ledgers, the Orchestrator, specialists, asking back, durable runs, the Reviewer; the first real runs & 80--97 (18) & New \\
+6 & The web API, with live steps and replies to questions asked back & 98--109 (12) & 80--91 \\
+6A & Automation: refresh, evaluation gate, tracing, monitoring, briefs, registry & 110--117 (8) & New \\
+7 & The website, with the live plan and agent steps & 118--137 (20) & 92--111 \\
+8 & The Video Analyst: perception as a tool & 138--148 (11) & 112--128 (17) \\
+9 & Shots in history (optional, after a go/no-go) & 149--156 (8) & 129--144 (16) \\
+9b, 9c & Football; a learned cricket model & 157--172 (16) & 145--160 \\
+10 & Evaluation, with three new days on autonomy and automation & 173--210 (38) & 161--195 (35) \\
+11, 12 & Ship it; write the paper & 211--233 (23) & 196--218 \\
+\bottomrule
+\end{tabular}
+\caption{The restructured plan.}
+\label{tab:plan}
+\end{table}
+
+% =====================================================================
+\section{Related Work on Agents}
+
+Anthropic separates \emph{workflows}, which follow code paths, from
+\emph{agents}, which steer their own process, and advises adding autonomy only
+where it pays \cite{effective}; Version~4 was a workflow, and Version~5 keeps it
+as the fallback. Magentic-One's orchestrator with a task ledger and a progress
+ledger \cite{magentic}, LLMCompiler's plans as graphs of tool calls
+\cite{llmcompiler}, and ReAct's interleaving of reasoning and tool use \cite{react}
+shape the control plane. CRITIC showed that self-correction works when the
+feedback comes from tools rather than from the model itself \cite{critic}, and
+Reflexion that agents can learn from verbal feedback \cite{reflexion}; the Faith
+Check's reasons are that feedback, computed by code. HuggingGPT and ViperGPT
+treat vision models as tools of a language model \cite{hugginggpt,vipergpt}, as
+Version~5 treats the shot classifier. Blackboard systems of language-model agents
+share one workspace \cite{blackboard1,blackboard2}; the fact ledger is one whose
+entries only tools may write. Proof-carrying numbers and tool receipts bind each
+number to a tool call \cite{pcn,receipts}; Version~5 applies the binding across a
+team of autonomous agents and adds checks on the words around the numbers. In
+sport, FanCric coordinates agents to pick fantasy teams \cite{fancric}, and an
+agentic system with an orchestrator and perception tools reasons over sports video
+\cite{sportmv}; neither verifies the numbers it states. Feng et al.\ define levels
+of autonomy by the user's role \cite{autonomy}, and OpenTelemetry is defining
+conventions for tracing agents \cite{otel}.
+
+% =====================================================================
+\begin{thebibliography}{99}
+\small
+
+\bibitem{iccit}
+The CricketMind authors, ``CricketMind: A verification-gated multi-agent
+architecture for multi-stakeholder cricket analytics,'' submitted to the
+International Conference on Computer and Information Technology (ICCIT).
+
+\bibitem{cricshot10k}
+M. K. Dihan, Abdullah, Amina, and S. Ahmed, ``CricShot10k: A large-scale video
+dataset for cricket shot classification,'' \emph{IEEE Access}, 2026,
+doi:10.1109/ACCESS.2026.3663220.
+
+\bibitem{magentic}
+A. Fourney \emph{et al.}, ``Magentic-One: A generalist multi-agent system for
+solving complex tasks,'' arXiv:2411.04468, 2024.
+
+\bibitem{llmcompiler}
+S. Kim \emph{et al.}, ``An LLM compiler for parallel function calling,'' in
+\emph{Proc. ICML}, 2024 (arXiv:2312.04511).
+
+\bibitem{react}
+S. Yao \emph{et al.}, ``ReAct: Synergizing reasoning and acting in language
+models,'' in \emph{Proc. ICLR}, 2023.
+
+\bibitem{critic}
+Z. Gou \emph{et al.}, ``CRITIC: Large language models can self-correct with
+tool-interactive critiquing,'' in \emph{Proc. ICLR}, 2024.
+
+\bibitem{reflexion}
+N. Shinn \emph{et al.}, ``Reflexion: Language agents with verbal reinforcement
+learning,'' in \emph{Advances in Neural Information Processing Systems}, 2023.
+
+\bibitem{hugginggpt}
+Y. Shen \emph{et al.}, ``HuggingGPT: Solving AI tasks with ChatGPT and its
+friends in Hugging Face,'' in \emph{Advances in Neural Information Processing
+Systems}, 2023.
+
+\bibitem{vipergpt}
+D. Sur\'is, S. Menon, and C. Vondrick, ``ViperGPT: Visual inference via Python
+execution for reasoning,'' in \emph{Proc. ICCV}, 2023.
+
+\bibitem{blackboard1}
+Salemi \emph{et al.}, ``LLM-based multi-agent blackboard system for information
+discovery in data science,'' arXiv:2510.01285, 2025.
+
+\bibitem{blackboard2}
+Han and Zhang, ``Exploring advanced LLM multi-agent systems based on blackboard
+architecture,'' arXiv:2507.01701, 2025.
+
+\bibitem{effective}
+E. Schluntz and B. Zhang, ``Building effective agents,'' Anthropic, December
+2024, \url{https://www.anthropic.com/engineering/building-effective-agents}.
+
+\bibitem{lcbench}
+LangChain, ``Benchmarking multi-agent architectures,'' 2025,
+\url{https://blog.langchain.com/benchmarking-multi-agent-architectures}.
+
+\bibitem{langgraph}
+LangChain, ``LangGraph: durable execution, checkpointers and interrupts,''
+documentation, \url{https://docs.langchain.com/oss/python/langgraph/durable-execution}.
+
+\bibitem{autonomy}
+Feng, McDonald, and Zhang, ``Levels of autonomy for AI agents,''
+arXiv:2506.12469, 2025.
+
+\bibitem{mcpsec}
+X. Hou \emph{et al.}, ``Model Context Protocol (MCP): Landscape, security
+threats, and future research directions,'' arXiv:2503.23278, 2025.
+
+\bibitem{otel}
+OpenTelemetry, ``Semantic conventions for GenAI agent and framework spans''
+(status: development),
+\url{https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/}.
+
+\bibitem{pcn}
+A. V. Solatorio, ``Proof-Carrying Numbers (PCN): A protocol for trustworthy
+numeric answers from LLMs via claim verification,'' arXiv:2509.06902, 2025.
+
+\bibitem{receipts}
+A. Basu, ``Tool receipts, not zero-knowledge proofs: Practical hallucination
+detection for AI agents,'' arXiv:2603.10060, 2026.
+
+\bibitem{fancric}
+M. Bhatnagar, ``FanCric: Multi-agentic framework for crafting fantasy 11
+cricket teams,'' arXiv:2410.01307, 2024.
+
+\bibitem{sportmv}
+``Beyond the single camera: Agentic multi-view reasoning in sports video
+understanding,'' arXiv:2607.11844, 2026.
+
+\end{thebibliography}
+
+\end{document}

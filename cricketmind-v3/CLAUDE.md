@@ -16,7 +16,7 @@ a time: understand, learn, build, test, repeat.
   Never `git add -A`. Never switch branches.
 - CricShot (the classifier) lives in `D:\Cricket\cricshot-improve` on `langGraph`, in a
   different chat. Never touch it from here. v3 never imports from CricShot's
-  repository; the only bridge is the frozen agent package handed over on Day 112 (D-072).
+  repository; the only bridge is the frozen agent package handed over on Day 138 (D-072; Day 112 before the v5 restructure, D-097).
 - `cricketmind/` (no suffix) is the old v2 prototype: reference only, never edit.
 
 ## How to work with this user
@@ -28,7 +28,9 @@ a time: understand, learn, build, test, repeat.
   needed (the user's choice, 2026-10-16; the plan was rewritten to 165 days to match, then
   extended to 173 on 2026-10-17 so every question gets an honest answer, to 183 on
   2026-10-19 for a journal-grade evaluation, to 202 the same day for a Q1 attempt, and to
-  218 on 2026-10-26 to try learned models wherever they can be tested fairly).
+  218 on 2026-10-26 to try learned models wherever they can be tested fairly, and to 233 on
+  2026-11-27 for Architecture v5: autonomous agents, shot classification as one tool, and
+  automation, D-097).
   `learning/` keeps Days 2-4 as they are; nothing new goes there.
 - The user runs commits, installs, long runs and downloads; Claude gives the commands.
   Claude may write project files, run tests and do quick read-only checks.
@@ -55,5 +57,5 @@ a time: understand, learn, build, test, repeat.
 - The paper must cite the ICCIT (v2) paper and clearly extend it.
 - The locked exams in `thesis/exam/` are written by the user and never read, opened or
   summarised by Claude before the day they are run: the final exam (written Day 15, run
-  Day 178) and the football exam (written Day 145, run Day 150). Final numbers come only
+  Day 193) and the football exam (written Day 157, run Day 162). Final numbers come only
   from them.

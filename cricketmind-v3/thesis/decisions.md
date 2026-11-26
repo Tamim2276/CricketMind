@@ -2012,3 +2012,52 @@ Template:
   alone); a ranking measure (a new engine: future work).
 - Status: built (2026-11-15), with tests; C7 on real findings is measured on Days 162 and 168
 - Paper section: Method (C7, I7)
+
+## D-097 — Architecture v5: autonomous agents, shot classification as a tool, automation
+- Date: 2026-11-27
+- Decision (the supervisor's request, 2026-11-27: more autonomous agents; shot classification
+  like any other agent; automation): `docs/CricketMind_Architecture_v5.pdf`. (1) Four planes:
+  control decides (language model), evidence computes (code), assurance checks (code),
+  operations automates. "Agents decide; code computes; code checks." (2) The router becomes an
+  Orchestrator with a task ledger and a progress ledger (Magentic-One): it plans sub-tasks as a
+  small graph (LLMCompiler), dispatches them side by side, replans when stalled, and is the only
+  one to ask the user (a LangGraph interrupt). If its model fails twice, the plan is made by the
+  rules of Days 62-64: the fixed workflow is the fallback. (3) The twelve stakeholder agents
+  become eight capability specialists (Batting, Bowling, Forecaster, Venue, Team and Match,
+  Workload, Video, Knowledge), each a ReAct loop with a tool allow-list; the twelve
+  stakeholders stay as audiences, whose voices (the Day 65 files) go to the Writer. (4) Every
+  engine is a typed tool; tool results go to a fact ledger (a blackboard) with their receipts,
+  written by the tool layer, never by an agent. Slots point to ledger facts: the model still
+  types no number (D-088). (5) Perception is a tool: CricShot's agent (D-072, unchanged) and the
+  pose model are called by the Video Analyst only when a plan asks about a clip. Shot DNA (N6) is
+  removed. The commentary bridge becomes optional, and its distilled labeller (old Day 137,
+  E-042) is dropped. (6) The Faith Check is unchanged but for C1: each claim's fact must be in
+  this run's ledger, made by a tool on the agent's allow-list. A language-model Reviewer may ask
+  for one replan and can never pass, change or block a number. (7) Budgets for every loop, and a
+  cap of 60 model calls a question; when a budget runs out the answer says what was not finished.
+  (8) Operations: daily data refresh with snapshots, an evaluation gate in CI, OpenTelemetry
+  tracing, monitoring with alerts, proactive briefs from a watchlist, a prompt and model
+  registry, and runs saved after every step (durable against power cuts). (9) New invariants:
+  I10 autonomy is bounded by verification; I11 perception is a tool, not a stage; I12 every run
+  is resumable and traceable. (10) The plan: Phase 5R (Days 80-97) and Phase 6A (Days 110-117)
+  are new; the video phase shrinks from 17 days to 11 and the bridge from 16 to 8; the
+  evaluation gains three days (autonomy against the fixed workflow, ablations, planted faults);
+  Version 4's workflow becomes a fourth baseline. 218 days become 233. Days 67 and 78 move to 95
+  and 96.
+- Why: Version 4's agents chose nothing: the flowchart decided and the model wrote one sentence.
+  Its entrance was the clip path and the Shot DNA record, though most questions have no clip, and
+  33 plan days served shots alone. Nothing ran on its own. The design keeps the thesis's claim
+  intact: numbers only from code, every one checked and receipted. Autonomy goes where a model's
+  judgment helps (what to look up, in what order, when to ask) and nowhere a number is made.
+- Alternatives considered: a swarm, agents handing work to each other (LangChain's benchmark
+  found it slightly better, but CricketMind needs one place that holds the budgets, the ledgers
+  and the only line to the user); keeping twelve stakeholder agents, each with tools (eight of
+  them would research the same batting question, L-077); letting agents type numbers checked
+  afterwards (gives up I3, the thesis's core); keeping the bridge in full (shots are no longer
+  central; it stays as an option); a version 4.1 (the control flow changes at its root, so the
+  document is a new version).
+- Status: designed (2026-11-27), with the supervisor's three requests as its brief. Nothing of
+  the new control flow is built; most of Days 1-79's code is reused. The user should check the
+  eight specialists, the dropped labeller, and the budgets (design parameters, to be tuned on the
+  practice set only)
+- Paper section: Method (the architecture); Evaluation (autonomy, automation); Related work
