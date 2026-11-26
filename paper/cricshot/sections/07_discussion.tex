@@ -1,0 +1,75 @@
+% !TEX root = ../main.tex
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Why the two models work}
+
+The rebuilt CricShotNet and our multi-scale hybrid share the same backbone,
+the same crops and the same training recipe, yet the hybrid is five to six
+points better on unseen matches. The difference lies in what the model is allowed
+to see. CricShotNet keeps only the last, coarse feature map of each frame and
+asks a 128-unit GRU to remember the whole stroke. The hybrid also keeps the
+finer maps from earlier in the network, and lets every frame be compared
+with every other frame. The training curves (Fig.~\ref{fig:curves}) show the
+effect clearly: CricShotNet cannot even fit its training set well, while the
+hybrid fits it almost completely. MViTv2-S goes one step further and mixes
+space and time from its first layer. Its pretraining on Kinetics-400 probably
+helps as well, since it has already learned how people move before it sees
+its first cricket shot.
+
+Neither model is simply better than the other. They agree on 87\% of the
+test clips, and on the rest each is right in about as many cases as the
+other. This is the situation in which an ensemble pays off most, and it is
+why a plain equal vote added more than any of the 27 tuning changes we
+tried. For practitioners, the lesson is that two good but different models
+are worth more than a lot of effort spent on one.
+
+\subsection{What remains hard}
+
+The remaining errors are not spread at random. They fall between shots that
+share most of their movement: pull and hook, square cut and upper cut, and
+lofted shots to the off and leg sides. A coach would separate these mainly by
+the height and direction of the ball, but the ball is tiny in broadcast
+video, often outside the crop, and was found by the detector in only about
+40\% of frames. Our crop is also centred on the batter, so the direction in
+which the ball leaves the bat is mostly cut away. Adding a reliable ball track
+from the full frame, or a second, wider view of the shot, seems the most
+promising way to reduce these errors. The Grad-CAM maps support this view:
+when F02 confuses a pull with a hook, the evidence it uses is the high finish
+of the bat, which both shots share.
+
+The gap between the ensemble and an ideal choice between its two members,
+84.82\% against 88.73\%, suggests a second direction. A combination that
+learns when to trust each model could recover part of that gap, but it would
+need more validation data than the 1,569 clips we have, since our own fitted
+combinations did worse than the equal vote. The ensemble's confidence could
+also be used in practice: clips with a low top probability could be sent to
+a human analyst, who would then check a small share of the clips while most
+of the errors are caught.
+
+\subsection{On evaluation}
+
+Two lessons about evaluation came out of this work. First, results on
+CricShot10k depend strongly on preprocessing. The authors' own classifier,
+run on our crops, lost most of its accuracy, and we could not reproduce the
+published 89.09\% even with a port of their code. Other models in this area
+have shown similar drops when re-run under a common
+protocol~\cite{kang2025baselines}. Comparisons are only fair when the models
+being compared see the same frames, which is why we compare our models with a
+CricShotNet rebuilt on our crops. Second, single runs are noisy. Seed-to-seed
+differences of half a point are normal here, and several of our tuning runs
+looked like improvements until they were repeated. We therefore recommend
+reporting the mean of several seeds, and making all choices on a validation
+set that is separate, by match, from the test set.
+
+\subsection{Limitations}
+
+This study has several limitations. All results come from one dataset, and
+from one broadcast camera angle, the view from behind the bowler. The 211
+clips (2.1\%) in which the detector found no batter are excluded from both
+training and testing, so our accuracy applies to clips where the batter is
+found. The final system was evaluated on the match-level split only; for the
+author split we report single models. The ensemble is also expensive: it
+needs twelve forward passes per clip, which is fine for analysing recorded
+matches but may be too slow for live use on modest hardware. Finally, the
+models were trained with a fixed recipe on a single graphics card, and larger
+models or longer schedules might change the ranking.

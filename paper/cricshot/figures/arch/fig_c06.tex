@@ -1,0 +1,94 @@
+% Figure: C06, MViTv2-S fine-tuned on the shots. (a) the whole model,
+% (b) one block. Sizes are torchvision's mvit_v2_s.
+% Build: pdflatex fig_c06.tex
+\documentclass[border=3pt]{standalone}
+\input{archstyle}
+
+\begin{document}
+\begin{tikzpicture}
+\def\P{0.56}\def\X{2.3}\def\W{0.5cm}
+
+% ---------------- (a) the whole model ----------------
+\tilerow{f}{crop}{15}{\X}{0}{\P}{\W}
+\node[side, anchor=east] at ([xshift=-2.5mm]f1.west) {Clip,\\15 frames};
+\coordinate (L) at ([xshift=-0.5mm]f1.west);
+\coordinate (R) at ([xshift=0.5mm]f15.east);
+
+\node[op, anchor=south west, minimum width=8.45cm] (prep) at ([yshift=7mm]L |- f1.north)
+  {Repeat the middle frame: 16 frames\\[-1pt]{\footnotesize\color{note}224\,px, in the colours of the Kinetics-400 weights}};
+\foreach \t in {1,4,8,12,15} \draw[up] (f\t.north) -- (f\t.north |- prep.south);
+
+\node[embed, anchor=south west, minimum width=8.45cm] (emb) at ([yshift=7mm]prep.north west)
+  {Cube embedding: kernel 3\by7\by7, stride 2\by4\by4\\[-1pt]
+   {\footnotesize\color{note}8\by56\by56 = 25,088 tokens of 96 numbers, plus one class token}};
+\draw[up] (prep.north) -- (emb.south);
+
+% the four stages
+\node[encoder, anchor=south west, minimum width=8.45cm] (s1) at ([yshift=7mm]emb.north west) {};
+\node[anchor=west] at ([xshift=2mm]s1.west) {Stage 1\enspace{\footnotesize\color{note}1 block}};
+\node[anchor=east, dim] at ([xshift=-2mm]s1.east) {96 channels,\enspace 8\by56\by56};
+\node[encoder, anchor=south west, minimum width=8.45cm] (s2) at ([yshift=4mm]s1.north west) {};
+\node[anchor=west] at ([xshift=2mm]s2.west) {Stage 2\enspace{\footnotesize\color{note}2 blocks}};
+\node[anchor=east, dim] at ([xshift=-2mm]s2.east) {192 channels,\enspace 8\by28\by28};
+\node[encoder, anchor=south west, minimum width=8.45cm] (s3) at ([yshift=4mm]s2.north west) {};
+\node[anchor=west] at ([xshift=2mm]s3.west) {Stage 3\enspace{\footnotesize\color{note}11 blocks}};
+\node[anchor=east, dim] at ([xshift=-2mm]s3.east) {384 channels,\enspace 8\by14\by14};
+\node[encoder, anchor=south west, minimum width=8.45cm] (s4) at ([yshift=4mm]s3.north west) {};
+\node[anchor=west] at ([xshift=2mm]s4.west) {Stage 4\enspace{\footnotesize\color{note}2 blocks}};
+\node[anchor=east, dim] at ([xshift=-2mm]s4.east) {768 channels,\enspace 8\by7\by7};
+\draw[up] (emb.north) -- (s1.south);
+\draw[up] (s1.north) -- (s2.south);
+\draw[up] (s2.north) -- (s3.south);
+\draw[up] (s3.north) -- (s4.south);
+
+\begin{scope}[on background layer]
+  \node[group, fit=(s1)(s4), inner sep=5pt] (enc) {};
+\end{scope}
+\node[side, anchor=east, text width=2.1cm] at ([xshift=-2.5mm]enc.west)
+  {MViTv2-S\\{\footnotesize\mdseries pretrained on\\Kinetics-400}\hspace{0.5mm}\trained};
+\node[sidenote, anchor=north east, text width=2.1cm] at ([xshift=-2.5mm, yshift=-12mm]enc.west)
+  {each new stage halves the grid and doubles the channels};
+
+\node[head, anchor=south, text width=4.6cm] (cls) at ([xshift=1.4cm, yshift=7mm]enc.north)
+  {Class token: LayerNorm, Dropout 0.5,\\FC 768\,\arrowto\,15\enspace{\footnotesize(new)}};
+\draw[up] (s4.north -| cls.south) -- (cls.south);
+\node[answer, anchor=east] (out) at ([xshift=-8mm]cls.west) {\shots};
+\draw[up] (cls.west) -- (out.east);
+
+
+
+% ---------------- (b) one block ----------------
+\def\BX{14.2}
+\node[op, minimum width=3.2cm] (bin) at (\BX, 3.2) {tokens in};
+\node[op, minimum width=3.2cm, anchor=south] (bn1) at ([yshift=6mm]bin.north) {LayerNorm};
+\node[encoder, minimum width=3.2cm, anchor=south] (batt) at ([yshift=6mm]bn1.north)
+  {Pooling attention\\[-1pt]{\footnotesize\color{note}queries, keys and values}\\[-3pt]
+   {\footnotesize\color{note}each pooled; relative positions}};
+\node[circle, draw=ink, line width=0.6pt, inner sep=1pt, font=\small, anchor=south] (add1) at ([yshift=5mm]batt.north) {$+$};
+\node[op, minimum width=3.2cm, anchor=south] (bn2) at ([yshift=5mm]add1.north) {LayerNorm};
+\node[encoder, minimum width=3.2cm, anchor=south] (mlp) at ([yshift=6mm]bn2.north)
+  {MLP\enspace{\footnotesize\color{note}4\by\ wider, GELU}};
+\node[circle, draw=ink, line width=0.6pt, inner sep=1pt, font=\small, anchor=south] (add2) at ([yshift=5mm]mlp.north) {$+$};
+\node[op, minimum width=3.2cm, anchor=south] (bout) at ([yshift=5mm]add2.north) {tokens out};
+\draw[up] (bin) -- (bn1);
+\draw[up] (bn1) -- (batt);
+\draw[up] (batt) -- (add1);
+\draw[up] (add1) -- (bn2);
+\draw[up] (bn2) -- (mlp);
+\draw[up] (mlp) -- (add2);
+\draw[up] (add2) -- (bout);
+% skip connections
+\coordinate (sk1) at ([yshift=3mm]bin.north);
+\draw[up] (sk1) -| ([xshift=-2.0cm]add1.west) -- (add1.west);
+\coordinate (sk2) at ([yshift=2.5mm]add1.north);
+\draw[up] (sk2) -| ([xshift=-2.0cm]add2.west) -- (add2.west);
+
+\coordinate (bleft) at ([xshift=-2.15cm]add1.west);
+\begin{scope}[on background layer]
+  \node[group, fit=(bin)(bout)(bleft), inner sep=5pt] (blk) {};
+\end{scope}
+\node[letter, anchor=south west] at ([yshift=2mm]blk.north west) {(b)};
+\node[letter, anchor=south west] at ([xshift=-2.6cm, yshift=2mm]f1.west |- blk.north) {(a)};
+\node[grouplabel, anchor=south east] at ([yshift=1mm]blk.north east) {one block, repeated 16 times};
+\end{tikzpicture}
+\end{document}

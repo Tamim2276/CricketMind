@@ -4121,3 +4121,14 @@ as G01_final__grouped and read on grouped test once: top-1 84.82, macro-F1
 adds 1.06 over its best member. Val said 87.38; test is 2.6 lower, which is
 the cost of picking everything on val. Test is spent. What is left is the
 paper: Results can now be filled in from report_test.json.
+
+## 2026-11-27 — The paper, rewritten around the two models
+
+The supervisor wanted the paper to be about our two models and the vote,
+not a comparison with the dataset paper's 89.09%. So the methodology now
+has CricShotNet as the baseline we started from, then MViTv2-S and F02,
+the ensemble, and the loss with the training curves. The 68-model screening
+moved to the appendix. Two new architecture figures (CricShotNet, MViTv2-S),
+a training-curve figure, a Grad-CAM figure, and an ablation table of what
+seeds, flip and the vote each add. References grew to about 55, checked
+against the publishers where I could.

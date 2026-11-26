@@ -1,0 +1,49 @@
+% Figure: CricShotNet, the dataset authors' classifier, as we rebuilt it.
+% Build: pdflatex fig_cricshotnet.tex
+\documentclass[border=3pt]{standalone}
+\input{archstyle}
+
+\begin{document}
+\begin{tikzpicture}
+\def\P{0.56}\def\X{2.3}\def\W{0.5cm}
+
+\tilerow{f}{crop}{15}{\X}{0}{\P}{\W}
+\node[side, anchor=east] at ([xshift=-2.5mm]f1.west) {Clip,\\15 frames};
+
+% one backbone, shared by every frame
+\node[embed, fit={([xshift=-0.5mm, yshift=8mm]f1.north west)([xshift=0.5mm, yshift=20.5mm]f15.north east)},
+  inner sep=0pt] (bb) {};
+\node[align=center] at (bb) {EfficientNetV2-S, pretrained on ImageNet\hspace{1mm}\trained\\[-1pt]
+  {\footnotesize\color{note}the same weights for all 15 frames; trained with the rest}};
+\foreach \t in {1,...,15} {
+  \draw[up] (f\t.north) -- (f\t.north |- bb.south);
+  \vtok{v\t}{$(f\t.north |- bb.north)+(0,0.95)$}{\t}
+  \draw[up] (v\t-s |- bb.north) -- (v\t-s);
+}
+\node[side, anchor=east] at ([xshift=-2.5mm]v1.west)
+  {Frame vector\\{\footnotesize\mdseries 7\by7\by1,280}\\{\footnotesize\mdseries flattened: 62,720}};
+
+% the GRU, unrolled over the 15 frames
+\foreach \t in {1,...,15} {
+  \node[encoder, minimum width=4.6mm, minimum height=6mm, inner sep=0pt,
+    font=\scriptsize] (g\t) at ($(v\t-n)+(0,1.0)$) {};
+  \draw[up] (v\t-n) -- (g\t.south);
+}
+\foreach \t [count=\s from 2] in {1,...,14} \draw[up] (g\t.east) -- (g\s.west);
+\node[side, anchor=east] at ([xshift=-2.5mm]g1.west)
+  {GRU, 128 units\\{\footnotesize\mdseries reads frames in order}};
+
+% the classifier reads the last state only
+\node[head, anchor=south, text width=3.1cm] (cls) at ([yshift=9mm]g15.north -| g12.north)
+  {Classifier\\[-1pt]{\footnotesize BatchNorm, FC 1,024,\\ReLU, FC 15}};
+\draw[up] (g15.north) |- ([yshift=-3mm]cls.south) -| (cls.south);
+\node[dim, anchor=west] at ([xshift=1mm, yshift=4mm]g15.north) {last state, 128};
+\node[answer, anchor=east] (out) at ([xshift=-8mm]cls.west) {\shots};
+\draw[up] (cls.west) -- (out.east);
+
+\node[sidenote, anchor=east, align=left, text width=4.3cm] at ([xshift=-5mm]out.west)
+  {Before this, CricShotNet crops each frame around the striker and the bat
+   with a YOLO11 detector, and can paint the striker blue and the bat green
+   with a segmentation mask.};
+\end{tikzpicture}
+\end{document}

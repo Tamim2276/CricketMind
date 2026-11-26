@@ -1,0 +1,56 @@
+% !TEX root = ../main.tex
+\section{Experimental setup}\label{sec:setup}
+
+\subsection{Protocol}
+
+All choices in this paper were made on the validation set of the match-level
+split: the model screening, the tuning, the number of seeds, the use of
+mirroring at test time and the way the two models are combined. The test set
+of that split was kept closed throughout. It was read once, at the very end,
+after the final system had been fixed, and nothing was changed after that.
+The 1,970 test clips come from 102 matches that the models never saw during
+training or selection.
+
+Every model in the screening was also trained and tested on the author split,
+using its own validation set for early stopping. These results are reported
+only to place our models next to the dataset paper
+(Section~\ref{sec:following}); they were not used to choose anything.
+
+Single runs are trained with seed 42. For the two members of the ensemble we
+add seeds 1 and 2, and report the mean and standard deviation over the three
+runs.
+
+\subsection{Evaluation metrics}
+
+Our main metric is top-1 accuracy, the share of clips whose predicted shot is
+the true one. Because the classes are not balanced, we also report the macro
+averages of precision, recall and F1. For a class $c$, let $TP_c$ be the clips
+of class $c$ that are predicted as $c$, $FP_c$ the clips of other classes
+predicted as $c$, and $FN_c$ the clips of class $c$ predicted as something
+else. Then
+\begin{equation}
+  P_c = \frac{TP_c}{TP_c + FP_c}, \qquad
+  R_c = \frac{TP_c}{TP_c + FN_c}, \qquad
+  F1_c = \frac{2\,P_c R_c}{P_c + R_c},
+\end{equation}
+and the macro averages are the plain means over the $C = 15$ classes, for
+example
+\begin{equation}
+  \text{macro-F1} = \frac{1}{C}\sum_{c=1}^{C} F1_c .
+\end{equation}
+Macro-F1 gives every shot the same weight, so a model cannot score well on it
+by doing well only on the common shots. For the final system we also report
+top-2 and top-3 accuracy, the share of clips whose true shot is among the two
+or three highest-scoring classes, and the full confusion matrix.
+
+\subsection{Implementation}
+
+All models are written in PyTorch~\cite{paszke2019pytorch}. The
+EfficientNetV2-S and MViTv2-S weights are the ImageNet and Kinetics-400
+releases distributed with torchvision. The detector is run with the
+Ultralytics library~\cite{jocher2024yolo11}. Training used a single Intel Arc
+B580 graphics card with 12\,GB of memory and bfloat16 mixed precision; the
+same code runs unchanged on NVIDIA cards. One training run took between 4.9
+and 9.2 hours for MViTv2-S and between 2.3 and 4.2 hours for F02, depending
+on when early stopping ended it. At test time the ensemble needs twelve
+forward passes per clip (two models, three seeds, two views).

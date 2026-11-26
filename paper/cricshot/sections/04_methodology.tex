@@ -1,34 +1,46 @@
 % !TEX root = ../main.tex
 \section{Methodology}\label{sec:method}
 
-We compare many models, but they all start from the same clips and they are
-all trained and judged the same way. This section first explains how a raw
-clip becomes model input, then describes each family of models, and ends
-with the final system and the training details.
+Our system has four parts. A preprocessing step turns every raw clip into 15
+frames centred on the batter (Section~\ref{sec:preprocessing}). Two models
+then classify the clip independently: a video transformer, MViTv2-S
+(Section~\ref{sec:c06}), and a multi-scale frame model with a transformer
+over the frames (Section~\ref{sec:f02}). Finally, the two models vote
+(Section~\ref{sec:ensemble}). Before describing our models, we describe
+CricShotNet, the model released with the dataset, because we started from it
+and use it as our baseline (Section~\ref{sec:cricshotnet}). The section ends
+with the loss function, the training procedure and the way the two models
+were chosen.
 
 \subsection{Preprocessing}\label{sec:preprocessing}
 
-A CricShot10k clip is a short piece of broadcast video, usually 24 to 49
+A CricShot10k clip is a short piece of broadcast video, usually 22 to 49
 frames long, with one shot in it. The batter is often small in the picture,
 and the frame also holds the bowler's end, fielders, the scoreboard and the
 channel logo. We turn every clip into the same thing: 15 frames of
 224\,$\times$\,224 pixels, centred on the batter who is facing the ball (the
 striker). Figure~\ref{fig:pipeline} shows the six steps.
 
-\paragraph{1. Drop repeated frames.} Many clips were converted from 25 to 30
-frames per second, which inserts copies of earlier frames. In 28-frame clips,
-15.3\% of the frames are such copies. We drop a frame when its mean absolute
-difference from the last frame we kept is below 1.0 on the 0--255 scale.
-This threshold comes from the data: over 150 clips, repeated pairs never
-differed by more than 0.93, and real motion never by less than 1.05.
+\paragraph{1. Drop repeated frames.} Some clips show the same picture twice in
+a row. This happened when the videos were changed from 25 to 30 frames per
+second: to fill the extra frames, some pictures were simply copied. In the
+28-frame clips, 15.3\% of the frames are such copies. A copy adds nothing new
+about the shot, so we remove it.
+
+To find the copies, we compare each frame with the previous one, pixel by
+pixel, and take the average difference (pixel values go from 0 to 255). If
+the average difference is below 1.0, the two frames are treated as the same
+and the second one is removed. We chose 1.0 after checking 150 clips: copied
+frames always differed by 0.93 or less, while frames where the batter really
+moved always differed by 1.05 or more. So 1.0 separates the two cleanly.
 
 \paragraph{2. Detect the striker and the bat.} We run the YOLO11x-seg
-detector released with the dataset~\cite{jocher2024yolo11} on every frame.
-% TODO: cite the CricShot10k paper here as well
-It finds two classes, \emph{Striker} and \emph{Bat}. We keep its weights
-frozen and run it at 896 pixels wide. At its default of 224 pixels the
-batter shrinks to a few pixels, and on five test clips the striker was found
-in 0--75\% of frames, against 71--100\% at 896.
+detector~\cite{jocher2024yolo11} released with the
+dataset~\cite{dihan2026cricshot10k} on every frame. It finds two classes,
+\emph{Striker} and \emph{Bat}. We keep its weights frozen and run it at 896
+pixels wide. At its default of 224 pixels the batter shrinks to a few pixels,
+and on five sample clips the striker was found in 0--75\% of frames, against
+71--100\% at 896.
 
 \paragraph{3. Follow the striker.} Half of all frames contain two or more
 \emph{Striker} boxes, because the non-striker, fielders and even logos get
@@ -73,205 +85,213 @@ all results in this paper are on the same clips.
   \label{fig:pipeline}
 \end{figure}
 
-\subsection{Frame models}\label{sec:frame_models}
+\subsection{The baseline: CricShotNet}\label{sec:cricshotnet}
 
-A frame model looks at the clip one picture at a time
-(Fig.~\ref{fig:frame_models}). An image backbone, pretrained on ImageNet,
-turns each of the 15 frames into a feature vector. A temporal head then
-reads the 15 vectors and produces one summary for the clip. Finally, a
-classifier gives a score for each of the 15 shots. The classifier is the
-same in every frame model: batch normalisation, a fully connected layer of
-1,024 units with ReLU, and a final layer of 15 units.
+CricShotNet~\cite{dihan2026cricshot10k} has two kinds of parts. The first
+two layers prepare the frames. A YOLO11 detector finds the striker and the
+bat, and each frame is cropped around both. A YOLO11 segmentation model then
+paints the striker blue and the bat green in a semi-transparent overlay, so
+that the classifier can tell them apart from the background. The clip is
+resized and 15 frames are sampled evenly.
 
-\paragraph{The original model (B01).} The dataset authors used
-EfficientNetV2-S~\cite{tan2021efficientnetv2} followed by a GRU with 128
-units~\cite{cho2014gru}. We rebuilt it from the model file they shared.
-Each frame's last feature map, 7\,$\times$\,7\,$\times$\,1,280, is
-flattened into 62,720 numbers and passed to the GRU, and the GRU's last
-state goes to the classifier. The whole network, backbone included, is
-trained. This model is our baseline.
+The second part is the classifier (Fig.~\ref{fig:cricshotnet}). An
+EfficientNetV2-S network~\cite{tan2021efficientnetv2}, pretrained on
+ImageNet~\cite{deng2009imagenet}, reads each of the 15 frames with the same
+weights. Its last feature map, 7\,$\times$\,7\,$\times$\,1,280, is flattened
+into a vector of 62,720 numbers. A GRU~\cite{cho2014gru} with 128 units reads
+the 15 vectors in order, and its last state goes to a classifier made of
+batch normalisation~\cite{ioffe2015batchnorm}, a fully connected layer of
+1,024 units with ReLU, and a final layer of 15 units. The whole network,
+backbone included, is trained.
 
-\paragraph{Frozen or fine-tuned.} A backbone can be used in two ways. If it is
-\emph{frozen}, it runs once over all clips and its frame vectors are saved,
-so only the small head is trained. This is fast and lets us compare many
-heads on the same features. If it is \emph{fine-tuned}, the backbone is
-trained together with the head, which is slower but adapts the features to
-cricket. Table~\ref{tab:image_backbones} lists the image backbones and how
-each was used.
+We rebuilt this classifier in PyTorch from the model file the authors
+released, which records the exact layers and their settings. Two details
+mattered more than we expected. The GRU's input size (62,720) shows that
+the feature map is flattened, not averaged, and the batch normalisation
+layer must keep the Keras defaults (an epsilon of $10^{-3}$ and a momentum
+of 0.99) to behave as in the original. The training settings follow the
+dataset paper: Adam~\cite{kingma2015adam} with a learning rate of $10^{-4}$,
+batches of four clips, the learning rate divided by ten after four epochs
+without improvement, and early stopping after ten. We refer to this rebuilt
+model as \emph{CricShotNet (rebuilt)}. It has 44.5\,M weights, more than half
+of them in the GRU, whose input layer alone maps 62,720 numbers to 384 gate
+values.
 
-\paragraph{Temporal heads (A01--A14).} With EfficientNetV2-S frozen, we tried
-14 ways of combining the 15 frames (Table~\ref{tab:temporal_heads}).
-Recurrent heads (GRU, LSTM and their two-way versions) read the frames in
-order. Transformer heads let every frame look at every other frame.
-A dilated temporal convolution looks at short windows of frames. Pooling
-heads (mean, max, attention pooling and NetVLAD) ignore the order. All new
-heads first shrink each frame vector to 256 numbers.
-
-\paragraph{Simpler baselines.} To see how much the features alone can do, we
-also average the 15 frame vectors into one and fit a single linear layer
-(P01, P02, P05), a small MLP (V09, V10), or classical classifiers: logistic
-regression, an RBF support vector machine, a random forest, XGBoost, $k$-nearest
-neighbours and an MLP (D01--D06).
-
-\paragraph{Fine-tuned image backbones (B01--B08).} Here we keep the authors'
-GRU head and only swap the backbone: two EfficientNetV2 sizes, Xception,
-ConvNeXt-T, MobileNetV3-L, ResNet-50, RegNetY-16GF and Swin-T. Each one is
-trained end to end with the same settings as B01.
+For the crops we use our own pipeline (Section~\ref{sec:preprocessing}), but
+with the authors' detector. We also implemented the segmentation overlay as
+the paper describes it. It did not help in our hands (Section~\ref{sec:following}),
+so none of the models in this paper use it.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{fig_frame_models.pdf}
-  \caption{Frame models. One image backbone turns each of the 15 frames into a
-  vector, a temporal head reads the 15 vectors, and a classifier scores the 15
-  shots. The backbones are listed in Table~\ref{tab:image_backbones} and the
-  heads in Table~\ref{tab:temporal_heads}.}
-  \label{fig:frame_models}
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{fig_cricshotnet.pdf}
+  \caption{The CricShotNet classifier~\cite{dihan2026cricshot10k}, as we
+  rebuilt it. One EfficientNetV2-S reads all 15 frames; each frame's last
+  feature map is flattened, a GRU reads the frames in order, and its last
+  state is classified. The flame marks a part that is trained; here the
+  whole network is.}
+  \label{fig:cricshotnet}
 \end{figure}
 
-\input{tables/tab_models}
+\subsection{Model 1: the MViTv2-S video transformer}\label{sec:c06}
 
-\subsection{Video models}\label{sec:video_models}
+A frame model such as CricShotNet sees motion only at its very end, when the
+GRU compares frame vectors that were computed one at a time. A cricket shot is
+fast, and the detail that tells two shots apart, such as how the bat comes
+down or where the weight goes, lives in the movement between frames. Our first
+model therefore looks at space and time together from its first layer.
 
-A frame model only sees motion through its temporal head. A video model sees
-space and time together from the first layer, because its filters or
-attention span several frames at once (Fig.~\ref{fig:video_models}a). All
-of ours were pretrained on Kinetics-400~\cite{kay2017kinetics}, a large
-set of everyday human actions.
+We use MViTv2-S~\cite{li2022mvitv2}, a multiscale vision
+transformer~\cite{fan2021mvit} pretrained on Kinetics-400~\cite{kay2017kinetics}
+(Fig.~\ref{fig:c06}). Its pretrained weights expect 16 frames, so we repeat
+the middle one of our 15, and we convert the pixel values to the colour
+statistics the weights were trained with. A 3D convolution with a
+3\,$\times$\,7\,$\times$\,7 kernel and a stride of 2\,$\times$\,4\,$\times$\,4
+cuts the clip into small space--time cubes. This gives
+8\,$\times$\,56\,$\times$\,56 = 25,088 tokens of 96 numbers each, and a class
+token is added in front of them.
 
-Each video backbone expects a fixed input, so we convert our clip to it
-on the fly. Some need exactly 16 frames, so we repeat the middle frame; some
-need 8, so we take every other frame; some take 112-pixel frames, so we
-resize with anti-aliasing so that the thin edge of the bat is not lost.
-Table~\ref{tab:video_backbones} lists the backbones and their inputs. We use
-each backbone in up to three ways: frozen with a single linear layer (P03,
-P04), frozen with a small MLP (V01--V08), or fine-tuned end to end
-(C01--C08). When fine-tuned, only the last layer is new: it maps the 400
-Kinetics classes to our 15 shots.
+The tokens then pass through 16 transformer blocks arranged in four stages.
+Each block works like a standard transformer layer: layer normalisation,
+attention, a second normalisation and a small MLP, each with a skip
+connection (Fig.~\ref{fig:c06}b). The difference is in the attention. In
+\emph{pooling attention}, the keys and values are pooled before attention,
+which keeps the cost manageable with so many tokens, and at the start of each
+new stage the queries are pooled too. Each new stage therefore halves the
+spatial grid and doubles the number of channels, from 96 channels on a
+56\,$\times$\,56 grid down to 768 channels on a 7\,$\times$\,7 grid. MViTv2
+also adds relative position information inside the attention, so a token
+knows how far away, in space and time, another token is. The result is a
+pyramid much like the one inside a CNN: early blocks look at fine local
+detail, later blocks at the whole batter and the whole stroke.
 
-The model that matters most later is \textbf{C06}, MViTv2-S~\cite{li2022mvitv2}
-fine-tuned end to end. MViTv2 is a video transformer that starts with many
-small patches and merges them into fewer, larger ones as it goes deeper, much
-like a CNN shrinks its feature maps. We keep its own regularisation: dropout
-of 0.5 before the last layer and a stochastic depth of 0.2.
-
-\paragraph{Motion instead of colour (W01, W05).} We also gave R3D-18~\cite{tran2018closer}
-pure motion instead of the RGB frames (Fig.~\ref{fig:video_models}b). W01
-uses optical flow from RAFT-small~\cite{teed2020raft}, which shows how every
-pixel moved between two frames. W05 uses plain frame differences, the
-cheapest motion signal. F03 averages the answers of the RGB and flow models,
-as in classic two-stream networks.
+After the last block, only the class token is used. It passes through layer
+normalisation, dropout of 0.5 and a new linear layer that maps its 768
+numbers to our 15 shots. This last layer is the only new part; everything
+else starts from the Kinetics-400 weights and is fine-tuned. We keep the
+model's own regularisation, the dropout of 0.5 and a stochastic
+depth~\cite{huang2016stochastic} rate of 0.2. The model has 34.2\,M weights.
+In the rest of the paper we also call it C06, its identifier in our model
+screening.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{fig_video_models.pdf}
-  \caption{Video models. (a)~The clip is resampled to the input its
-  Kinetics-400 weights expect, and the backbone reads space and time together
-  (Table~\ref{tab:video_backbones}). (b)~R3D-18 reads motion instead of colour:
-  optical flow from RAFT-small (W01) or frame differences (W05). The tiles are
-  the real flow fields and differences of the example clip.}
-  \label{fig:video_models}
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{fig_c06.pdf}
+  \caption{Model 1, MViTv2-S (C06). (a)~The 15 frames become 16, a cube
+  embedding turns them into 25,088 tokens, and four stages of transformer
+  blocks shrink the grid while widening each token. Only the class token
+  reaches the new classifier. (b)~One block: pooling attention and an MLP,
+  each with a skip connection, which is pooled too when the queries are.
+  Sizes are those of MViTv2-S.}
+  \label{fig:c06}
 \end{figure}
 
-\subsection{Pose and bat tracks}\label{sec:pose}
+\subsection{Model 2: the multi-scale CNN--transformer}\label{sec:f02}
 
-A shot is defined by how the batter moves and where the bat goes, so we also
-tried models that see only that, and no pixels (Fig.~\ref{fig:pose}).
+Our second model stays close to CricShotNet but changes the two places where
+the rebuilt baseline struggled (Fig.~\ref{fig:f02}). We call it the
+multi-scale hybrid, or F02.
 
-\paragraph{Pose (E01--E04).} MediaPipe Pose~\cite{bazarevsky2020blazepose}
-finds 33 body joints in each cropped frame. For each joint we keep its
-position and how visible it is. The positions are centred on the clip's mean
-hip point and scaled by the torso length, so the same movement looks the same
-whether the batter is near the camera or far away. E01 reads the joints with
-a GRU. E02 uses a spatial--temporal graph network
-(ST-GCN)~\cite{yan2018stgcn}, where the joints are nodes and the bones are
-edges. E03 averages the answers of the best pose head and the best frozen RGB
-head (A09). E04 lets each pose frame pick up what it needs from the RGB
-frames through cross-attention.
+\paragraph{Features from three depths.} CricShotNet uses only the last
+feature map of EfficientNetV2-S. That map is a coarse 7\,$\times$\,7 grid, and
+by the time an image reaches it, much of the fine detail is gone: the angle
+of the bat, the position of the feet, the line of the shoulders. Earlier
+stages of the network keep this detail. Following the idea of
+hypercolumns~\cite{hariharan2015hypercolumns} and feature
+pyramids~\cite{lin2017fpn}, F02 also takes the feature maps after stages 3
+and 5 of EfficientNetV2-S, with 64 and 160 channels. Their values are about
+five times larger than those of the last stage, so each map is first
+normalised, channel by channel, without learned weights. Both maps are then
+average-pooled to 7\,$\times$\,7 and stacked with the last map. Each frame
+becomes a 7\,$\times$\,7 grid with 64 + 160 + 1,280 = 1,504 channels, which
+is flattened into one vector.
 
-\paragraph{Bat and ball (W02--W04).} From the same detector as in
-preprocessing, we build a track of the bat and of the ball. Each frame of the
-bat track holds whether the bat was found, its centre and size, the angle of
-its long axis, and how far it moved since the previous frame. The ball track
-holds whether the ball was found, its position and its movement. W02 and W03
-read one track each with a GRU; W04 reads the bat, the ball and the 33 joints
-together, 114 numbers per frame.
+\paragraph{A transformer over the frames.} A GRU reads the frames one after
+another and has to carry everything it has seen in a single state of 128
+numbers. F02 replaces it with two transformer encoder
+layers~\cite{vaswani2017attention}. A linear layer first shrinks each
+frame's vector to 256 numbers, and a learned position vector is added so that
+the model knows which frame is which. In each layer, every frame then
+attends to every other frame through four attention heads, so the frame at
+the moment of contact can be compared directly with the frames before and
+after it. The mean of the 15 output vectors goes to the same classifier as
+in CricShotNet.
 
-All of these extractors are frozen; only the heads are trained.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{fig_pose_tracks.pdf}
-  \caption{The batter's body and the bat instead of pixels. (a)~MediaPipe's 33
-  joints per frame, read by a GRU (E01) or a graph network whose edges are the
-  bones (E02). (b)~E04: each pose frame takes what it needs from the RGB frames
-  through cross-attention. (c)~W02--W04: the bat and ball tracks from the
-  dataset authors' detector. Every extractor is frozen; only the heads train.
-  The skeletons and bat boxes are the ones the models read.}
-  \label{fig:pose}
-\end{figure}
-
-\subsection{The multi-scale hybrid (F02)}\label{sec:f02}
-
-The F family changes one thing at a time in the B01 baseline. F02 is the one
-that worked best, and it is the second member of our final system
-(Fig.~\ref{fig:f02}).
-
-The idea behind it is simple. B01 only uses the last feature map of
-EfficientNetV2-S, which is 7\,$\times$\,7 and very coarse. Small details,
-such as the angle of the bat or the position of the feet, are clearer in the
-earlier stages. So F02 also takes the feature maps after stages 3 and 5
-(64 and 160 channels). Their values are much larger than the last stage's,
-so each is normalised first. Both are then pooled down to 7\,$\times$\,7
-and stacked with the last map. Each frame becomes one vector that holds fine,
-middle and coarse information together.
-
-The second change is the head. A linear layer shrinks each frame's vector to
-256 numbers, and a learned position vector is added so that the model knows
-which frame is which. Two transformer encoder layers~\cite{vaswani2017attention}
-with four attention heads then let every frame look at every other frame. The
-mean of the 15 outputs goes to the same classifier as before. F02 has
-40.4\,M weights, about half of them new. F01 is the same encoder with the
-original GRU head, so comparing F01 with F02 shows the effect of the head
-alone.
+F02 has 40.4\,M weights, slightly fewer than CricShotNet, because the
+256-number projection is much smaller than the GRU's input layer. About half
+of the weights are new; the backbone starts from ImageNet, and the whole
+model is trained end to end.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{fig_f02.pdf}
-  \caption{F02, the multi-scale hybrid. (a)~Each frame passes through the same
-  multi-scale EfficientNetV2-S and a linear layer; a learned position is added;
-  two transformer encoder layers mix the 15 frames, and their mean goes to the
-  classifier. (b)~One encoder layer. (c)~Inside the frame encoder: the maps
-  after stages 3 and 5 are normalised, pooled to the last 7\,$\times$\,7 grid
-  and stacked with it. 40.4\,M weights, half of them new. F01 is the same
-  encoder under GRU-128.}
+  \caption{Model 2, the multi-scale hybrid (F02). (a)~Each frame passes
+  through the same multi-scale EfficientNetV2-S and a linear layer; a learned
+  position is added; two transformer encoder layers mix the 15 frames, and
+  their mean goes to the classifier. (b)~One encoder layer. (c)~Inside the
+  frame encoder: the maps after stages 3 and 5 are normalised, pooled to the
+  last 7\,$\times$\,7 grid and stacked with it. 40.4\,M weights, half of them
+  new.}
   \label{fig:f02}
 \end{figure}
 
-\subsection{Final ensemble}\label{sec:ensemble}
+Table~\ref{tab:three_models} puts the baseline and the two models side by
+side.
 
-The best video model (C06) and the best frame model (F02) are built very
-differently, so they tend to make different mistakes. Our final system
-combines them (Fig.~\ref{fig:ensemble}).
+\begin{table}[t]
+\centering
+\caption{The baseline and the two proposed models.}
+\label{tab:three_models}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & CricShotNet & Model 1 & Model 2 \\
+ & (rebuilt) & MViTv2-S (C06) & Multi-scale (F02) \\
+\midrule
+Input & 15 frames, 224\,px & 16 frames, 224\,px & 15 frames, 224\,px \\
+Pretraining & ImageNet & Kinetics-400 & ImageNet \\
+Spatial features & last stage & space--time tokens & stages 3, 5 and last \\
+Temporal model & GRU, 128 units & attention in every block & 2 transformer layers \\
+Weights & 44.5\,M & 34.2\,M & 40.4\,M \\
+Time per epoch & 6.7\,min & 11.7\,min & 7.1\,min \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-Each of the two models is trained three times, with seeds 42, 1 and 2. Every
-run scores the clip twice: once as filmed and once mirrored left to right.
-Mirroring does not change the shot, since a mirrored cover drive by a
-right-handed batter looks like a cover drive by a left-handed one. So each
-model gives six probability vectors for a clip, and we average them:
+\subsection{The ensemble}\label{sec:ensemble}
+
+The two models are built very differently. MViTv2-S sees the clip as one
+block of space and time; F02 looks at each frame in detail and compares the
+frames afterwards. Models that differ this much tend to make different
+mistakes, and averaging them cancels some of those mistakes. Our final
+system combines them in three simple steps (Fig.~\ref{fig:ensemble}).
+
+First, each model is trained three times, with random seeds 42, 1 and 2.
+Second, every run scores the clip twice, once as filmed and once mirrored
+left to right. Mirroring does not change the shot, because a mirrored cover
+drive by a right-handed batter is a cover drive by a left-handed one. Each
+model thus gives six probability vectors for a clip, and we average them:
 \begin{equation}
-  \bar{p}_m = \frac{1}{6}\sum_{s=1}^{3}\Bigl(p_{m,s}(x) + p_{m,s}(\tilde{x})\Bigr),
+  \bar{p}_m(x) = \frac{1}{6}\sum_{s=1}^{3}\Bigl(p_{m,s}(x) + p_{m,s}(\tilde{x})\Bigr),
   \qquad m \in \{\text{C06}, \text{F02}\},
+  \label{eq:member}
 \end{equation}
 where $x$ is the clip, $\tilde{x}$ its mirror image and $p_{m,s}$ the softmax
-output of run $s$ of model $m$. The two models then vote with equal weight,
-and the predicted shot is the class with the highest score:
+output of run $s$ of model $m$. Third, the two models vote with equal
+weight, and the predicted shot is the class with the highest score:
 \begin{equation}
-  \hat{y} = \arg\max_{c}\; \tfrac{1}{2}\bigl(\bar{p}_{\text{C06}} + \bar{p}_{\text{F02}}\bigr)_c .
+  \hat{y}(x) = \arg\max_{c}\; \tfrac{1}{2}\bigl(\bar{p}_{\text{C06}}(x) + \bar{p}_{\text{F02}}(x)\bigr)_c .
+  \label{eq:vote}
 \end{equation}
 
-We also tried weights fitted on the validation set and a small stacking model
-on top of the two. Neither beat the equal vote on held-out validation clips,
-so we kept the simplest option.
+We also tried two less simple ways to combine the models: a weight for each
+model fitted on the validation set, and a stacking model, a logistic
+regression trained on the two models' probabilities. To judge them fairly,
+we fitted each one with five-fold cross-validation over the validation clips,
+keeping every match whole inside one fold, and scored it only on the folds it
+had not seen. Neither beat the equal vote, so we kept the simplest option
+(Section~\ref{sec:ensemble_results}).
 
 \begin{figure}[t]
   \centering
@@ -283,41 +303,104 @@ so we kept the simplest option.
   \label{fig:ensemble}
 \end{figure}
 
-\subsection{Training and implementation}\label{sec:training}
+\subsection{Loss function and training}\label{sec:training}
 
-\paragraph{Training settings.} Unless stated otherwise, every model is trained
-the way the dataset authors trained theirs, so that differences come from the
-model and not from the recipe. We use cross-entropy loss and the Adam
-optimiser~\cite{kingma2015adam} with a learning rate of $10^{-4}$, no
-weight decay and a batch size of 4. When validation accuracy has not improved
-for 4 epochs, the learning rate is divided by 10. Training stops after 10
-epochs without improvement, or at 100 epochs, and we keep the weights from
-the epoch with the best validation accuracy. The only augmentation is a
-horizontal flip with probability 0.5. VideoMAE-B was the one exception: at
-$10^{-4}$ it lost its pretraining within one epoch, so it was trained at
-$10^{-5}$, with batches of 2 and gradients added over two steps to fit in
-memory.
+All three models are trained with the same loss and the same recipe, the one
+the dataset authors used for CricShotNet. This way, differences in the
+results come from the models and not from the training.
 
-\paragraph{Splits and model selection.} Every model from P01 to F05 is
-trained on the author split and on our grouped split
-(Section~\ref{sec:dataset}). All choices,
-including the tuning below and the design of the final system, were made on
-the grouped validation set. The grouped test set was read only once, at the
-very end, after the final system had been fixed.
+\paragraph{Loss function.} For a clip $x_i$ with true shot $y_i$, a model
+produces one score $z_{i,c}$ per class, which the softmax turns into
+probabilities:
+\begin{equation}
+  p_c(x_i) = \frac{\exp(z_{i,c})}{\sum_{k=1}^{15}\exp(z_{i,k})}.
+  \label{eq:softmax}
+\end{equation}
+Training minimises the cross-entropy loss, the average negative log
+probability given to the true shot over a batch of $B$ clips:
+\begin{equation}
+  \mathcal{L} = -\frac{1}{B}\sum_{i=1}^{B}\log p_{y_i}(x_i).
+  \label{eq:ce}
+\end{equation}
+The loss is small when the model puts most of its probability on the right
+shot, and it grows quickly when the model is confident and wrong. We use no
+label smoothing and no class weights; we tried both
+(Section~\ref{sec:selection}) and neither helped.
 
-\paragraph{Tuning (T01--T27).} After choosing C06 and F02, we tried to
-improve each of them by changing one setting at a time: the learning rate,
-a lower learning rate for the pretrained part, label smoothing, a
-class-balanced loss, stronger dropout or stochastic depth, weight decay,
+\paragraph{Optimisation.} We use Adam~\cite{kingma2015adam} with a learning
+rate of $10^{-4}$, no weight decay and batches of four clips. After every
+epoch the model is scored on the validation set. When validation accuracy
+has not improved for four epochs, the learning rate is divided by ten.
+Training stops after ten epochs without improvement, or at 100 epochs, and we
+keep the weights from the epoch with the best validation accuracy. The only
+augmentation is a horizontal flip with a probability of 0.5, for the same
+reason that mirroring works at test time. Table~\ref{tab:training} lists the
+settings.
+
+Figure~\ref{fig:curves} shows how training went for the three models. Both of
+our models fit the training set almost completely within 15 to 25 epochs.
+Their validation loss starts to rise after the first few epochs, while
+validation accuracy keeps improving or holds steady. In other words, the
+models become over-confident on the clips they get wrong long before they
+stop getting more clips right. This is why we select the best epoch by
+validation accuracy rather than by validation loss. CricShotNet behaves
+differently: it learns slowly, and at its best epoch it still classifies only
+77\% of the training clips correctly, which suggests that the flattened
+frame vector and the small GRU limit what it can learn.
+
+\begin{table}[t]
+\centering
+\caption{Training settings, shared by all three models unless stated.}
+\label{tab:training}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Setting & Value \\
+\midrule
+Loss & cross-entropy, Eq.~\eqref{eq:ce} \\
+Optimiser & Adam, $\beta_1 = 0.9$, $\beta_2 = 0.999$, no weight decay \\
+Learning rate & $10^{-4}$, divided by 10 after 4 epochs without gain \\
+Batch size & 4 clips \\
+Early stopping & 10 epochs without gain; at most 100 epochs \\
+Model selection & best validation top-1 accuracy \\
+Augmentation & horizontal flip, $p = 0.5$ \\
+Regularisation & MViTv2-S: dropout 0.5, stochastic depth 0.2 \\
+ & EfficientNetV2-S: its own stochastic depth, 0.2 \\
+Precision & bfloat16 mixed precision \\
+Seeds & 42, 1 and 2 for the ensemble members \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_training_curves.pdf}
+  \caption{Training curves on the match-level split (seed 42). Top:
+  cross-entropy loss; bottom: top-1 accuracy, for the training set (blue)
+  and the validation set (orange). The dashed line marks the epoch whose
+  weights were kept.}
+  \label{fig:curves}
+\end{figure}
+
+\subsection{How the two models were chosen}\label{sec:selection}
+
+The two models were not picked in advance. Starting from the rebuilt
+CricShotNet, we screened 68 candidate models in ten families, each trained on
+both splits with the recipe above. The families covered frozen pretrained
+features with a single linear layer or a small MLP, 14 temporal heads on
+frozen frame features, classical classifiers, eight image backbones and eight
+video backbones fine-tuned end to end, a port of the authors' own training
+code, body pose and bat and ball tracks, motion inputs such as optical flow,
+and five changes to CricShotNet. Appendix~\ref{app:screening} describes them.
+MViTv2-S was the best of the video models and F02 the best of the frame
+models on match-level validation, so we took one from each family.
+
+We then tried to improve each of the two with 27 single changes: the learning
+rate, a lower learning rate for the pretrained part, label
+smoothing~\cite{szegedy2016rethinking}, a class-balanced loss, stronger
+dropout or stochastic depth, weight decay with AdamW~\cite{loshchilov2019adamw},
 colour jitter, random crops, small shifts in time and, for F02, 20 frames
-instead of 15. These runs use the grouped split only. Because a single run
-can be lucky, a change had to beat the original clearly in one run and then
-still help after two more runs with different seeds. None did, so both
-models kept their original settings.
-
-\paragraph{Implementation.} All code is written in PyTorch~\cite{paszke2019pytorch}.
-Models were trained on a single Intel Arc B580 GPU with 12\,GB of memory,
-using bfloat16 mixed precision. The same code also runs unchanged on NVIDIA
-GPUs. One fine-tuning run of C06 or F02 takes a few hours on this card.
-% TODO: put the exact hours per run here
-% TODO: add the code repository link once it is public
+instead of 15. Because a single run can be lucky, a change had to beat the
+original clearly and then keep its gain over two more seeds before we would
+accept it. None did (Section~\ref{sec:tuning_results}), so both models keep
+the recipe of Table~\ref{tab:training}.

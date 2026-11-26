@@ -21,18 +21,42 @@
 
 \begin{document}
 
-\title[Cricket shot classification]{Cricket Shot Classification on CricShot10k}
+\title[Cricket shot recognition with a video-transformer ensemble]{Cricket
+Batting Shot Recognition from Broadcast Video with an Ensemble of a Video
+Transformer and a Multi-Scale CNN--Transformer}
 
-% TODO: authors and affiliation
+% TODO: real names, emails and ORCIDs
 \author*[1]{\fnm{First} \sur{Author}}\email{author@example.com}
 \author[1]{\fnm{Second} \sur{Author}}
 \affil*[1]{\orgdiv{Department of Computer Science and Engineering},
   \orgname{Military Institute of Science and Technology},
   \orgaddress{\city{Dhaka}, \country{Bangladesh}}}
 
-\abstract{TODO: write last. Problem, data, method, the one headline number, why it matters.}
+\abstract{Recognising the batting shot in a cricket video is a basic step for
+coaching tools, highlight search and match statistics. It is also a hard one:
+several shots differ only in the angle of the bat or the direction of the
+ball, and in broadcast footage the batter is small and seen from one end of
+the ground. We study the task on CricShot10k, a public set of about 10,000
+broadcast clips in 15 shot classes. We first follow CricShotNet, the pipeline
+released with the dataset: we crop every frame around the batter with the
+authors' YOLO11 detector and rebuild their EfficientNetV2-S and GRU
+classifier. We then propose two stronger models and a simple way to combine
+them. The first fine-tunes MViTv2-S, a multiscale video transformer
+pretrained on Kinetics-400. The second keeps a frame-by-frame EfficientNetV2-S
+but takes features from three depths of the network and joins the frames with
+a small transformer. Each model is trained with three random seeds and scored
+on the clip and its mirror image, and the two models vote with equal weight.
+To measure how the system does on matches it has never seen, we split the
+data by source match, so that no match appears in more than one of the
+training, validation and test sets. On this split the ensemble reaches
+84.82\% top-1 accuracy and a macro-F1 score of 0.843 on 1,970 test clips,
+against 75.23\% for the rebuilt CricShotNet. Confusion matrices and Grad-CAM
+maps show that most of the remaining errors fall between neighbouring shots,
+such as the pull and the hook, which differ mainly in the height of the
+ball.}
 
-\keywords{cricket, shot classification, video understanding, transformers, ensemble}
+\keywords{Cricket shot classification, Video action recognition, Video
+transformer, Multi-scale features, Ensemble learning, Sports analytics}
 
 \maketitle
 
@@ -40,11 +64,15 @@
 \input{sections/02_related_work}
 \input{sections/03_dataset}
 \input{sections/04_methodology}
-\input{sections/05_results}
-\input{sections/06_discussion}
-\input{sections/07_conclusion}
+\input{sections/05_experimental_setup}
+\input{sections/06_results}
+\input{sections/07_discussion}
+\input{sections/08_conclusion}
 \input{sections/declarations}
+
+\begin{appendices}
 \input{sections/appendix}
+\end{appendices}
 
 \bibliography{references}
 

@@ -110,9 +110,9 @@ def members_figure(report, path):
         baseline = json.load(fh)
 
     panels = [
-        ("(a) Original CNN–GRU (B01)", np.array(baseline["confusion"])),
+        ("(a) CricShotNet, rebuilt (B01)", np.array(baseline["confusion"])),
         ("(b) MViTv2-S (C06)", stream_confusion("C06_mvitv2_s", classes)),
-        ("(c) F02", stream_confusion("F02_multiscale_tf", classes)),
+        ("(c) Multi-scale hybrid (F02)", stream_confusion("F02_multiscale_tf", classes)),
         ("(d) Final system", np.array(report["confusion"])),
     ]
 
@@ -144,7 +144,7 @@ def per_class_table(report, path):
     lines.append("% Written by tools/paper_results.py from G01_final__grouped's test report.")
     lines.append("\\begin{table}[ht]")
     lines.append("\\centering")
-    lines.append("\\caption{The final system on the grouped test set, per class, "
+    lines.append("\\caption{The final system on the match-level test set, per class, "
                  "hardest first. $n$ is the number of test clips.}")
     lines.append("\\label{tab:per_class}")
     lines.append("\\small")
@@ -166,6 +166,71 @@ def per_class_table(report, path):
 
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
+
+
+TRAIN_COLOUR = "#2f6db5"
+VAL_COLOUR = "#e0812a"
+
+
+def training_curves_figure(path):
+    """Loss and accuracy per epoch for the baseline and the two members,
+    seed-42 runs on the grouped split. A dashed line marks the kept epoch."""
+    runs = [
+        ("CricShotNet (rebuilt)", "B01_effnetv2s__grouped"),
+        ("MViTv2-S", "C06_mvitv2_s__grouped"),
+        ("Multi-scale hybrid", "F02_multiscale_tf__grouped"),
+    ]
+    plt.rcParams["font.family"] = "serif"
+    fig, axes = plt.subplots(2, 3, figsize=(7.0, 4.3), sharex="col")
+
+    for k in range(3):
+        title, run = runs[k]
+        with open(os.path.join("experiments", run, "history.json"),
+                  encoding="utf-8") as fh:
+            history = json.load(fh)
+        epochs = []
+        train_loss = []
+        val_loss = []
+        train_acc = []
+        val_acc = []
+        for row in history:
+            epochs.append(row["epoch"])
+            train_loss.append(row["train_loss"])
+            val_loss.append(row["val_loss"])
+            train_acc.append(row["train_top1"] * 100)
+            val_acc.append(row["val_top1"] * 100)
+
+        best = epochs[int(np.argmax(val_acc))]
+
+        top = axes[0][k]
+        top.plot(epochs, train_loss, color=TRAIN_COLOUR, linewidth=1.6,
+                 label="train")
+        top.plot(epochs, val_loss, color=VAL_COLOUR, linewidth=1.6,
+                 label="validation")
+        top.set_title(title, fontsize=8.5, color=INK)
+
+        bottom = axes[1][k]
+        bottom.plot(epochs, train_acc, color=TRAIN_COLOUR, linewidth=1.6)
+        bottom.plot(epochs, val_acc, color=VAL_COLOUR, linewidth=1.6)
+        bottom.set_xlabel("Epoch", fontsize=7.5, color=MUTED)
+        bottom.set_ylim(30, 101)
+
+        for ax in (top, bottom):
+            ax.axvline(best, color=MUTED, linewidth=0.8, linestyle="--")
+            ax.tick_params(labelsize=7, length=2, colors=MUTED)
+            ax.grid(axis="y", color="#e4e4e2", linewidth=0.6)
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+            for side in ("left", "bottom"):
+                ax.spines[side].set_color("#b9b8b4")
+
+    axes[0][0].set_ylabel("Cross-entropy loss", fontsize=7.5, color=MUTED)
+    axes[1][0].set_ylabel("Top-1 accuracy (%)", fontsize=7.5, color=MUTED)
+    axes[0][0].legend(fontsize=7, frameon=False, loc="upper right")
+
+    fig.tight_layout(w_pad=1.0, h_pad=0.8)
+    fig.savefig(path, bbox_inches="tight")
+    plt.close(fig)
 
 
 # every experiment, by family, in the paper's words
@@ -336,14 +401,14 @@ def all_results_table(final_report, path):
     lines.append("\\begin{longtable}{@{}llcccc@{}}")
     lines.append("\\caption{Every experiment: top-1 accuracy (\\%) on both "
                  "splits. Single runs, no test-time augmentation. Test was "
-                 "read once, after the final system was chosen on grouped "
+                 "read once, after the final system was chosen on match-level "
                  "validation. Runs marked $^{\\dagger}$ were repeated with two "
-                 "more seeds (Table~\\ref{tab:final_system}); the seed-42 run "
+                 "more seeds (Table~\\ref{tab:main}); the seed-42 run "
                  "is shown.}\\label{tab:all_results}\\\\")
     header = []
     header.append("\\toprule")
     header.append(" & & \\multicolumn{2}{c}{Author split} & "
-                  "\\multicolumn{2}{c}{Grouped split} \\\\")
+                  "\\multicolumn{2}{c}{Match-level split} \\\\")
     header.append("\\cmidrule(lr){3-4}\\cmidrule(l){5-6}")
     header.append("ID & Model & Val & Test & Val & Test \\\\")
     header.append("\\midrule")
@@ -404,6 +469,7 @@ def main():
 
     confusion_figure(report, os.path.join(FIG_DIR, "fig_confusion.pdf"))
     members_figure(report, os.path.join(FIG_DIR, "fig_confusion_members.pdf"))
+    training_curves_figure(os.path.join(FIG_DIR, "fig_training_curves.pdf"))
     per_class_table(report, os.path.join(TAB_DIR, "tab_per_class.tex"))
     all_results_table(report, os.path.join(TAB_DIR, "tab_all_results.tex"))
 

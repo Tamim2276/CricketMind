@@ -1,18 +1,129 @@
 % !TEX root = ../main.tex
-\section{Related Work}\label{sec:related}
+\section{Related work}\label{sec:related}
 
-% Outline:
-% - Cricket shot and action recognition
-% - Video classification: 3D CNNs, video transformers
-% - Frame-level features with temporal models
-% - Pose-based and object-track-based action recognition
-% - Ensembles
-% End with a short table of prior work and its limits, then the research gap.
+\subsection{Cricket shot recognition}\label{sec:related_cricket}
 
-\subsection{Cricket shot recognition}
+The first attempts to recognise cricket strokes worked with hand-made motion
+features. Kumar et~al.~\cite{kumar2014cricket} used optical flow to tell the
+direction of a stroke, and Karmaker et~al.~\cite{karmaker2015motion}
+estimated the angle of a shot from motion vectors and sorted shots into eight
+angle ranges. These methods need a clean view of the batter and do not learn
+what a shot looks like.
 
-\subsection{Video classification}
+Deep learning took over from 2018. Semwal et~al.~\cite{semwal2018cricket}
+trained a network on three drives played by right- and left-handed batters,
+and reached 83.1\% and 65.2\% accuracy for the two groups.
+Foysal et~al.~\cite{foysal2019shotnet} proposed Shot-Net, a 13-layer CNN
+for six shots. Sen et~al.~\cite{sen2021cricshotclassify} built the
+CricShot10 dataset of ten shots and combined a pretrained CNN with a GRU,
+reporting 93\% accuracy with a VGG16 backbone. Ahmad
+et~al.~\cite{ahmad2023cricket} collected 722 videos of cricket actions and
+used time-distributed 2D convolutions followed by an LSTM, with 92.65\%
+accuracy. All of these models share one design: a CNN reads each frame on its
+own, and a recurrent layer joins the frames at the end.
 
-\subsection{Pose and object tracks}
+A second line of work uses the batter's body pose instead of pixels.
+Siddiqui et~al.~\cite{siddiqui2023cricket} extracted MediaPipe keypoints
+and compared several classical classifiers, with a random forest giving the
+best scores. Datta et~al.~\cite{datta2024cricket} used MoveNet keypoints with
+a neural network, and Shome et~al.~\cite{shome2026pose} lifted the pose to 3D
+and combined several sequence models for four shot types. Moodley
+et~al.~\cite{moodley2022backlift} studied a narrower question, whether a
+batter's backlift is straight or lateral, and found Xception to work best.
+Pose is compact and easy to explain, but it carries no information about the
+bat or the ball unless these are tracked separately.
 
-\subsection{Research gap}
+CricShot10k~\cite{dihan2026cricshot10k} is the largest public set to date,
+with about 10,000 broadcast clips and 15 shot types. Its authors built it
+with an automatic pipeline that detects the striker, bowler and ball in match
+highlights and cuts out each shot. Their model, CricShotNet, adds two
+preprocessing layers in front of the usual CNN and GRU: a YOLO11 crop around
+the striker and the bat, and a semi-transparent segmentation overlay that
+paints the striker and the bat in fixed colours. With both layers and data
+augmentation it reaches 89.09\% accuracy. Kang~\cite{kang2025baselines}
+recently re-implemented seven earlier cricket models under one shared
+protocol on CricShot10 and found that their accuracies fell far below the
+published numbers, for example from 93\% to 57.7\% for the VGG16 and GRU
+model of~\cite{sen2021cricshotclassify}. This shows how much the evaluation
+protocol shapes the reported results in this field.
+Table~\ref{tab:related} summarises these studies.
+
+\begin{table}[t]
+\centering
+\caption{Earlier studies on cricket shot and stroke recognition. Accuracies
+are as reported by each study, on its own data and split, so they cannot be
+compared with each other directly.}
+\label{tab:related}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{2.0cm}@{}}
+\toprule
+Study & Data & Method & Reported result \\
+\midrule
+Semwal et~al.~\cite{semwal2018cricket} & 3 drives, right- and left-handed & Deep network on video frames & 83.1\% / 65.2\% \\
+Sen et~al.~\cite{sen2021cricshotclassify} & CricShot10, 10 shots & VGG16 + GRU & 93\% \\
+Moodley et~al.~\cite{moodley2022backlift} & Backlift type, 2 classes & Xception and other CNNs & 98.2\% \\
+Ahmad et~al.~\cite{ahmad2023cricket} & 722 videos & Time-distributed CNN + LSTM & 92.65\% \\
+Siddiqui et~al.~\cite{siddiqui2023cricket} & Pose keypoints & MediaPipe + random forest & F1 0.998 \\
+Kang~\cite{kang2025baselines} & CricShot10, 10 shots & Seven re-implemented models; best: EfficientNet-B0 + GRU & 92.25\% \\
+Shome et~al.~\cite{shome2026pose} & 4 shots & 3D pose + ensemble of sequence models & 97.68\% \\
+Dihan et~al.~\cite{dihan2026cricshot10k} & CricShot10k, 15 shots & Crop + mask + EfficientNetV2-S + GRU & 89.09\% \\
+\midrule
+This work & CricShot10k, 15 shots, split by match & MViTv2-S and multi-scale CNN--transformer, ensembled & 84.82\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Video action recognition}\label{sec:related_video}
+
+General action recognition has moved through three families of models. The
+first runs an image CNN on single frames and joins them later, either by
+pooling or with a recurrent layer~\cite{karpathy2014large,ng2015beyond,donahue2015lrcn}.
+Two-stream networks add a second CNN that reads optical
+flow~\cite{simonyan2014twostream,feichtenhofer2016fusion}, and temporal
+segment networks sample frames sparsely across a long
+video~\cite{wang2016tsn}. The second family uses 3D convolutions, which see a
+few frames at once in every layer: C3D~\cite{tran2015c3d},
+I3D~\cite{carreira2017i3d}, R(2+1)D~\cite{tran2018closer},
+SlowFast~\cite{feichtenhofer2019slowfast} and
+X3D~\cite{feichtenhofer2020x3d}. The third family uses transformers.
+TimeSformer~\cite{bertasius2021timesformer} and
+ViViT~\cite{arnab2021vivit} split attention into a spatial and a temporal
+part, Video Swin~\cite{liu2022videoswin} limits attention to local windows,
+and MViT~\cite{fan2021mvit} and MViTv2~\cite{li2022mvitv2} build a pyramid,
+starting with many small patches and pooling them into fewer, richer tokens
+as the network gets deeper. VideoMAE~\cite{tong2022videomae} showed that such
+models can also be pretrained by masking and rebuilding most of the video.
+Most of these models are pretrained on Kinetics-400~\cite{kay2017kinetics}, a
+large set of everyday human actions.
+
+Cricket shots are a fine-grained action problem. All clips show the same
+setting, and the shots differ in small details of movement. Diving48~\cite{li2018resound}
+and FineGym~\cite{shao2020finegym} were built to study exactly this kind of
+problem, in diving and gymnastics, and they show that models which rely on
+the scene rather than on the motion do poorly on them. Surveys of action
+recognition in sport~\cite{wu2023sportsurvey} point to the same difficulty.
+
+\subsection{Multi-scale features, ensembles and evaluation}\label{sec:related_other}
+
+The last layer of a CNN describes what is in an image but loses fine spatial
+detail. Hypercolumns~\cite{hariharan2015hypercolumns} and feature
+pyramids~\cite{lin2017fpn} recover that detail by combining feature maps from
+several depths of the network. Our second model applies the same idea to
+the frames of a cricket shot.
+
+Averaging the predictions of several networks is one of the most reliable
+ways to improve accuracy. Deep ensembles~\cite{lakshminarayanan2017ensembles}
+train the same model several times from different random starts, and
+two-stream networks average two models that see different
+inputs~\cite{simonyan2014twostream}. Test-time augmentation averages a
+model's predictions over transformed copies of the input, such as a mirror
+image~\cite{shanmugam2021tta}. We use all three in their simplest form.
+
+Finally, how the data are split matters as much as the model. When related
+samples fall on both sides of the split, test scores can be optimistic, a
+problem that Kapoor and Narayanan~\cite{kapoor2023leakage} found across many
+fields that use machine learning. In sport, clips from one match share the
+ground, the lighting, the broadcaster's graphics and often the batter. We
+therefore report our main results on a split in which no match appears in
+more than one part.
