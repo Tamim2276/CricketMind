@@ -2061,3 +2061,72 @@ Template:
   eight specialists, the dropped labeller, and the budgets (design parameters, to be tuned on the
   practice set only)
 - Paper section: Method (the architecture); Evaluation (autonomy, automation); Related work
+
+## D-098 — Three products people need: Stat Review, the Dossier and the Match Report
+- Date: 2026-11-27
+- Decision (the user's request, 2026-11-27: the agent must solve an existing problem people would
+  use, not be generic, and be unique, interesting and novel; then: usable for the BPL and the IPL.
+  A search showed that a plain-English stats Q&A already exists, ESPNcricinfo's AskCricinfo,
+  2021; of three proposed products the user chose all three): Section 2 of
+  `docs/CricketMind_Architecture_v5.pdf` (revision 2). (1) **Stat Review**, the main
+  contribution: a stat in words (a post, an article, commentary, or a stat card read by OCR; in
+  English, Bangla or both) is split into atomic claims; each is read into a typed form (whom it
+  is about, the measure, the cut, the kind, the number as written and its precision, the date it
+  was said); tools recompute it; code alone gives the verdict: Stands, Overturned (with "since
+  [match]" when it was true when said), Umpire's call (true only for a hand-picked cut) or Can't
+  review (not in the data, with the reason). (2) **The Umpire**, a new code component of the
+  assurance plane: the verdict, by precision rules; robustness by query perturbation (Wu et al.,
+  PVLDB 2014; TODS 2017): the cut's neighbours (the start and the end moved by one and two
+  seasons, each filter dropped, the qualifier halved and doubled, and up to three the
+  Orchestrator proposes from the claim's words), weighted by closeness; the weighted share in
+  which the claim's point holds decides Stands against Umpire's call, by a line fixed on practice
+  claims (Day 112) and then frozen; and a fairer version, the strongest form that Stands (the
+  most supported statement of Asudeh et al., PVLDB 2020). The Faith Check judges CricketMind's
+  own words; the Umpire judges other people's numbers; both are code. New invariant I13: a
+  verdict is code. C4 gains one rule: verdict words must agree with the Umpire's verdict.
+  (3) **The Dossier**: for a fixture the user types in, each side's squad this season (or typed
+  in at a season's start); candidate facts per player ranked by code (difference from the
+  player's own usual over its standard error); the agents choose up to three per player; every
+  judgment tested (C7); every fact through the nearby cuts; suggestions in words, labelled;
+  rebuilt after each refresh until match day. (4) **The Match Report**: after each refresh, for
+  the watched competitions (the BPL and the IPL by default); story candidates found by code; the
+  Orchestrator picks the angle; every record goes through Stat Review, and only a record that
+  Stands is printed. (5) **The BPL and the IPL**: both in the data (N-048); a franchise lineage
+  table by hand, with dates (34 BPL team names in 12 seasons; IPL renames), the read-back naming
+  every side counted, and an unclear name asked back; squads by season; Bangla and Banglish
+  claims read behind a go/no-go rule, the answers in English. (6) Operations gain claim watch
+  (saved claims reviewed after each refresh; a changed verdict is a notice), the product jobs,
+  and a tipline (a Telegram bot). (7) **CricClaims**, a third locked set, collected by the user's
+  friends under D-070's rules, unread by the user and by Claude until Day 230: Part A, 100 real
+  claims (at least 30 IPL and 20 BPL) with source, date, Statsguru truth and verdict; Part B, 40
+  hand-made cherry-picks with their fair version; Part C, 20 claims no data can settle; a third
+  labelled twice, for κ; no author names or handles kept. (8) Evaluation: Stat Review against
+  three baselines (the model alone; a text-to-SQL agent that decides its own verdict, after CEDAR
+  and Thucy; Stat Review without the nearby cuts), by competition; the match reports' errors
+  marked as in Thomson and Reiter (INLG 2020) against two baselines; dossiers rated blind in the
+  human study. (9) The plan: 233 → 269 days: Day 80 (the CricClaims guide, first, so the friends
+  can start), Phase 5S (Stat Review, Days 99-113), Phase 6B (the Dossier and the Match Report,
+  Days 134-142), three website pages (154-156), six evaluation days (217, 218, 230, 231, 235,
+  236), two paper days (257, 262).
+- Why: the problem is real and unsolved. Viral cricket stats are false or cherry-picked and are
+  checked by hand, one at a time: Wisden checked the KL Rahul maidens stat (2023) after nearly a
+  million views and a commentator repeating it; BOOM, Rumor Scanner and LatestLY check cricket
+  posts by hand. Fact-checkers warn that an automated wrong verdict cannot be taken back.
+  Database claim checkers with language-model agents exist (CEDAR, PVLDB 2025; Thucy, 2025;
+  ClaimDB, ACL 2026) but let the model write the query and the verdict, and do not look for
+  cherry-picking; cherry-pick detection exists (Wu et al.; Asudeh et al.; OREO, PVLDB 2022) but
+  needs a hand-written query, not a claim in words; half-truth detection exists for political
+  claims, from text (TRACER, EMNLP 2025; RADAR, 2026). In the search, no tool or benchmark for
+  sports stat claims was found. CricketMind's core, numbers only from code and every one checked,
+  is what an automated verdict needs; and the Umpire keeps the other two products honest (no
+  trivial records, no small-sample "weaknesses").
+- Alternatives considered: one product only (the user chose all three); a plain stats Q&A
+  (exists: AskCricinfo); the model deciding the verdict from computed numbers (a verdict is a
+  claim too; gives up I3's spirit); fixture lists scraped from websites (licences: the user types
+  fixtures); live reports (the data holds only published matches); answers in Bangla (a 7B
+  model's Bangla and the name checks in Bangla are not ready: future work, L-099).
+- Status: designed (2026-11-27). Nothing of it is built. The user should check with the
+  supervisor: the three products, the four verdicts and their names, the size of CricClaims and
+  the friends' time, the Telegram tipline, and the plan's growth to 269 days
+- Paper section: Introduction (the problem); Method (Stat Review, the Umpire, the products);
+  Evaluation (CricClaims, the reports, the dossiers); Related work

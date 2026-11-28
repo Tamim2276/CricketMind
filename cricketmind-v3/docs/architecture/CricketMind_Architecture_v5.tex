@@ -12,6 +12,11 @@
 %    * Kept: numbers only from code (I1-I3), the Faith Check C1-C7,
 %      receipts (I8), and honest answers (I9).
 %
+%  Revision 2 (the same day, the user's request, D-098): what the system
+%  is for. Three products people need, usable for the BPL and the IPL:
+%  Stat Review (a third umpire for cricket statistics), the Dossier and
+%  the Match Report; the Umpire; CricClaims; the plan to 269 days.
+%
 %  Status: design. The v4 build (plan days 1-79) is reused; nothing of
 %  v5's new control flow is built yet.
 %  Compile with: pdflatex CricketMind_Architecture_v5.tex   (run twice)
@@ -101,8 +106,9 @@
 }
 
 \title{\textbf{CricketMind}\\[0.3em]
-       \large Autonomous Agents, Verified Claims\\[0.2em]
-       \normalsize Thesis Architecture Draft --- Version 5}
+       \large Autonomous Agents, Verified Claims,\\
+       \large and a Third Umpire for Cricket Statistics\\[0.2em]
+       \normalsize Thesis Architecture Draft --- Version 5, revision 2}
 \author{}
 \date{}
 
@@ -119,8 +125,11 @@ system; and the system must be automated. What is built is Version~4's code, up
 to day 79 of the plan (the claim language, the Faith Check, the engines on real
 Cricsheet data, the question reader, the router and twelve agents run with
 scripted words; 1,331 tests). Version~5 reuses most of it. None of Version~5's
-new control flow is built yet. Every number here is a design parameter or a
-figure cited from the literature. The accuracy of the shot classifier belongs to
+new control flow is built yet. Revision~2, the same day, adds what the system is
+for, at the user's request: three products people need, usable for the BPL and
+the IPL, of which Stat Review, a third umpire for cricket statistics, is the main
+contribution (Section~\ref{sec:purpose}). Every number here is a design
+parameter, a figure cited from the literature, or a count from the local data. The accuracy of the shot classifier belongs to
 a separate study and is not reported here.}}
 \end{center}
 
@@ -182,11 +191,230 @@ Kept & Numbers only from code; Faith Check C1--C7; receipts; honest answers & Th
 \label{tab:changes}
 \end{table}
 
+\noindent The same day the user asked a fourth question: what real problem does the
+system solve, and for whom? Revision~2 answers it in Section~\ref{sec:purpose}.
+
+% =====================================================================
+\section{What CricketMind Is For}
+\label{sec:purpose}
+
+A system that answers cricket questions in plain English is not new: ESPNcricinfo's
+AskCricinfo has done so since 2021 \cite{askcricinfo}. What is missing is help for
+the people who must trust cricket numbers they cannot check. Revision~2 gives
+CricketMind three jobs for them (Table~\ref{tab:products}), done by the same agents,
+tools and checks, for any competition in the data, with the Bangladesh Premier
+League (BPL) and the Indian Premier League (IPL) first among them.
+
+\paragraph{The problem.} Cricket statistics spread faster than anyone checks them.
+In April 2023 a tweet said that of the 27 first-over maidens in the IPL since 2014,
+KL Rahul had played 11; it was seen nearly a million times and repeated by a
+well-known commentator, and Wisden, checking by hand, found that the maiden that
+day was his first \cite{wisdenkl}. Such claims are checked by hand, one at a time.
+Many more are not false but chosen: true for the dates or the filters that make a
+player look good, and for no others. An automated checker would help, but only if
+its verdicts can be trusted, because a wrong verdict, once sent, cannot be taken
+back.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.2cm}
+                  >{\raggedright\arraybackslash}p{2.8cm}
+                  >{\raggedright\arraybackslash}p{2.8cm}
+                  >{\raggedright\arraybackslash}p{3.9cm}
+                  >{\raggedright\arraybackslash}p{3.2cm}@{}}
+\toprule
+\textbf{Product} & \textbf{For whom} & \textbf{Starts when} & \textbf{What it gives} & \textbf{What keeps it honest} \\
+\midrule
+\textbf{Stat Review} (the main contribution) & Fans, journalists, fact-checkers & A stat is pasted or forwarded: text, or a picture of a stat card & A verdict decided by code (Table~\ref{tab:verdicts}), with receipts and a fairer version & The Umpire: code recomputes the claim and moves its cut \\
+\textbf{The Dossier} & Coaches and analysts of teams with none; anyone before a BPL or IPL match & A fixture is saved; again after each refresh until match day & A checked report on each opposition player and the ground, with suggestions in words & Every judgment backed (C7); every fact through the Umpire's nearby cuts \\
+\textbf{The Match Report} & Fans of the BPL and the IPL, and of the cricket the media skips (women's, associates) & A new match arrives in the data & A checked report, written on its own & A record is printed only if Stat Review says it Stands \\
+\bottomrule
+\end{tabular}
+\caption{The three products of revision~2.}
+\label{tab:products}
+\end{table}
+
+\subsection{Stat Review: a third umpire for cricket statistics}
+In cricket, the third umpire reviews a decision from the evidence. Stat Review does
+the same for a statistic. The agents read the claim and decide what to check; code
+recomputes it from every ball; and code, not a language model, gives the verdict
+(Figure~\ref{fig:review}, Table~\ref{tab:verdicts}).
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item \textbf{Read.} The Reader splits a post into atomic claims, one number each,
+  and fills a typed form: whom it is about, the measure, the \emph{cut} (format,
+  competition, dates, opponent, ground, innings, phase, bowler type, the minimum to
+  qualify), the kind of claim (a value, a count, a line, a comparison, a rank, a
+  first, an only one), the number as written with its precision (``52'' means 51.5
+  to 52.5), and the date it was said. Code checks the form as it checks a question,
+  and the read-back shows it; a claim too vague to check is asked back.
+\item \textbf{Count.} The specialists compute the claim on its own cut, with rank
+  and record tools when it is about a leader, a first or an only one. Each result
+  enters the ledger with its receipt.
+\item \textbf{Verdict.} The \emph{Umpire}, a code component of the assurance plane,
+  compares the result with the claim within its precision. A claim that needs data
+  CricketMind does not hold (matches before a competition's data begins, a shot
+  type in old matches, a quote, an opinion) is \emph{Can't review}, with the reason.
+\item \textbf{Move the cut.} Computational fact-checking treats a claim over data as
+  a query with parameters, and asks whether its conclusion survives small changes to
+  them \cite{wu2014,wu2017}. The Umpire makes the cut's neighbours: the start and the
+  end moved by one and two seasons, each filter dropped in turn, the minimum to
+  qualify halved and doubled; the Orchestrator may add up to three that the claim's
+  words suggest (``since he became captain'' $\to$ the whole career). Each neighbour
+  is weighted by its closeness and computed like any cut. The weighted share in
+  which the claim's point still holds decides between \emph{Stands} and
+  \emph{Umpire's call}, by a line fixed on practice claims and then frozen.
+\item \textbf{Offer a fairer version.} The Umpire searches the neighbours for the
+  strongest form of the claim that Stands, the \emph{most supported statement} of
+  Asudeh et al.\ \cite{asudeh}: ``over 45'' rather than ``over 60'', ``among the top
+  three'' rather than ``the best''.
+\item \textbf{Write.} The Writer explains the verdict for its audience. The verdict
+  word is the Umpire's: C4 sends back words that disagree with it, and C7 still
+  stops ``best'' and ``worst''. The claim's own words are quoted, never repeated as
+  fact.
+\end{enumerate}
+
+\noindent Every reviewed claim can be saved. After each data refresh the Umpire
+reviews it again, and a changed verdict becomes a notice, \emph{Overturned since} a
+named match (\emph{claim watch}). The Faith Check judges CricketMind's own words; the
+Umpire judges other people's numbers. Both are code.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}
+                  >{\raggedright\arraybackslash}p{6.0cm}
+                  >{\raggedright\arraybackslash}p{7.0cm}@{}}
+\toprule
+\textbf{Verdict} & \textbf{When} & \textbf{Example} \\
+\midrule
+Stands & The number is right, and its point holds across the nearby cuts & ``X averages over 45 in ODI chases since 2019'': 61.2, and over 45 in 6 of the 7 nearby cuts (made up; Figure~\ref{fig:review}) \\
+Overturned & The number is wrong; or it was true when said and is not now, and the answer names the match since which & ``KL Rahul played 11 of the 27 first-over maidens in the IPL since 2014'': the maiden that day was his first (real \cite{wisdenkl}) \\
+Umpire's call & The number is right only for the cut that was picked & ``X averages over 60 in ODI chases since 2019'': 61.2, but over 60 in only 2 of the 7 nearby cuts (made up) \\
+Can't review & The data cannot settle it; the answer says why & A record from 1990, before the data begins; a shot type in old matches; a quote \\
+\bottomrule
+\end{tabular}
+\caption{The four verdicts, named after the third umpire's review. Each is decided by
+code from tool results (I13).}
+\label{tab:verdicts}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  cell/.style   = {draw, rounded corners=1pt, align=center, font=\scriptsize,
+                   minimum width=1.95cm, minimum height=1.05cm, inner sep=2pt},
+  holds/.style  = {cell, fill=agentgreen!15, draw=agentgreen},
+  breaks/.style = {cell, fill=white, draw=black!45, dashed},
+]
+\node[trig, minimum width=3.3cm, minimum height=1.2cm] (c) at (0,0)
+  {\textbf{A stat}: a post, an article,\\commentary, a card (OCR)};
+\node[route, minimum width=3.5cm] (r) at (4.4,0)
+  {\textbf{Read} (agents)\\atomic claims, a typed\\form, the read-back};
+\node[svc, minimum width=3.3cm] (k) at (8.8,0)
+  {\textbf{Count} (tools)\\the claim's own cut,\\with its receipt};
+\node[faithgate] (v) at (13.4,0) {Right?};
+\node[svc, minimum width=3.7cm] (n) at (13.4,-2.7)
+  {\textbf{Nearby cuts} (code)\\dates $\pm 1$, $\pm 2$ seasons; a filter\\dropped; the qualifier $\times\frac{1}{2}$, $\times 2$};
+\node[faithgate] (h) at (8.8,-2.7) {Holds\\widely?};
+\node[svc, minimum width=3.3cm] (f) at (4.4,-2.7)
+  {\textbf{Fairer version}\\the strongest form\\that Stands};
+\node[outnode, minimum width=15.6cm] (w) at (6.9,-5.0)
+  {\textbf{The verdict}, written for the reader by the Writer, checked by the Faith Check (C1--C7), with every receipt};
+
+\draw[flow] (c) -- (r);
+\draw[flow] (r) -- (k);
+\draw[flow] (k) -- (v);
+\draw[flow] (v) -- (n) node[elab, midway, right] {yes};
+\draw[flow] (n) -- (h);
+\draw[flow] (h) -- (f) node[elab, midway, above] {no};
+\draw[flow] (h) -- (h |- w.north) node[elab, midway, right] {yes: \textbf{Stands}};
+\draw[flow] (f) -- (f |- w.north) node[elab, midway, right] {\textbf{Umpire's call}};
+\draw[flow] (v.east) -- (16.4,0) -- (16.4,-5.0) -- (w.east);
+\node[elab, rotate=90, align=center] at (16.4,-2.5) {wrong: \textbf{Overturned}\\not in the data: \textbf{Can't review}};
+
+\node[anchor=west, font=\scriptsize\bfseries] at (-1.0,-6.25)
+  {Moving the cut of ``X averages over 60 in ODI chases since 2019'' (made-up numbers; the claimed cut has the thick border):};
+\node[breaks] at (0.0,-7.3)  {from 2017\\\textbf{48.0}\\breaks};
+\node[breaks] at (2.15,-7.3) {from 2018\\\textbf{49.0}\\breaks};
+\node[holds, line width=1.6pt] at (4.3,-7.3) {from 2019\\\textbf{61.2}\\holds};
+\node[breaks] at (6.45,-7.3) {from 2020\\\textbf{52.3}\\breaks};
+\node[breaks] at (8.6,-7.3)  {from 2021\\\textbf{55.0}\\breaks};
+\node[holds]  at (10.75,-7.3) {up to 2025\\\textbf{63.0}\\holds};
+\node[holds]  at (12.9,-7.3) {up to 2024\\\textbf{66.1}\\holds};
+\node[breaks] at (15.05,-7.3) {any innings\\\textbf{44.0}\\breaks};
+\node[anchor=west, font=\scriptsize] at (-1.0,-8.4)
+  {``Over 60'' holds in 2 of the 7 nearby cuts: \textbf{Umpire's call}. The fairer version, ``over 45'', holds in 6 of the 7: it \textbf{Stands}.};
+\end{tikzpicture}}
+\caption{Stat Review. Agents read the claim; tools count it; the Umpire, which is
+code, decides whether it is right, moves its cut and offers a fairer version; the
+Writer's words pass the Faith Check. Below, the nearby cuts of a made-up claim, each
+marked in words, not by colour alone.}
+\label{fig:review}
+\end{figure}
+
+\paragraph{The BPL and the IPL.} The local data holds 1,243 IPL matches (2008--2026)
+and 469 BPL matches in 12 seasons (2012--2026). Franchise leagues bring three
+problems, and the design meets each. \emph{Names change}: the BPL has used 34 team
+names in 12 seasons, and IPL sides have been renamed (Delhi Daredevils became Delhi
+Capitals); a lineage table, written by hand from public sources with dates, says
+which names are one franchise, the read-back names every side counted, and a name
+that could mean two sides is asked back. \emph{Squads change every season} (auctions,
+drafts): a dossier uses this season's squad, and each player's record from all their
+T20 matches or from the league alone, as the user chooses. \emph{BPL fans often write
+in Bangla}, or in Bangla and English mixed: the Reader reads both, behind a go/no-go
+rule, with a Bangla name list for the register and the read-back in English; the
+answers stay in English.
+
+\subsection{The Dossier: an analyst for a team that has none}
+Professional teams have analysts; most women's, associate and domestic teams do not,
+and neither does a fan before a BPL or IPL match. When a user saves a fixture (the
+teams, the ground and the date, typed in, because the data holds only matches already
+played), CricketMind builds a dossier on its own. It takes each side's squad this
+season. For each opposition player, code ranks candidate facts (by phase, against
+pace or spin, at the ground, recent form) by how far they differ from the player's
+own usual, over their standard error, so a tiny sample never ranks first; the agents
+choose up to three per player, and the matchups with the user's side when both are in
+the data. Every judgment needs its comparison (C7), and every fact passes the Umpire's
+nearby cuts: a ``weakness'' that is an Umpire's call is printed with its warning or
+not at all. The coach's suggestions are words, labelled as suggestions, each pointing
+to checked facts. The dossier is rebuilt after each refresh until match day, with what
+changed.
+
+\subsection{The Match Report: a reporter that cannot cherry-pick}
+Women's and associate cricket get little coverage; the Associated Press has written
+automated recaps of minor-league baseball since 2016 for the same reason
+\cite{apmilb}. After each refresh CricketMind writes a report on each new match in the
+competitions a user watches, the BPL and the IPL by default. Code finds the story
+candidates: the result and margin, the top scores and figures, milestones, collapses,
+big overs, partnerships, career bests and records. The Orchestrator chooses the angle,
+and the Writer writes for fans, every number in a slot. Automated sports writing tends
+toward trivial records, true only for a narrow cut; here every record and every
+``first'' goes through Stat Review, and only a record that Stands is printed. Reports
+come when the data has the match, not live. For a saved fixture, a preview for fans is
+written from the dossier's research.
+
+\paragraph{What is new.} In our search we found a tool that answers cricket questions
+\cite{askcricinfo}; systems in which a language model checks claims against a database
+and decides the verdict itself \cite{cedar,thucy,claimdb}; methods that find
+cherry-picking in a query written by hand \cite{wu2017,asudeh,oreo}; and half-truth
+detection from text, on political claims \cite{tracer,radar}. We found no system or
+benchmark that checks sports statistical claims made in words against primary event
+data, finds cherry-picking by moving the claim's own cut, and leaves every number and
+the verdict to code. Stat Review does this; CricClaims (Section~\ref{sec:eval}) tests
+it; and the same Umpire keeps CricketMind's own reports and dossiers from
+cherry-picking.
+
 % =====================================================================
 \section{Design Invariants}
 \label{sec:invariants}
 
-Version~5 keeps Version~4's nine invariants, rewords two of them, and adds three.
+Version~5 keeps Version~4's nine invariants, rewords two of them, and adds three;
+revision~2 adds a fourth.
 
 \begin{description}[leftmargin=1.2em,style=nextline,itemsep=2pt]
 \item[I1 --- Numeric authority.] Only tools produce numbers, and every tool is
@@ -215,6 +443,10 @@ Version~5 keeps Version~4's nine invariants, rewords two of them, and adds three
 \item[I12 --- Every run is resumable and traceable (new).] The state is saved after
   every step, so a run stopped by a power cut resumes; every plan, tool call and
   check is traced.
+\item[I13 --- A verdict is code (new in revision 2).] The verdict on a claim, and
+  whether a record or a weakness may be printed, are decided by code from tool
+  results. A language model reads the claim and words the verdict; C4 checks that
+  its words agree.
 \end{description}
 
 % =====================================================================
@@ -239,14 +471,14 @@ whose words are checked again.
 \node[planetitle=routeviolet] at (-0.6,-1.55) {CONTROL: decides};
 \draw[plane=svcorange] (13.0,-1.15) rectangle (26.2,-13.8);
 \node[planetitle=svcorange] at (13.2,-1.55) {EVIDENCE: computes, in code};
-\draw[plane=gatepurple] (-1.6,-14.3) rectangle (26.2,-18.1);
-\node[planetitle=gatepurple, anchor=east] at (26.0,-14.7) {ASSURANCE: checks, in code};
-\draw[plane=gateslate] (-1.6,-18.6) rectangle (26.2,-21.0);
-\node[planetitle=gateslate] at (-1.4,-18.95) {OPERATIONS: automates};
+\draw[plane=gatepurple] (-1.6,-14.3) rectangle (26.2,-19.5);
+\node[planetitle=gatepurple, anchor=east] at (25.3,-14.7) {ASSURANCE: checks, in code};
+\draw[plane=gateslate] (-1.6,-20.0) rectangle (26.2,-22.6);
+\node[planetitle=gateslate] at (-1.4,-20.35) {OPERATIONS: automates};
 
 % ---------------------------------------------------------------- triggers
-\node[trig] (t1) at (4.4,0.1) {A question\\(and a clip, if any)};
-\node[trig] (t2) at (8.2,0.1) {A schedule or an event\\(new matches, a watchlist)};
+\node[trig] (t1) at (3.6,0.1) {A question, or a stat to review\\(a clip or a stat card, if any)};
+\node[trig] (t2) at (8.6,0.1) {A schedule or an event\\(new matches, a fixture, a watchlist)};
 
 % ---------------------------------------------------------------- control
 \node[route, minimum width=5.5cm] (reader) at (6.2,-2.9)
@@ -277,9 +509,9 @@ whose words are checked again.
 \node[db] (d2) at (19.6,-3.05) {CricShot package,\\pose model};
 \node[db] (d3) at (23.4,-3.05) {The Laws\\(if permitted)};
 
-\node[tool] (k1) at (16.6,-5.3) {\textbf{Count}: N8 M1--M5\\any measure $\times$ filters};
+\node[tool] (k1) at (16.6,-5.3) {\textbf{Count}: N8 M1--M5, any measure\\$\times$ filters; ranks, records, firsts};
 \node[tool] (k2) at (22.4,-5.3) {\textbf{Simulate}: N9 T1 (dismissal),\\T2 (what-if between bowlers)};
-\node[tool] (k3) at (16.6,-6.8) {\textbf{Perceive}: the shot (CricShot's\\agent), the pose and posture};
+\node[tool] (k3) at (16.6,-6.8) {\textbf{Perceive}: the shot (CricShot's agent),\\the pose; a stat card's text (OCR)};
 \node[tool] (k4) at (22.4,-6.8) {\textbf{Look up}: players, grounds,\\teams (the registers)};
 \node[tool] (k5) at (16.6,-8.3) {\textbf{Retrieve}: the Laws\\(only with MCC's permission)};
 \node[tool] (k6) at (22.4,-8.3) {\textbf{Ask the user}:\\pause, then resume};
@@ -310,6 +542,9 @@ whose words are checked again.
 \node[outnode, minimum width=4.6cm] (answer) at (22.2,-16.3)
   {\textbf{Answer} (was N13)\\read-back, tags, receipts, withheld};
 \node[elab, fill=none] at (3.6,-17.35) {withheld: listed, never shown};
+\node[base, fill=gatepurple!85, text=white, draw=gatepurple!55!black,
+      minimum width=5.6cm, font=\scriptsize] (ump) at (19.6,-18.55)
+  {\textbf{Umpire} (revision 2): a claim's verdict;\\nearby cuts; the fairer version};
 
 \draw[yield] (3.6,-10.48) -- (gate.north);
 \node[elab, anchor=west] at (3.75,-12.4) {findings};
@@ -322,13 +557,16 @@ whose words are checked again.
 \node[elab, rotate=90] at (-0.4,-12.3) {regenerate, with reasons};
 \draw[planloop] (rev.south) -- (9.6,-17.7) -- (-1.2,-17.7) -- (-1.2,-4.9) -- (orch.west);
 \node[elab, rotate=90] at (-1.2,-6.9) {replan};
+\draw[both] (ump.east) -- (25.8,-18.55) -- (25.8,-11.0) -- (ledger.east);
+\node[elab, rotate=90] at (25.8,-12.9) {facts; verdicts};
 
 % ---------------------------------------------------------------- operations
-\node[ops] (o1) at (2.6,-19.95)  {\textbf{Scheduler}\\daily; after new data};
-\node[ops] (o2) at (7.6,-19.95)  {\textbf{Data refresh}\\new matches, a new snapshot};
-\node[ops] (o3) at (12.6,-19.95) {\textbf{Evaluation gate} (CI)\\tests, the 8 lies, practice set};
-\node[ops] (o4) at (17.6,-19.95) {\textbf{Tracing and monitoring}\\every step; alerts};
-\node[ops] (o5) at (22.6,-19.95) {\textbf{Registry and durable runs}\\prompts, models, checkpoints};
+\node[ops, minimum width=4.0cm] (o1) at (1.05,-21.35)  {\textbf{Scheduler}\\daily; after new data};
+\node[ops, minimum width=4.0cm] (o2) at (5.55,-21.35)  {\textbf{Data refresh}\\new matches, a snapshot};
+\node[ops, minimum width=4.0cm] (o3) at (10.05,-21.35) {\textbf{Evaluation gate} (CI)\\tests, 8 lies, practice set};
+\node[ops, minimum width=4.0cm] (o4) at (14.55,-21.35) {\textbf{Tracing, monitoring}\\every step; alerts};
+\node[ops, minimum width=4.0cm] (o5) at (19.05,-21.35) {\textbf{Registry, durable runs}\\prompts, models, checkpoints};
+\node[ops, minimum width=4.0cm] (o6) at (23.55,-21.35) {\textbf{Products} (revision 2)\\claim watch, dossiers,\\reports, the tipline};
 
 \end{tikzpicture}}
 \caption{CricketMind Version~5. Agents in the control plane decide what to
@@ -338,7 +576,9 @@ the ledger and the tools before anything is shown; the operations plane
 refreshes the data, evaluates every change, and watches every run. Red: a
 finding that fails goes back to its agent, with the reasons. Violet: a reviewer
 that finds part of the question unanswered asks for a new plan. Each loop has a
-budget (Table~\ref{tab:bounds}).}
+budget (Table~\ref{tab:bounds}). The Umpire (revision~2), also code, judges a claim
+someone else made: it reads the facts in the ledger, moves the claim's cut, and
+files its verdict as a fact.}
 \label{fig:arch-v5}
 \end{figure}
 
@@ -352,7 +592,10 @@ form, and code checks every name, number and value against the question's own
 words; names are found by a small agentic search in the player register. It sets
 the kind of question, the subject, any judgment the question takes for granted
 (I7), and the read-back. If a name or a date is unclear it does not guess: it asks
-the user, through the Orchestrator.
+the user, through the Orchestrator. In revision~2 the Reader also reads claims to
+review (Section~\ref{sec:purpose}), in English, in Bangla, or in both mixed, and
+the text of a stat card, read by an OCR tool and confirmed by the user before the
+review starts.
 
 \subsection{The Orchestrator}
 Version~4's router (N10) chose which agents should answer. The Orchestrator
@@ -407,18 +650,19 @@ fact in the ledger. It never types a number (I3).
 \toprule
 \textbf{Specialist} & \textbf{What it finds out} & \textbf{Its tools (the allow-list)} & \textbf{Prov.} \\
 \midrule
-Batting Analyst & A batter's record under any filters; against the average batter; shot against shot, when shots are known & Count: runs, strike rate, dismissal rate, average, boundary and dot-ball share, \texttt{sr\_vs\_average}, \texttt{sr\_difference}; Look up & D \\
-Bowling Analyst & A bowler's record; a batter against a bowler & Count: wickets, economy, bowling strike rate; Look up & D \\
+Batting Analyst & A batter's record under any filters; against the average batter; shot against shot, when shots are known & Count: runs, strike rate, dismissal rate, average, boundary and dot-ball share, \texttt{sr\_vs\_average}, \texttt{sr\_difference}; Rank and record; Look up & D \\
+Bowling Analyst & A bowler's record; a batter against a bowler & Count: wickets, economy, bowling strike rate; Rank and record; Look up & D \\
 Forecaster & The chance of a dismissal within $k$ balls; a what-if between two bowlers & Simulate: \texttt{p\_dismissal\_within\_k}, \texttt{matchup\_difference}; Look up & P \\
 Venue Analyst & How a ground plays & Count: first-innings average, chasing win share, pace and spin share of wickets & D \\
-Team and Match Analyst & Results, margins, win shares; DRS reviews & Count: \texttt{team\_win\_share}, margins, \texttt{review\_overturn\_rate}; Look up & D \\
+Team and Match Analyst & Results, margins, win shares; DRS reviews & Count: \texttt{team\_win\_share}, margins, \texttt{review\_overturn\_rate}; Rank and record; Look up & D \\
 Workload Monitor & A bowler's recent load, as a flag, never an injury chance & Count: \texttt{workload\_ratio\_flag} & D \\
 Video Analyst & What a clip shows: the shot and how sure; the body's posture & Perceive: CricShot's agent, the pose model; posture measures & M \\
 Knowledge Agent & Rules and terms, in words & Retrieve the Laws (only with MCC's permission); otherwise none & --- \\
 \bottomrule
 \end{tabular}
 \caption{The eight specialists. Each may call only the tools on its list; C1
-checks that every claim's fact came from one of them.}
+checks that every claim's fact came from one of them. Revision~2 adds the rank and
+record tools: leaders, firsts and only ones.}
 \label{tab:specialists}
 \end{table}
 
@@ -522,15 +766,21 @@ the model judging itself.
 C1 Registry & A claim type no tool computes; a fact the agent may not use, or that is not in the ledger; a reply that cannot be read \\
 C2 Re-query & A wrong value, or the right value for the wrong subject \\
 C3 Evidence floor & A small sample stated without saying so \\
-C4 Wording & Words too strong for a chance; a difference that may be nothing; a workload flag's words beyond the flag \\
+C4 Wording & Words too strong for a chance; a difference that may be nothing; a workload flag's words beyond the flag; verdict words that disagree with the Umpire's verdict (revision~2) \\
 C5 No typed numbers & A number typed in the words \\
 C6 Names agree & A player, team or ground named that the claim is not about \\
 C7 Judgments backed & Praise or blame with no comparison behind it, or a superlative \\
 \bottomrule
 \end{tabular}
-\caption{The Faith Check, unchanged from Version~4 but for C1's new rule.}
+\caption{The Faith Check, unchanged from Version~4 but for C1's new rule and C4's
+verdict rule.}
 \label{tab:checks}
 \end{table}
+
+\paragraph{The Umpire (revision 2).} Section~\ref{sec:purpose}: code that
+judges claims made by others. It reads facts from the ledger, never from a model,
+and files its verdicts, nearby cuts and fairer versions in the ledger as facts
+with their receipts, so the Writer's slots can point to them (I13).
 
 \paragraph{The Reviewer.} After the findings pass, a language-model reviewer asks
 one question: does what passed answer what was asked? If part is missing, it can
@@ -626,6 +876,7 @@ Specialists active at once (the Knowledge Agent counts) & 4 & As in Version~4 \\
 Tool calls in one specialist's turn & 4 & Most questions need one to three \\
 Regenerations of a failing finding & 2 & As in Version~4 \\
 Reviewer's replans & 1 & It may ask once, never block \\
+Nearby cuts for one claim; of them, added by the Orchestrator & 40; 3 & Enough to move the dates, the filters and the qualifier (revision~2) \\
 \textbf{Model calls for one question, in all} & \textbf{60} & A cap: when reached, the answer is written from what has passed, and says so \\
 \bottomrule
 \end{tabular}
@@ -659,11 +910,15 @@ Continuous evaluation & Every change (CI) and nightly & The tests, the 8-lie har
 Tracing & Every run & One trace per question: the plan, every agent step, tool call and check, with times and model calls, in OpenTelemetry's conventions for AI agents \cite{otel} & Kept locally; no secrets in a trace \\
 Monitoring & Hourly & By day: withheld, regenerated and replanned answers, questions asked back, tool errors, time and model calls & An alert on a sudden change, with links to the traces \\
 Proactive briefs & After each refresh & Runs a user's saved questions (``workload flags of my bowlers'') through the same agents and gate, and saves a checked brief & The same gate; a brief names its snapshot and time \\
+Claim watch & After each refresh & Reviews saved claims again (from users, and every record a report printed); a changed verdict becomes a notice & The same Umpire and gate; a notice names the match that changed it \\
+Dossiers & When a fixture is saved; after each refresh until match day & Builds the dossier, then rebuilds it with what changed & The same agents and gate; every fact through the nearby cuts \\
+Match reports & After each refresh & A checked report on each new match in the watched competitions (the BPL and the IPL by default) & A record is printed only if it Stands \\
+Tipline & On each message & A Telegram bot: a stat or a stat card in; the verdict, the fairer version and a link to the receipts out & A queue and a rate limit; a message is a claim to read, never an instruction \\
 Registry & On every change & Each answer records the hashes of its prompt files and its model's name; a change is a release & A release must pass the evaluation gate; the last passing release can be restored \\
 Durable runs & Every step & The state is saved after each step (a checkpointer \cite{langgraph}) & A run stopped by a power cut resumes where it stopped \\
 \bottomrule
 \end{tabular}
-\caption{The automation jobs.}
+\caption{The automation jobs. The last four are revision~2's.}
 \label{tab:ops}
 \end{table}
 
@@ -698,6 +953,7 @@ N11m Explainer & The Knowledge Agent & Renamed \\
 Faith gate, C1--C7 & Unchanged; C1 also checks where each fact came from & Extended \\
 N12, N13 & The Writer, the Answer & Kept \\
 --- & The Reviewer; the operations plane & New \\
+--- & The Umpire; Stat Review, the Dossier, the Match Report; the franchise lineage; Bangla claims & New (rev.~2) \\
 \bottomrule
 \end{tabular}
 \caption{From Version~4 to Version~5.}
@@ -706,6 +962,7 @@ N12, N13 & The Writer, the Answer & Kept \\
 
 % =====================================================================
 \section{Evaluation: What Version 5 Must Show}
+\label{sec:eval}
 
 Version~4's evaluation stays: the locked exam, the 8-lie test, the baselines, the
 ablation, the AI checkers, three models and the human study. Version~5 adds the
@@ -727,11 +984,16 @@ Does it plan well? & Practice questions labelled with the right specialists and 
 Is perception only used when needed? & Text questions and clip questions & Shot-classifier calls on text questions (target: none, I11) \\
 Which parts of autonomy matter? & Ablations: no replanning, no reviewer, no asking back, no ledger sharing & The change in answers and cost \\
 What does a question cost? & The traces of every run & Model and tool calls, and time, against the budgets \\
-Does the automation work? & Planted faults & A broken data file refused; a planted regression stopped by the evaluation gate; a run resumed after it was killed \\
+Does the automation work? & Planted faults & A broken data file refused; a planted regression stopped by the evaluation gate; a run resumed after it was killed; a planted match flips a saved claim \\
+\midrule
+Does Stat Review get the verdict right? & \textbf{CricClaims}, locked, collected by the user's friends: 100 real claims (at least 30 from the IPL and 20 from the BPL), 40 hand-made cherry-picks, 20 that no data settles; against the model alone, a text-to-SQL agent that decides its own verdict \cite{cedar,thucy}, and Stat Review without nearby cuts & Accuracy and F1 per verdict, by competition; Stands given to a false or cherry-picked claim (the worst error); honest Can't reviews \\
+Does moving the cut find cherry-picks? & The hand-made cherry-picks, and the ablation without nearby cuts & Cherry-picks found; fairer versions that Stand \\
+Are the match reports accurate? & 30 matches (BPL, IPL, women's or associate), three systems, every error marked blind by two annotators \cite{thomson} & Errors per report, by kind; records printed that do not Stand \\
+Are the dossiers useful? & Dossiers for past BPL and IPL fixtures, rated blind in the human study & Trust and usefulness against the same model's dossiers with no checks \\
 \bottomrule
 \end{tabular}
-\caption{What Version~5 adds to the evaluation. Every rule is written before
-its run.}
+\caption{What Version~5 adds to the evaluation; below the line, revision~2's.
+Every rule is written before its run.}
 \label{tab:eval}
 \end{table}
 
@@ -754,19 +1016,25 @@ A question or a tool result carries instructions & Tool results are data in fixe
 The Reviewer stops good answers & It may ask for one replan and never blocks; its false alarms are counted \\
 Automation fails silently & Alerts; the evaluation gate; the last good snapshot stays live \\
 More parts to build than Version~4 & Most code is reused; each new part has its plan days and its tests \\
+A wrong verdict spreads and cannot be taken back & The verdict is code; Umpire's call and Can't review are honest outcomes; the worst error, Stands for a false or cherry-picked claim, is measured on its own \\
+Many claims are about matches the data does not hold & Can't review, with the reason; a disagreement caused by coverage is counted apart \\
+A team name could mean two franchises & A lineage table with dates; the read-back names every side counted; an unclear name is asked back \\
+Three products take time from the core & Stat Review comes first and is the main contribution; each product has its own plan days and tests \\
 \bottomrule
 \end{tabular}
-\caption{Risks of Version~5.}
+\caption{Risks of Version~5, revision~2's last.}
 \label{tab:risks}
 \end{table}
 
 % =====================================================================
 \section{The Plan, Restructured}
 
-The plan grows from 218 to 233 days. The new control flow is built first, before
-the web API, so that everything after it is built on Version~5. The video phase
-shrinks and the commentary bridge becomes optional, because shots are no longer
-central; the days they free go to autonomy and automation
+Version~5 grew the plan from 218 to 233 days, and revision~2 grows it to 269. The
+new control flow is built first, before the web API, so that everything after it
+is built on Version~5; Stat Review follows at once, because it is the main
+contribution; and Day 80 writes the guide for CricClaims first, so the friends can
+collect claims while the agents are built. The video phase shrinks and the
+commentary bridge becomes optional, because shots are no longer central
 (Table~\ref{tab:plan}).
 
 \begin{table}[htbp]
@@ -778,18 +1046,20 @@ central; the days they free go to autonomy and automation
                   >{\raggedright\arraybackslash}p{2.2cm}
                   >{\raggedright\arraybackslash}p{3.4cm}@{}}
 \toprule
-\textbf{Phase} & \textbf{What is built} & \textbf{Days} & \textbf{Before} \\
+\textbf{Phase} & \textbf{What is built} & \textbf{Days} & \textbf{Note} \\
 \midrule
-0--5 & Foundations to the graph: built, Version~4 & 1--79 & (Days 67, 78 move to 5R) \\
-5R & Autonomous agents: tools, ledgers, the Orchestrator, specialists, asking back, durable runs, the Reviewer; the first real runs & 80--97 (18) & New \\
-6 & The web API, with live steps and replies to questions asked back & 98--109 (12) & 80--91 \\
-6A & Automation: refresh, evaluation gate, tracing, monitoring, briefs, registry & 110--117 (8) & New \\
-7 & The website, with the live plan and agent steps & 118--137 (20) & 92--111 \\
-8 & The Video Analyst: perception as a tool & 138--148 (11) & 112--128 (17) \\
-9 & Shots in history (optional, after a go/no-go) & 149--156 (8) & 129--144 (16) \\
-9b, 9c & Football; a learned cricket model & 157--172 (16) & 145--160 \\
-10 & Evaluation, with three new days on autonomy and automation & 173--210 (38) & 161--195 (35) \\
-11, 12 & Ship it; write the paper & 211--233 (23) & 196--218 \\
+0--5 & Foundations to the graph: built, Version~4 & 1--79 & Built; Days 67, 78 move to 5R \\
+5R & The CricClaims guide (Day 80, first); autonomous agents: tools, ledgers, the Orchestrator, specialists, asking back, durable runs, the Reviewer; the first real runs & 80--98 (19) & New (v5) \\
+5S & Stat Review: the claim form, franchise names, rank and record tools, the Umpire (verdict, nearby cuts, robustness, the fairer version), Bangla claims, stat cards, practice claims & 99--113 (15) & New (rev.~2) \\
+6 & The web API, with live steps and replies to questions asked back & 114--125 (12) & \\
+6A & Automation: refresh, evaluation gate, tracing, monitoring, briefs, registry & 126--133 (8) & New (v5) \\
+6B & The Dossier, the Match Report, claim watch, the tipline & 134--142 (9) & New (rev.~2) \\
+7 & The website, with the live plan and the Review, Dossiers and Reports pages & 143--165 (23) & 3 days new (rev.~2) \\
+8 & The Video Analyst: perception as a tool & 166--176 (11) & Was 17 days \\
+9 & Shots in history (optional, after a go/no-go) & 177--184 (8) & Was 16 days \\
+9b, 9c & Football; a learned cricket model & 185--200 (16) & \\
+10 & Evaluation, with autonomy, automation, Stat Review on CricClaims, the match reports and the dossiers & 201--244 (44) & 9 days new \\
+11, 12 & Ship it; write the paper & 245--269 (25) & 2 days new (rev.~2) \\
 \bottomrule
 \end{tabular}
 \caption{The restructured plan.}
@@ -797,7 +1067,7 @@ central; the days they free go to autonomy and automation
 \end{table}
 
 % =====================================================================
-\section{Related Work on Agents}
+\section{Related Work}
 
 Anthropic separates \emph{workflows}, which follow code paths, from
 \emph{agents}, which steer their own process, and advises adding autonomy only
@@ -820,6 +1090,29 @@ agentic system with an orchestrator and perception tools reasons over sports vid
 \cite{sportmv}; neither verifies the numbers it states. Feng et al.\ define levels
 of autonomy by the user's role \cite{autonomy}, and OpenTelemetry is defining
 conventions for tracing agents \cite{otel}.
+
+Computational fact-checking treats a claim over data as a query with parameters
+and asks how its conclusion changes when they move: a claim that holds only for a
+few settings is cherry-picked \cite{wu2014,wu2017}. Asudeh et al.\ score how
+cherry-picked a trendline is and find the most supported statement \cite{asudeh},
+and OREO does the same for generalizations \cite{oreo}; these methods start from
+a query written by hand. With language models, CEDAR translates claims into SQL
+and compares the results \cite{cedar}, Thucy verifies claims across databases
+with a team of agents and shows its queries \cite{thucy}, and ClaimDB finds that
+models struggle to abstain when the data cannot settle a claim \cite{claimdb}; in
+all three the model writes the query and decides. Half-truth detection finds claims
+that are true but leave out what matters, from text evidence, on political claims
+\cite{tracer,radar}. Full Fact has built tools that check statistical claims
+against official statistics \cite{fullfact}, and fact-checkers run tiplines to
+which people forward claims \cite{tiplines}. In cricket, AskCricinfo answers
+questions in plain English \cite{askcricinfo} and CricBench tests text-to-SQL on
+cricket in English and Hindi \cite{cricbench}; SportsMetrics tests numerical
+reasoning over sports data \cite{sportsmetrics}. Automated sports journalism has
+written minor-league baseball recaps since 2016 \cite{apmilb}, and Thomson and
+Reiter give a gold-standard method for counting the errors in such text
+\cite{thomson}. Stat Review joins these threads: claims in words, read by agents;
+verdicts and nearby cuts computed by code; and an Umpire that also keeps
+CricketMind's own reports and dossiers from cherry-picking.
 
 % =====================================================================
 \begin{thebibliography}{99}
@@ -912,6 +1205,84 @@ cricket teams,'' arXiv:2410.01307, 2024.
 \bibitem{sportmv}
 ``Beyond the single camera: Agentic multi-view reasoning in sports video
 understanding,'' arXiv:2607.11844, 2026.
+
+\bibitem{askcricinfo}
+ESPNcricinfo, ``Introducing AskCricinfo, an artificial-intelligence-based stats
+query tool,'' September 2021,
+\url{https://africa.espn.com/cricket/story/_/id/32211926/introducing-askcricinfo-artificial-intelligence-based-stats-query-tool}.
+
+\bibitem{wisdenkl}
+Wisden, ``Fact check: The viral KL Rahul IPL maidens stat is fake,'' 2023,
+\url{https://www.wisden.com/series/indian-premier-league-2023/cricket-news/fact-check-the-viral-kl-rahul-ipl-maidens-stat-is-fake}.
+
+\bibitem{wu2014}
+Y. Wu, P. K. Agarwal, C. Li, J. Yang, and C. Yu, ``Toward computational
+fact-checking,'' \emph{Proc. VLDB Endowment}, vol.~7, no.~7, pp.~589--600, 2014.
+
+\bibitem{wu2017}
+Y. Wu, P. K. Agarwal, C. Li, J. Yang, and C. Yu, ``Computational fact checking
+through query perturbations,'' \emph{ACM Trans. Database Systems}, vol.~42, no.~1,
+2017, doi:10.1145/2996453.
+
+\bibitem{asudeh}
+A. Asudeh, H. V. Jagadish, Y. Wu, and C. Yu, ``On detecting cherry-picked
+trendlines,'' \emph{Proc. VLDB Endowment}, vol.~13, no.~6, 2020.
+
+\bibitem{oreo}
+Y. Lin, B. Youngmann, Y. Moskovitch, H. V. Jagadish, and T. Milo, ``OREO: Detection
+of cherry-picked generalizations,'' \emph{Proc. VLDB Endowment}, vol.~15, no.~12,
+pp.~3570--3573, 2022.
+
+\bibitem{cedar}
+T. Jayasekara and I. Trummer, ``CEDAR: A system for cost-efficient data-driven
+claim verification,'' \emph{Proc. VLDB Endowment}, vol.~18, no.~11, pp.~4492--4504,
+2025.
+
+\bibitem{thucy}
+M. Theologitis and D. Suciu, ``Thucy: An LLM-based multi-agent system for claim
+verification across relational databases,'' arXiv:2512.03278, 2025.
+
+\bibitem{claimdb}
+M. Theologitis, P. P. S. Dammu, C. Shah, and D. Suciu, ``ClaimDB: A fact
+verification benchmark over large structured data,'' in \emph{Proc. ACL}, 2026
+(arXiv:2601.14698).
+
+\bibitem{tracer}
+Y. Tang, J. Wang, and A. K. H. Tung, ``The missing parts: Augmenting fact
+verification with half truth detection,'' in \emph{Proc. EMNLP}, 2025,
+pp.~33979--33996.
+
+\bibitem{radar}
+Y. Tang, Y. Zhang, H. Feng, and A. K. H. Tung, ``Debating the unspoken:
+Role-anchored multi-agent reasoning for half-truth detection,'' arXiv:2604.19005,
+2026.
+
+\bibitem{fullfact}
+Full Fact, ``How does automated fact checking work?,'' July 2021,
+\url{https://fullfact.org/blog/2021/jul/how-does-automated-fact-checking-work/}.
+
+\bibitem{tiplines}
+A. Kazemi, K. Garimella, G. K. Shahi, D. Gaffney, and S. A. Hale, ``Research note:
+Tiplines to uncover misinformation on encrypted platforms: A case study of the 2019
+Indian general election on WhatsApp,'' \emph{Harvard Kennedy School Misinformation
+Review}, 2022.
+
+\bibitem{cricbench}
+V. Devraj, D. Kumar, J. S. Challa, \emph{et al.}, ``CricBench: A multilingual
+benchmark for evaluating LLMs in cricket analytics,'' arXiv:2512.21877, 2025.
+
+\bibitem{sportsmetrics}
+Y. Hu \emph{et al.}, ``SportsMetrics: Blending text and numerical data to understand
+information fusion in LLMs,'' in \emph{Proc. ACL}, 2024, pp.~267--278.
+
+\bibitem{apmilb}
+Poynter, ``The Associated Press will use automated writing to cover the minor
+leagues,'' 30 June 2016,
+\url{https://www.poynter.org/tech-tools/2016/the-associated-press-will-use-automated-writing-to-cover-the-minor-leagues/}.
+
+\bibitem{thomson}
+C. Thomson and E. Reiter, ``A gold standard methodology for evaluating accuracy in
+data-to-text systems,'' in \emph{Proc. INLG}, 2020, pp.~158--168.
 
 \end{thebibliography}
 

@@ -16,7 +16,7 @@ a time: understand, learn, build, test, repeat.
   Never `git add -A`. Never switch branches.
 - CricShot (the classifier) lives in `D:\Cricket\cricshot-improve` on `langGraph`, in a
   different chat. Never touch it from here. v3 never imports from CricShot's
-  repository; the only bridge is the frozen agent package handed over on Day 138 (D-072; Day 112 before the v5 restructure, D-097).
+  repository; the only bridge is the frozen agent package handed over on Day 166 (D-072; it was Day 112 before v5, D-097, and Day 138 before the products, D-098).
 - `cricketmind/` (no suffix) is the old v2 prototype: reference only, never edit.
 
 ## How to work with this user
@@ -30,7 +30,8 @@ a time: understand, learn, build, test, repeat.
   2026-10-19 for a journal-grade evaluation, to 202 the same day for a Q1 attempt, and to
   218 on 2026-10-26 to try learned models wherever they can be tested fairly, and to 233 on
   2026-11-27 for Architecture v5: autonomous agents, shot classification as one tool, and
-  automation, D-097).
+  automation, D-097, and to 269 the same day for three products people need, usable for the
+  BPL and the IPL: Stat Review, the Dossier and the Match Report, D-098).
   `learning/` keeps Days 2-4 as they are; nothing new goes there.
 - The user runs commits, installs, long runs and downloads; Claude gives the commands.
   Claude may write project files, run tests and do quick read-only checks.
@@ -55,7 +56,8 @@ a time: understand, learn, build, test, repeat.
 - The CricShot classifier's accuracy never appears in the v3 paper, website or slides.
   It belongs to the separate CricShot paper.
 - The paper must cite the ICCIT (v2) paper and clearly extend it.
-- The locked exams in `thesis/exam/` are written by the user and never read, opened or
-  summarised by Claude before the day they are run: the final exam (written Day 15, run
-  Day 193) and the football exam (written Day 157, run Day 162). Final numbers come only
-  from them.
+- The locked sets in `thesis/exam/` and `thesis/claims/` are written by the user or their
+  friends and never read, opened or summarised by Claude before the day they are run: the
+  final exam (written Day 15, run Day 223), the football exam (written Day 185, run Day 190)
+  and CricClaims, Stat Review's set of real claims (collected by friends from Day 80, run
+  Day 230). Final numbers come only from them.

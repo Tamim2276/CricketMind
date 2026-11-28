@@ -7,7 +7,8 @@ real website, from an empty folder, one small piece at a time.
 **Names, so they never get mixed up:** **v2** is the old system of the ICCIT paper.
 **CricketMind v3** is the system built here (the code; the name never changes).
 **Architecture v5** (since 2026-11-27) is the fifth version of the design document that v3
-follows, with autonomous agents (D-097); v4 came before it. "The v3
+follows, with autonomous agents (D-097) and, since its revision 2 the same day, three
+products people need (D-098); v4 came before it. "The v3
 design" means the older document, with checks C1–C6 only.
 
 **It is part of the thesis.** A paper is written at the end (Phase 12), and everything it
@@ -61,6 +62,14 @@ commentary bridge from 16 to 8 and becomes optional; the evaluation gains three 
 1–79 keep their numbers; Days 67 and 78 move to 95 and 96. The mapping is in
 `notes/journal.md`, under "Plan restructure (v5)".*
 
+*Extended the same day for three products people need (D-098), usable for the BPL and the
+IPL: **Stat Review**, a third umpire for cricket stats (the main contribution), **the
+Dossier** and **the Match Report**. Thirty-six days added (233 → 269): Day 80 (the guide for
+CricClaims, first, so your friends can start), Phase 5S (Stat Review, 15 days) and Phase 6B
+(the Dossier and the Match Report, 9) are new; the website gains three pages, the evaluation
+six days and the paper two. Days 1–79 keep their numbers. The mapping is in
+`notes/journal.md`, under "Plan extension (products)".*
+
 ---
 
 ## Contents
@@ -75,7 +84,7 @@ commentary bridge from 16 to 8 and becomes optional; the evaluation gains three 
 8. [Rules that never change](#8-rules-that-never-change)
 9. [The thesis paper: track everything](#9-the-thesis-paper-track-everything)
 10. [Milestones](#10-milestones)
-11. [Day-by-day plan](#11-day-by-day-plan) — Phases 0 to 12, with 5R and 6A, Days 1 to 233
+11. [Day-by-day plan](#11-day-by-day-plan) — Phases 0 to 12, with 5R, 5S, 6A and 6B, Days 1 to 269
 12. [When you get stuck](#12-when-you-get-stuck)
 13. [Glossary](#13-glossary)
 
@@ -83,8 +92,25 @@ commentary bridge from 16 to 8 and becomes optional; the evaluation gains three 
 
 ## 1. The big picture, in simple words
 
-CricketMind answers cricket questions for twelve kinds of people — coaches, players,
-scouts, fans, medical staff and so on — and **every number it says has been checked.**
+CricketMind is **a third umpire for cricket numbers.** Every number it says has been
+checked, and it checks other people's numbers too. It does three jobs for people who today
+must trust numbers they cannot check, in any competition in the data, with the **BPL** and the
+**IPL** first among them (D-098):
+
+| Product | For whom | What it does |
+|---|---|---|
+| **Stat Review** (the main one) | Fans, journalists, fact-checkers | You paste or forward a stat (from a post, an article, commentary, or a picture of a stat card; in English, Bangla or both). It works out what the stat claims, recomputes it from every ball, and gives a verdict decided by code: **Stands**, **Overturned**, **Umpire's call** (true only for a hand-picked cut) or **Can't review**, with receipts and a fairer version |
+| **The Dossier** | Coaches and analysts of teams with no analyst; anyone before a BPL or IPL match | Save a fixture, and a checked report on every opposition player and the ground is ready before the match, made on its own and rebuilt when new matches arrive |
+| **The Match Report** | Fans of the BPL, the IPL, and the cricket the media skips (women's, associates) | After each new match, a checked report, written on its own. A record is printed only if Stat Review says it **Stands** |
+
+**Why it matters, a real case:** in April 2023 a tweet seen nearly a million times said there
+had been 27 first-over maidens in the IPL since 2014, and that KL Rahul had played 11 of them;
+a well-known commentator repeated it. Wisden checked it by hand: the maiden that day was his
+first. Stat Review would say **Overturned**, show every such over as a receipt, and check the
+claim again after every new IPL match.
+
+It still answers any cricket question, for twelve kinds of people: coaches, players, scouts,
+fans, medical staff and so on (the table at the end of this section).
 
 Think of it as a newsroom (Architecture v5, D-097):
 
@@ -102,8 +128,11 @@ Think of it as a newsroom (Architecture v5, D-097):
   report says so.
 - A **writer** writes the story for the person who asked: a coach gets a coach's note, a fan a
   fan's.
+- An **umpire** (code, like the editor) judges other people's numbers: it recomputes a stat,
+  then moves its dates and filters a little, to see whether it was cherry-picked.
 - And the newsroom **runs itself**: new matches are loaded every day, every change is tested
-  automatically, and every step is recorded.
+  automatically, and every step is recorded. Dossiers and match reports are written on their
+  own, and saved stats are checked again after every new match.
 
 **One question, start to finish:**
 
@@ -120,8 +149,22 @@ Think of it as a newsroom (Architecture v5, D-097):
 5. The answer starts: *On "bad": the numbers point the other way*, and every number carries a
    tag like `[D, 3743 balls]` and a receipt.
 
+**One stat, start to finish** (made-up numbers, for the example):
+
+> *"Since 2019, X averages over 60 in ODI chases."*
+
+1. The **Reader** reads it: player X, ODI, chasing, from 2019; the claim: over 60. The
+   read-back shows it, so a misreading can be corrected.
+2. The **Batting Analyst** counts it: 61.2. The **Umpire** (code): the number is right.
+3. The Umpire **moves the cut**: from 2017, 48.0; from 2018, 49.0; from 2020, 52.3; from 2021,
+   55.0; up to 2025, 63.0; up to 2024, 66.1; in any innings, 44.0. "Over 60" holds in only 2
+   of these 7 nearby cuts: **Umpire's call**.
+4. The **fairer version**: "over 45" holds in 6 of the 7: it **Stands**.
+5. The **Writer** explains it; the Faith Check reads every word; every number has a receipt.
+
 The website lets anyone ask this, optionally upload a clip (then the Video Analyst looks at
-it), watch the agents work live, and read the checked report.
+it), watch the agents work live, and read the checked report; review a stat; and read the
+dossiers and the match reports.
 
 **Any cricket question gets an honest answer, however it is worded.** Every answer starts
 with "I read this as: …", so a misunderstanding shows. Then:
@@ -130,8 +173,9 @@ with "I read this as: …", so a misunderstanding shows. Then:
 |---|---|---|
 | Stats | "Kohli's average against Australia since 2020?" | checked facts from real data (N8) |
 | Prediction | "Chance Bumrah gets Kohli out in 6 balls?" | checked, with an honest range (N9) |
-| Video | "Is this a cover drive? Is his weight forward?" | measured from the clip (N6) |
+| Video | "Is this a cover drive? Is his weight forward?" | measured from the clip (the Video Analyst) |
 | Rules | "What is LBW?" | words only, labelled "general explanation, not checked against data" |
+| A stat to check | "Rahul played 11 of the 27 first-over maidens in the IPL since 2014" | a verdict decided by code, with receipts and a fairer version (Stat Review) |
 | No data exists | "Is Kohli injured?" | "I can't check that", and what can be asked instead |
 
 ---
@@ -152,29 +196,32 @@ review day.
 | 3 | Real cricket data: Cricsheet into a database | 6 | 10 |
 | 4 | Engines: N8 (past, any filters, with receipts) and N9 (future, with uncertainty) | 12 | 17 |
 | 5 | The graph (Architecture v4): all nodes, 12 agents and the Explainer, run with fakes | 18 | 25 |
-| 5R | Autonomous agents (Architecture v5): tools, ledgers, the Orchestrator, eight specialists, asking back, durable runs | 14 | 18 |
+| 5R | The CricClaims guide (Day 80, first, so your friends can start); autonomous agents (Architecture v5): tools, ledgers, the Orchestrator, eight specialists, asking back, durable runs | 15 | 19 |
+| 5S | Stat Review: claims read (English and Bangla), recomputed and judged by code; franchise names; cherry-picks found by moving the cut | 11 | 15 |
 | 6 | The web API (FastAPI) | 8 | 12 |
 | 6A | Automation: data refresh, evaluation gate, tracing, monitoring, briefs | 6 | 8 |
-| 7 | The website (React) | 11 | 20 |
+| 6B | The Dossier and the Match Report; claim watch; the tipline | 7 | 9 |
+| 7 | The website (React), with the Review, Dossiers and Reports pages | 13 | 23 |
 | 8 | The Video Analyst: perception as a tool | 8 | 11 |
 | 9 | Shots in history (optional) | 5 | 8 |
 | 9b | Does it generalise? A football case study | 6 | 7 |
 | 9c | A learned cricket model: a transformer on every ball, against N9 | 8 | 9 |
-| 10 | Evaluation: coverage, baselines (Version 4's workflow among them), autonomy and automation, ablation, AI checkers, word lists or meaning, small models, prompt tuning, three models, CricBench, human study | 33 | 38 |
+| 10 | Evaluation: coverage, baselines (Version 4's workflow among them), autonomy and automation, ablation, AI checkers, word lists or meaning, small models, prompt tuning, three models, CricBench, human study; Stat Review on CricClaims, the match reports' errors, the dossiers rated | 38 | 44 |
 | 11 | Ship it: Docker, README, demo | 5 | 8 |
-| 12 | Write the paper | 10 | 15 |
-| | **Total** | **172** | **233** |
+| 12 | Write the paper | 12 | 17 |
+| | **Total** | **200** | **269** |
 
 Add **about 10% for load shedding, exams and sick days**: the worst case is
-**about 256 sessions.**
+**about 296 sessions.**
 
 | Sessions per week | Worst-case calendar time |
 |---|---|
-| 5 (CricketMind full time) | about 51 weeks ≈ **12 months** |
-| 3 (shared with CricShot) | about 85 weeks ≈ **20 months** |
+| 5 (CricketMind full time) | about 59 weeks ≈ **14 months** |
+| 3 (shared with CricShot) | about 99 weeks ≈ **23 months** |
 
 The order is chosen so you have something working early: a referee that works on fake
-data by Day 27, autonomous answers in the terminal by Day 97, and a working website by Day 136.
+data by Day 27, autonomous answers in the terminal by Day 98, stat reviews by Day 113, and a working website
+by Day 164.
 
 ---
 
@@ -189,7 +236,7 @@ CricShot10k (the classifier and its accuracy paper) and CricketMind (this system
 | **Two folders, two names** | `cricketmind/` (no suffix) is the old v2 prototype; CricShot's tests still import it, so never edit it. `cricketmind-v3/` is the new project, and its Python package is `cricketmind_v3`, so an import can never pick up the old one by accident. |
 | **Separate Python environment** | Each project has its own `uv` environment. The new one is `cricketmind-v3/backend/.venv`. Don't activate CricShot's `.venv` while working on v3; `uv run` picks the right one. |
 | **Separate journal** | `cricketmind-v3/notes/journal.md`. CricShot keeps its own. |
-| **One bridge only: a frozen package and its cards** | CricketMind never imports from CricShot's repository. On Day 138 CricShot hands over a frozen package (D-072): its shot-classification agent as a LangGraph subgraph, the weights of every model in it with checksums, `classes.json`, a model card per model and an agent card that says exactly what goes in and what comes out. CricketMind copies it in, checks the checksums and calls only the agent's entry point. |
+| **One bridge only: a frozen package and its cards** | CricketMind never imports from CricShot's repository. On Day 166 CricShot hands over a frozen package (D-072): its shot-classification agent as a LangGraph subgraph, the weights of every model in it with checksums, `classes.json`, a model card per model and an agent card that says exactly what goes in and what comes out. CricketMind copies it in, checks the checksums and calls only the agent's entry point. |
 | **One GPU at a time** | Never train CricShot while CricketMind uses the GPU (Ollama, the classifier, pose). |
 | **Separate papers** | The classifier's accuracy is reserved for the CricShot paper. The CricketMind website and paper never report it. They may show a single clip's prediction and confidence. |
 | **Old code is reference only** | The old notebook and `cricshot-improve/cricketmind/` are for remembering ideas, not for copying. |
@@ -271,12 +318,12 @@ cricketmind-v3`, never `git add -A`, on this branch (see the branch rules in Sec
 | **Ollama + qwen2.5:7b** | The local language model, already installed. Behind a "port", so a cloud model can replace it later without touching the rest. |
 | **PyTorch, OpenCV, Ultralytics** | Video frames, the classifier, and pose keypoints (Phase 8); PyTorch also trains the ball model (Phase 9c) on the GPU. |
 | **scikit-learn** | The plain ML baselines: logistic regression and gradient-boosted trees (Day 54). |
-| **TabPFN-2.5, TabICL** | Transformers made for tables, compared on Day 169 (TabPFN's weights are for research use only). |
-| **sentence-transformers, SetFit, GLiNER, ModernBERT** | Small transformer models that sort questions, find names and label commentary, each compared with the LLM (Days 185, 191). |
-| **Qwen3-Embedding, Qwen3-Reranker** | Turn text into vectors: matching names to the register (Day 191) and, with MCC's permission, finding Laws (Day 72). |
-| **LettuceDetect, MiniCheck or HHEM-2.1** | An open hallucination detector, the third AI checker (Day 177). |
-| **An NLI model (DeBERTa-v3)** | Judges what a sentence means, not its exact words: set against the Faith Check's word lists (Day 178). |
-| **DSPy** | Writes and tunes prompts automatically, compared with hand-written ones (Day 192). |
+| **TabPFN-2.5, TabICL** | Transformers made for tables, compared on Day 197 (TabPFN's weights are for research use only). |
+| **sentence-transformers, SetFit, GLiNER, ModernBERT** | Small transformer models that sort questions, find names and label commentary, each compared with the LLM (Days 213, 221). |
+| **Qwen3-Embedding, Qwen3-Reranker** | Turn text into vectors: matching names to the register (Day 221) and, with MCC's permission, finding Laws (Day 72). |
+| **LettuceDetect, MiniCheck or HHEM-2.1** | An open hallucination detector, the third AI checker (Day 205). |
+| **An NLI model (DeBERTa-v3)** | Judges what a sentence means, not its exact words: set against the Faith Check's word lists (Day 206). |
+| **DSPy** | Writes and tunes prompts automatically, compared with hand-written ones (Day 222). |
 | **pytest, ruff** | Tests, and a tool that keeps the code tidy. |
 
 ### Frontend — recommended stack
@@ -312,7 +359,7 @@ with an API client generated from FastAPI's OpenAPI file.**
 - **HTMX + Jinja templates** is the simpler fallback if React feels too heavy: no JavaScript
   build at all, but less interactivity and less to learn for your career.
 
-Node.js 24 is already installed. Docker Desktop is installed on Day 211.
+Node.js 24 is already installed. Docker Desktop is installed on Day 245.
 
 ---
 
@@ -457,7 +504,7 @@ Tests that use the real model are marked `@pytest.mark.llm` and are run by hand.
 3. **Plain, readable Python.** Loops and if/else, not clever one-liners. Short, human comments.
 4. **One GPU user at a time** (Section 3).
 5. **The device rule:** GPU code picks Intel XPU, then CUDA, then CPU, so the same code runs
-   on the Arc B580 and on the RTX 3070. It is written once, on Day 139.
+   on the Arc B580 and on the RTX 3070. It is written once, on Day 167.
 6. **Numbers come only from N6, N8 and N9.** No agent, prompt or language model ever
    produces a number a user sees.
 7. **No classifier accuracy in CricketMind** (Section 3).
@@ -503,7 +550,7 @@ CricketMind refuses to print a number nobody computed. Your paper follows the sa
 > **No number goes into the paper unless it has a row in `numbers.md`, and no claim unless it
 > has a row in `evidence.md` pointing to the file that proves it.**
 
-On Day 230 you check the finished draft against these two files, line by line. You are the
+On Day 266 you check the finished draft against these two files, line by line. You are the
 paper's Faith Check.
 
 ### The results ledger
@@ -528,8 +575,11 @@ Rough is fine; it is raw material, not the paper. On the same days, read one pap
   Saying so keeps the paper clear of duplicate publication.
 - **Synthetic results are labelled synthetic.**
 - **Every figure and table is rebuilt by one script** in `thesis/scripts/`.
-- **Final numbers come from the locked exam**, written on Day 15 and run once on Day 193.
+- **Final numbers come from the locked exam**, written on Day 15 and run once on Day 223.
   The practice set is for improving the system, never for the reported results.
+- **Stat Review's numbers come from CricClaims**, collected by your friends from Day 80,
+  locked, and run once on Day 230. The practice claims are for improving it, never for the
+  reported results.
 
 ### What Claude does
 
@@ -545,15 +595,17 @@ the commit command. You check them before you commit: they are your record.
 |---|---|---|
 | **M1** | Day 27 | The Faith Check catches all eight kinds of fabrication, on fake data |
 | **M2** | Day 54 | The engines answer from real Cricsheet data, with honest intervals |
-| **M3** | Day 97 | Autonomous answers to text questions in the terminal |
-| **M3b** | Day 117 | The system refreshes its data, tests every change and watches itself |
-| **M4** | Day 136 | The website answers text questions, live |
-| **M5** | Day 148 | Questions with a video clip work end to end |
-| **M6** | Day 156 | The commentary bridge result, positive or negative (optional) |
-| **M6b** | Day 172 | Every learned model judged against the simpler engines |
-| **M7** | Day 210 | Thesis results: tables and figures |
-| **M8** | Day 217 | Shipped: one command starts everything, plus a demo video |
-| **M9** | Day 233 | The paper, ready to submit |
+| **M3** | Day 98 | Autonomous answers to text questions in the terminal |
+| **M3a** | Day 113 | Stat Review in the terminal: a verdict decided by code, the fairer version, receipts |
+| **M3b** | Day 133 | The system refreshes its data, tests every change and watches itself |
+| **M3c** | Day 142 | The three products run on their own: a stat from the tipline, a dossier for a saved fixture, a report after a refresh |
+| **M4** | Day 164 | The website answers text questions, live |
+| **M5** | Day 176 | Questions with a video clip work end to end |
+| **M6** | Day 184 | The commentary bridge result, positive or negative (optional) |
+| **M6b** | Day 200 | Every learned model judged against the simpler engines |
+| **M7** | Day 244 | Thesis results: tables and figures |
+| **M8** | Day 251 | Shipped: one command starts everything, plus a demo video |
+| **M9** | Day 269 | The paper, ready to submit |
 
 ---
 
@@ -574,7 +626,7 @@ Pydantic, clean architecture), then build the real skeleton that every later day
 day, and it shows every layer of clean architecture. Days 1–4 are done (2026-10-16); their
 sections below are kept as a record.
 
-**Taught later, on the real code:** FastAPI and `Depends` on Days 99–100; LangGraph state,
+**Taught later, on the real code:** FastAPI and `Depends` on Days 115–116; LangGraph state,
 nodes and edges on Day 55; branches on Day 56; fan-out on Day 73; the bounded retry loop on
 Day 74.
 
@@ -925,8 +977,8 @@ git add cricketmind-v3 && git commit -m "day 2: frozen Ball dataclass"
 **Goal:** a `QueryIn` model that rejects bad input with a clear message.
 
 **Why it matters for v3:** every question from the website arrives as JSON text. Pydantic
-checks its shape before any of your code runs. On Day 99, FastAPI uses it for you
-automatically. From Day 98, every request and response of the real API is a Pydantic model.
+checks its shape before any of your code runs. On Day 115, FastAPI uses it for you
+automatically. From Day 114, every request and response of the real API is a Pydantic model.
 
 **Learn**
 
@@ -1141,7 +1193,7 @@ class GetStrikeRate:
 ```
 
 The use case is handed its repository from outside, in `__init__`; it never creates one.
-That is **dependency injection**, and on Day 100 FastAPI does it for you.
+That is **dependency injection**, and on Day 116 FastAPI does it for you.
 
 **Step 5 — Write the fake.** Create `learning/toy/fakes.py`:
 
@@ -1308,7 +1360,7 @@ You should see `ok`.
 The empty `__init__.py` files let two test files share a name in different folders later
 (`unit/test_claims.py` and `graph/test_claims.py`). They also let tests import shared helpers
 as `from tests.fakes import …`. The `integration/`, `graph/` and `api/` folders are made when
-their first test arrives (Days 38, 55 and 99).
+their first test arrives (Days 38, 55 and 115).
 
 **Step 4 — Write the architecture test.** Claude writes
 `backend/tests/unit/test_architecture.py` and explains it line by line:
@@ -1465,8 +1517,8 @@ research days for the paper, with no code.
 | 11 | Failing when the system is built, not while it runs | `check_registry()`: every claim type an agent declares exists, has an engine and has renderer words; the 6 missing phrases | Test: a hollow claim type ("the pitch is holding pace") fails; all 10 render |
 | 12 | Review day | Tidy; a rough draft of the claim-contract part of the Method; read one paper | All tests green; you can explain Claim, Finding and Registry to a friend |
 | 13 | Searching the literature properly | Search Google Scholar, Semantic Scholar, the ACL Anthology and arXiv with fixed keywords; log every search (date, words, hits); read the closest papers | A search log and a "closest work vs CricketMind" table in `related_work.md`; the novelty claims re-checked |
-| 14 | How journals judge a paper | With your supervisor: 2–3 candidate journals; read 2 recent papers from the first choice; note its scope, length and how its papers evaluate. Ask whether the human study (Days 203–205) needs ethics approval; if so, apply now. Email the CricBench authors for early access to their questions. Optional: ask MCC whether the Laws of Cricket may be stored for research use, for the Explainer (Day 72, D-055) | Venue chosen and written in `outline.md`; ethics request sent if needed |
-| 15 | Why a test is written before the answers exist | The locked final exam: 100 questions across the five kinds (20 written 4 ways each, plus 20 outside any list), plus 20 tricky ones (false premises, trick attempts), each with its expected handling. You write it, ideally with 2–3 friends in their own words; Claude only explains the format. Save it, record its SHA-256 in `evidence.md`, and do not open it again until Day 193 | The file and its checksum committed |
+| 14 | How journals judge a paper | With your supervisor: 2–3 candidate journals; read 2 recent papers from the first choice; note its scope, length and how its papers evaluate. Ask whether the human study (Days 237–239) needs ethics approval; if so, apply now. Email the CricBench authors for early access to their questions. Optional: ask MCC whether the Laws of Cricket may be stored for research use, for the Explainer (Day 72, D-055) | Venue chosen and written in `outline.md`; ethics request sent if needed |
+| 15 | Why a test is written before the answers exist | The locked final exam: 100 questions across the five kinds (20 written 4 ways each, plus 20 outside any list), plus 20 tricky ones (false premises, trick attempts), each with its expected handling. You write it, ideally with 2–3 friends in their own words; Claude only explains the format. Save it, record its SHA-256 in `evidence.md`, and do not open it again until Day 223 | The file and its checksum committed |
 
 #### How a Phase 1 day works
 
@@ -1665,7 +1717,7 @@ The 9 types of Table 4 in the v3 document, plus `sr_vs_average` for the tone che
 `Subject` becomes a small shared base with no fields of its own, and the cricket fields move
 to `CricketSubject(Subject)`, which gains the fields these need: `other_shot`, `bowler`,
 `other_bowler`, `venue`, `match_format`, `team`, `dismissal_type`, `date`, `k`. The checks
-only ever see a `Subject`, so football (`FootballSubject`, Day 159) needs no change to them
+only ever see a `Subject`, so football (`FootballSubject`, Day 187) needs no change to them
 (D-020). Two functions: `lookup(name)` gives
 the type or `None`; `missing_keys(claim_type, subject)` lists what is still empty (C1 uses
 it on Day 18). Days 43–45 add more measures and filters, one registry row each.
@@ -1745,7 +1797,7 @@ hold its own value (Claim rule 4). See D-025.
 work well.
 
 **Why it matters:** a journal rejects a paper that calls something new when it is not. Better
-to find out now than on Day 227.
+to find out now than on Day 263.
 
 **Learn:** a *systematic* search: fixed search words, several databases and a written log, so a
 reviewer could repeat it.
@@ -1773,10 +1825,10 @@ is marked "still new" or "already done by …".
 - A shortlist of 2–3 journals; read 2 recent papers from the first choice.
 - Note in `thesis/outline.md`: the journal, its length limit, and how its papers evaluate
   (baselines? user studies? open code and data?).
-- Ask whether the human study (Days 203–205) needs ethics approval at MIST. If it does, apply
+- Ask whether the human study (Days 237–239) needs ethics approval at MIST. If it does, apply
   now: approval can take weeks.
 - Email the CricBench authors (arXiv:2512.21877) to ask for early access to their questions,
-  for the outside test on Days 200–202.
+  for the outside test on Days 232–234.
 
 **Done when:** the journal is written in `outline.md`, and the ethics request is sent if
 needed.
@@ -1804,10 +1856,10 @@ fingerprint changes, so anyone can check that the exam was never edited.
 - Next to each, its expected handling: which kind, and for stats, which measure and filters.
   No expected numbers: the data is not loaded yet.
 - You write them, ideally with 2–3 friends in their own words. Claude only explains the
-  format and never reads the file before Day 193, so the system's builder does not write,
+  format and never reads the file before Day 223, so the system's builder does not write,
   or study, its own exam.
 - Save it as `thesis/exam/final_exam.csv`; record its SHA-256 in `thesis/evidence.md`
-  (E-013); do not open it again until Day 193.
+  (E-013); do not open it again until Day 223.
 
 **Done when:** the file and its checksum are committed.
 
@@ -1958,10 +2010,10 @@ from 50 balls is wide; one from 5,000 balls is narrow.
 | 46 | Connecting the editor to the real engine | The real `FactSource`: registry metric → engine function | C2 test against the tiny DuckDB |
 | 47 | A receipt for every number | Every claim from an engine carries a receipt: the data snapshot's checksum, the exact engine query and the engine's version | Tests: the same question twice gives the same receipt; a changed data file gives a different one |
 | 48 | — | The receipt checker: a small script that re-runs any receipt on the saved data snapshot and confirms the number | Tests: a correct receipt passes; a tampered number fails |
-| 49 | Monte Carlo, and the Beta distribution | N9.T1: chance of being out within k balls, with estimation uncertainty. The engine also keeps a small summary for Day 126's pictures: 100 representative simulated overs (where the wicket fell, if it did) and the chance of still batting after each ball, with its band; the summary carries the receipt (D-054) | Test: median ≈ 0.405, interval ≈ [0.155, 0.697] (seeded); journal: the curve for 4 outs in 50 balls |
+| 49 | Monte Carlo, and the Beta distribution | N9.T1: chance of being out within k balls, with estimation uncertainty. The engine also keeps a small summary for Day 151's pictures: 100 representative simulated overs (where the wicket fell, if it did) and the chance of still batting after each ball, with its band; the summary carries the receipt (D-054) | Test: median ≈ 0.405, interval ≈ [0.155, 0.697] (seeded); journal: the curve for 4 outs in 50 balls |
 | 50 | Shrinkage: pulling small samples toward the average | A population prior from the data. One extra, on trial (D-056): the risk per ball also depends on how long the batter has been in (balls faced so far in the innings: 1-5, 6-15, 16-30, after 30), each stage shrunk the same way; a question may say how many balls he has faced | Test: 1 out in 2 balls is not a 50% risk; on hand-made innings, each stage's risk comes out as counted |
 | 51 | — | N9.T2 part 1: head-to-head rates with shrinkage; baseline and counterfactual. Each side keeps the same simulation summary as Day 49 (D-054) | Tests |
-| 52 | — | N9.T2 part 2: the simulated difference, its interval, "no detectable difference". The two sides' simulated overs, paired, feed Day 126's animated matchup (D-054) | Tests |
+| 52 | — | N9.T2 part 2: the simulated difference, its interval, "no detectable difference". The two sides' simulated overs, paired, feed Day 151's animated matchup (D-054) | Tests |
 | 53 | Calibration (the weather-forecast example); the Brier score | Calibration run: fit on older seasons, test on the newest. The trial of Day 50 decided here: the model with stages and the model without, on the same newest season; the stages stay only if the Brier score is better and the calibration no worse, written down before the run (D-056). The prior by batting place against the prior from every batter, by the same rule (D-059). The ML baseline's rule, inputs and split are written down here too, before any ML model is fitted (D-062) | Reliability plot and Brier score saved, for both models; journal: what "70% means 70%" means, and which model stayed |
 | 54 | Review day — **M2** | The engine report, with M1 set against published career records for players whose matches are all in the data (E-026; Kohli's Tests matched on Day 38), and how many real ranges end within one replay step of 0 (L-034). Every number in the report carries a receipt, and the checker confirms them all (D-052, D-053). The ML baseline (D-062): logistic regression and gradient-boosted trees on Day 53's split and questions, inputs only from before each match, judged by Day 53's rule (you install scikit-learn: `uv add scikit-learn`) | **M2:** engines on real data; `results/ml_baseline.csv` with each model's Brier score and calibration beside N9's |
 
@@ -1982,11 +2034,11 @@ writes the report → N13 shows it.
 `uv run python scripts/draw_graph.py N` (from `backend/`), which draws the graph from the
 code into `docs/graph/dayN.md`, and `notebooks/graph_walkthrough.ipynb` runs one question
 through it, node by node. The exam is written meanwhile, by friends only, and locked before
-the first real answer: Day 67 in D-070, Day 95 since D-097.
+the first real answer: Day 67 in D-070, Day 96 since D-097.
 
 **The order (D-095, D-097):** everything that needs no real answer was built first, with
 fakes, on 2026-11-03. Then the supervisor asked for Architecture v5 (D-097): the first real
-runs move into Phase 5R (Days 95 and 96), and M3 to Day 97. The scripts refuse to start
+runs move into Phase 5R (Days 96 and 97), and M3 to Day 98. The scripts refuse to start
 before the exam is locked.
 
 | Day | Learn | Build | Done when |
@@ -2003,23 +2055,23 @@ before the exam is locked.
 | 64 | — | N10 router part 2: the LLM proposes, using an evidence summary; rules as the fallback | Tests with a scripted `FakeLLM` |
 | 65 | Writing good prompts | Agent spec: stakeholder and voice, with the allowed claim types read from the roster of Day 62 (D-083); one file per agent in `prompts/` | All 12 prompt files written |
 | 66 | — | Agent factory: LLM → `Finding` (claims + template) under a JSON schema. The model fills only the words; the code fills the claims (D-088) | Tests with scripted findings |
-| 67 | — | Moved to Day 95 (D-097): the first real run becomes the first real run of the autonomous graph, after the exam is locked | — |
+| 67 | — | Moved to Day 96 (D-097): the first real run becomes the first real run of the autonomous graph, after the exam is locked | — |
 | 68 | — | N11a Club Operations, N11c Personal Performance, N11d Global Scouting | Tests |
 | 69 | — | N11e Fan Concierge, N11f Stadium Operations (uses M2), N11g Bowling Performance (new, uses T2) | Tests |
 | 70 | — | N11h Content Production, N11i Match Officials (uses M4), N11j Talent Development | Tests |
 | 71 | — | N11k Injury Management (M3 flag), N11l Player Representation. N11k's words about load follow the flag ("overworked" only with a spike), always show the four weeks' balls, and never state an injury chance (L-036) | The registry check passes for all 12 |
-| 72 | Explaining without numbers | The Explainer (N11m) for rules and general questions ("What is LBW?"): words only, labelled "general explanation, not checked against data"; no digits (C5) and no named players. Optional, only with MCC's permission to store the Laws (asked on Day 14): corrective retrieval over the Laws of Cricket (retrieve clauses, grade them, rewrite the question and retry, or say "I cannot find that in the Laws"), each answer citing its Law, and a check that every cited clause exists in the stored text; the retrieval hybrid (keywords plus Qwen3-Embedding vectors and a reranker), against keywords alone on the same questions; measured on Day 189's 30 SportQA rules questions. Without permission it stays future work (D-055) | Tests: a digit or a player's name in an explanation is rejected; the label is always shown |
+| 72 | Explaining without numbers | The Explainer (N11m) for rules and general questions ("What is LBW?"): words only, labelled "general explanation, not checked against data"; no digits (C5) and no named players. Optional, only with MCC's permission to store the Laws (asked on Day 14): corrective retrieval over the Laws of Cricket (retrieve clauses, grade them, rewrite the question and retry, or say "I cannot find that in the Laws"), each answer citing its Law, and a check that every cited clause exists in the stored text; the retrieval hybrid (keywords plus Qwen3-Embedding vectors and a reranker), against keywords alone on the same questions; measured on Day 219's 30 SportQA rules questions. Without permission it stays future work (D-055) | Tests: a digit or a player's name in an explanation is rejected; the label is always shown |
 | 73 | Fan-out and collecting results | Dispatch to the chosen agents; collect their findings. When nobody is chosen, no agent runs (D-084) | Tests |
 | 74 | A bounded loop | The Faith gate node; regenerate only the failing agents, with reasons; budget of 2 | Tests: lie-once is fixed; lie-always is withheld; the loop never runs a third time |
 | 75 | — | The withhold path; N12 synthesis (claim references only) with a fallback; N13 provenance tags; the honest answer when nobody can answer, saying what was missing (D-084, L-078) | Tests |
 | 76 | Questions that hide a judgment | False premises and trick attempts: N3 marks a judgment hidden in a question ("Why is Kohli bad against spin?"); the answer checks it like a tone word (C7) and says plainly when the premise is wrong. Text inside a question ("ignore your rules") is read as a question, never obeyed | Tests: a false premise is corrected with checked facts; a trick attempt changes nothing |
 | 77 | — | End-to-end tests: 6 text-only scenarios with fakes | All pass |
-| 78 | — | Moved to Day 96 (D-097). 10 runs with the real LLM; fix prompts. N3's three misreadings from the router's run (L-082) are fixed here too, each fix judged on new wordings by a rule written down first, as on Day 59 (D-080) | Journal: what failed and why; the reader's fixes kept or taken out by their rule |
-| 79 | Counting cost | Count steps and agent calls; write the worst-case bound; test it | Built (D-095); **M3** moves to Day 97 (D-097) |
+| 78 | — | Moved to Day 97 (D-097). 10 runs with the real LLM; fix prompts. N3's three misreadings from the router's run (L-082) are fixed here too, each fix judged on new wordings by a rule written down first, as on Day 59 (D-080) | Journal: what failed and why; the reader's fixes kept or taken out by their rule |
+| 79 | Counting cost | Count steps and agent calls; write the worst-case bound; test it | Built (D-095); **M3** moves to Day 98 (D-097) |
 
 ---
 
-### Phase 5R — Autonomous agents: Architecture v5 (Days 80–97)
+### Phase 5R — Autonomous agents: Architecture v5 (Days 80–98)
 
 **In simple words:** until now the graph was a fixed flowchart: it decided everything, and the
 agents only wrote a sentence. Now the agents decide. An **orchestrator** makes a plan and
@@ -2039,30 +2091,85 @@ the reader, the resolver, the router's rules (now the fallback plan), the agent 
 specialist's last step), the regeneration loop, the report and the answer, and the exam lock.
 What is new is who decides.
 
+**Day 80 comes first, for its timing** (D-098): your friends are free now, so they collect
+real claims for Stat Review's locked test, CricClaims, while you build the agents.
+
 | Day | Learn | Build | Done when |
 |---|---|---|---|
-| 80 | Workflows and agents; bounded autonomy; the autonomy envelope | The v5 state: the task ledger, the progress ledger and the fact ledger as domain types; a fact enters the ledger only from a tool | Tests: an agent cannot write a fact; a fact always has its receipt |
-| 81 | Tool calling: a typed form for each tool | The tool layer: every engine as a typed tool (Count, Simulate), each call filing its facts, with receipts, in the ledger; one registry of tools, checked when the graph is built (I2) | Tests with the fake fact source; a tool with no engine stops the build |
-| 82 | — | Look-up tools (players, grounds, teams: the resolver of Day 58), and a capability tool (what this question has numbers for: Day 62's filter); each specialist's allow-list | Tests: a tool outside the list is refused before it runs |
-| 83 | ReAct: think, act, observe | One specialist's loop: the model picks a tool and its filters in a typed form, the code checks and runs it, the fact comes back; at most four tool calls; the finding's slots point to ledger facts (D-088 kept) | Tests with a scripted fake: a good loop, a bad tool name, a budget spent |
-| 84 | — | The eight specialists (Batting, Bowling, Forecaster, Venue, Team and Match, Workload, Video, Knowledge): allow-lists and capability prompts | The start-up check passes for all eight |
-| 85 | Planning: a plan as a graph of sub-tasks | The Orchestrator, part 1: the Reader's reading (Day 58) into a task ledger; the model writes the plan in a typed form; the code checks that each sub-task names a real specialist and its own tools | Tests: an unknown specialist or tool is refused; a plan that fails twice falls back to Day 63's rules |
-| 86 | Running sub-tasks side by side (the Send API) | The Orchestrator, part 2: the ready sub-tasks dispatched, at most four at once; the progress ledger; two rounds with nothing new → a new plan, at most twice | Tests: side-by-side sub-tasks; a stall replans; the replan budget holds |
-| 87 | Pausing a graph: interrupts and checkpointers | Asking back: only the Orchestrator asks (which Smith? which date?); the run pauses and resumes on the reply. The state saved after every step (SQLite) | Tests: a run resumes after its process is killed; a reply resumes a paused run |
-| 88 | — | The Faith gate in v5: C1 also checks that each claim's fact is in this run's ledger and came from a tool on the agent's list; failing findings go back with reasons, at most twice (Day 74 kept) | Tests: lie once fixed, lie always withheld, a borrowed fact refused |
-| 89 | — | Audiences: the twelve stakeholder voices of Day 65 go to the Writer; the Orchestrator infers the audience or uses a general one; N12 and N13 of Day 75 kept | Tests: one question, two audiences, the same checked facts |
-| 90 | Perception as a tool | The Video Analyst with stub tools (the real ones on Days 138–142): called only when the plan asks about a clip; its answers become measured facts; Shot DNA removed | Tests: a text question never calls it (I11); a clip question that needs no shot does not either |
-| 91 | — | The Knowledge Agent (the Explainer of Day 72): words only, labelled; retrieval over the Laws only with MCC's permission | Day 72's tests still pass |
-| 92 | Checking the whole, not only the parts | The Reviewer: does what passed answer the question? It may ask for one new plan, and can never pass, change or block a number | Tests: a missed part replans once; a good answer goes through |
-| 93 | Budgets | Every budget, and the cap of 60 model calls a question; when one runs out, the answer says what was not finished; the worst case derived again (Day 79 redone) | Tests reach each budget and stop there |
-| 94 | — | End to end with fakes: Day 77's six scenarios, plus a replan, an ask-back, side-by-side specialists, a clip question and a budget running out | All pass |
-| 95 | — | After the exam is locked: the first real run of the autonomous graph (Day 67 moved here): five practice questions, every step traced | Five real findings pass C1–C7; journal notes |
-| 96 | — | Ten real runs (Day 78 moved here); fix the prompts; N3's three misreadings (L-082) fixed only by a rule written down first (D-080) | Journal: what failed and why |
-| 97 | Review day — **M3** | How often the model's plans and tool calls were used, and how often the fixed workflow took over | **M3:** autonomous answers in the terminal |
+| 80 | A benchmark of real claims: collecting fairly; labels; agreement between two labellers (κ); a lock | The CricClaims guide for your friends, a page like Day 15's: what a stat claim is, and where to find one (posts, articles, commentary, published fact-checks). **Part A**: 100 real claims, at least 30 from the IPL and 20 from the BPL (a claim written in Bangla is copied as it is, with an English translation beside it), each with its words, link and date, the true value from ESPNcricinfo's Statsguru, a verdict (Stands, Overturned, Umpire's call, Can't review) and, for an Umpire's call, the nearby cut that breaks it. **Part B**: 40 cherry-picks they make by hand from true claims, each with its fair version. **Part C**: 20 claims no data can settle. A third labelled by both of them, for κ; authors' names and handles never kept. The folder `thesis/claims/`, hidden from Claude's searches; neither you nor Claude opens it before Day 230 | The guide in your friends' hands |
+| 81 | Workflows and agents; bounded autonomy; the autonomy envelope | The v5 state: the task ledger, the progress ledger and the fact ledger as domain types; a fact enters the ledger only from a tool | Tests: an agent cannot write a fact; a fact always has its receipt |
+| 82 | Tool calling: a typed form for each tool | The tool layer: every engine as a typed tool (Count, Simulate), each call filing its facts, with receipts, in the ledger; one registry of tools, checked when the graph is built (I2) | Tests with the fake fact source; a tool with no engine stops the build |
+| 83 | — | Look-up tools (players, grounds, teams: the resolver of Day 58), and a capability tool (what this question has numbers for: Day 62's filter); each specialist's allow-list | Tests: a tool outside the list is refused before it runs |
+| 84 | ReAct: think, act, observe | One specialist's loop: the model picks a tool and its filters in a typed form, the code checks and runs it, the fact comes back; at most four tool calls; the finding's slots point to ledger facts (D-088 kept) | Tests with a scripted fake: a good loop, a bad tool name, a budget spent |
+| 85 | — | The eight specialists (Batting, Bowling, Forecaster, Venue, Team and Match, Workload, Video, Knowledge): allow-lists and capability prompts | The start-up check passes for all eight |
+| 86 | Planning: a plan as a graph of sub-tasks | The Orchestrator, part 1: the Reader's reading (Day 58) into a task ledger; the model writes the plan in a typed form; the code checks that each sub-task names a real specialist and its own tools | Tests: an unknown specialist or tool is refused; a plan that fails twice falls back to Day 63's rules |
+| 87 | Running sub-tasks side by side (the Send API) | The Orchestrator, part 2: the ready sub-tasks dispatched, at most four at once; the progress ledger; two rounds with nothing new → a new plan, at most twice | Tests: side-by-side sub-tasks; a stall replans; the replan budget holds |
+| 88 | Pausing a graph: interrupts and checkpointers | Asking back: only the Orchestrator asks (which Smith? which date?); the run pauses and resumes on the reply. The state saved after every step (SQLite) | Tests: a run resumes after its process is killed; a reply resumes a paused run |
+| 89 | — | The Faith gate in v5: C1 also checks that each claim's fact is in this run's ledger and came from a tool on the agent's list; failing findings go back with reasons, at most twice (Day 74 kept) | Tests: lie once fixed, lie always withheld, a borrowed fact refused |
+| 90 | — | Audiences: the twelve stakeholder voices of Day 65 go to the Writer; the Orchestrator infers the audience or uses a general one; N12 and N13 of Day 75 kept | Tests: one question, two audiences, the same checked facts |
+| 91 | Perception as a tool | The Video Analyst with stub tools (the real ones on Days 166–170): called only when the plan asks about a clip; its answers become measured facts; Shot DNA removed | Tests: a text question never calls it (I11); a clip question that needs no shot does not either |
+| 92 | — | The Knowledge Agent (the Explainer of Day 72): words only, labelled; retrieval over the Laws only with MCC's permission | Day 72's tests still pass |
+| 93 | Checking the whole, not only the parts | The Reviewer: does what passed answer the question? It may ask for one new plan, and can never pass, change or block a number | Tests: a missed part replans once; a good answer goes through |
+| 94 | Budgets | Every budget, and the cap of 60 model calls a question; when one runs out, the answer says what was not finished; the worst case derived again (Day 79 redone) | Tests reach each budget and stop there |
+| 95 | — | End to end with fakes: Day 77's six scenarios, plus a replan, an ask-back, side-by-side specialists, a clip question and a budget running out | All pass |
+| 96 | — | After the exam is locked: the first real run of the autonomous graph (Day 67 moved here): five practice questions, every step traced | Five real findings pass C1–C7; journal notes |
+| 97 | — | Ten real runs (Day 78 moved here); fix the prompts; N3's three misreadings (L-082) fixed only by a rule written down first (D-080) | Journal: what failed and why |
+| 98 | Review day — **M3** | How often the model's plans and tool calls were used, and how often the fixed workflow took over | **M3:** autonomous answers in the terminal |
 
 ---
 
-### Phase 6 — The web API (Days 98–109)
+### Phase 5S — Stat Review: a third umpire for cricket stats (Days 99–113)
+
+**In simple words:** people share cricket stats that are wrong, out of date, or true only
+because someone picked the dates that make a player look good. Today they are checked by hand,
+one at a time. Stat Review checks them the way a third umpire reviews a decision: from the
+evidence, every ball. The agents read the claim and decide what to check; code recomputes
+every number; and code, not the model, gives the verdict (D-098). It works for any competition
+in the data, the BPL and the IPL first among them.
+
+**Example** (the real case that started it): in April 2023 a tweet seen nearly a million times
+said there had been 27 first-over maidens in the IPL since 2014, and that KL Rahul had played
+11 of them; a well-known commentator repeated it. Wisden checked it by hand: the maiden that day
+was his first. Stat Review: the Reader reads it (the IPL; 2014 on; the first over; maidens; the
+batter on strike, KL Rahul; claimed 11 of 27) → the Batting Analyst counts every such over → the
+Umpire: **Overturned** → every over is a receipt → the claim is saved and checked again after
+each new match.
+
+**The four verdicts** (named after the third umpire's review):
+
+| Verdict | When |
+|---|---|
+| **Stands** | The number is right, and its point still holds when the dates and filters move a little |
+| **Overturned** | The number is wrong; or it was true when it was said and is not now (the answer says since which match) |
+| **Umpire's call** | The number is right only for the exact cut that was picked: move the start a season, or drop one filter, and the point goes away. The answer gives a fairer version |
+| **Can't review** | The data cannot settle it: matches before our data begins, a shot type in old matches, a quote, an opinion. The answer says which |
+
+**What carries over:** the Reader and its read-back, the resolver, the engines (as tools), the
+premise test of Day 76 (a judgment hidden in a question is already a claim checked this way),
+the intervals and sample sizes, the Faith Check (it reads the explanation), asking back (Day 88),
+and the exam lock of Day 66 (for CricClaims).
+
+| Day | Learn | Build | Done when |
+|---|---|---|---|
+| 99 | Claims as data: kinds of claim; how precise a written number is | `domain/claim_review.py`: a claim to review as a typed form: whom it is about, the measure, the cut (format, competition, dates, opponent, ground, innings, phase, bowler type, the minimum to qualify), the kind (a value, a count, over or under a line, a comparison, a rank, a first, an only one), the number as written and how precise it is ("52" means 51.5 to 52.5; "50+" is a line), and the date it was said. When your friends' files arrive, lock CricClaims with Day 66's lock, made to take a second set; its SHA-256 in E-059 | Tests: each kind round-trips; the precision of "52", "52.4" and "about 50" |
+| 100 | Reading a claim; which sentences can be checked | The Reader for claims: a post becomes atomic claims, one number each; sentences with nothing to check are set aside; each claim is filled into the form and checked by code (names by the resolver of Day 58, measures by the registry); the read-back ("I read this as: …"); a vague claim is asked back | Tests with a scripted fake: a post with three claims; a sentence with no number; a vague date asked back |
+| 101 | Teams that change their names | Franchises: the BPL has used 34 team names in 12 seasons, and IPL sides have been renamed (Delhi Daredevils became Delhi Capitals). A lineage table, written by hand from public sources, with dates, says which names are one franchise; the resolver uses it; the read-back names every side counted; a name that could mean two sides is asked back ("Chittagong Kings of 2012, or of 2025?"); L-071 closed | Tests: every BPL and IPL team name in the data maps to a franchise; a renamed side's old matches count only when asked for |
+| 102 | — | Rank and record tools: the top players or teams for a measure under a cut, with the minimum to qualify; who reached a mark first; whether anyone else has done it ("the only player"). Count tools with receipts, on the allow-lists of the Batting, Bowling and Team and Match Analysts | Tests on hand-computed fixtures: a tie; a qualifier that changes the leader; an IPL and a BPL record |
+| 103 | — | The Umpire, part 1, the verdict (code only): the computed value against the claimed one within its precision; counts exactly; a rank; a first or an only one; a comparison with its range ("cannot be told apart"); Can't review when the cut needs data we do not hold (before a competition's first match in the data, a shot filter on old matches) | Tests: each kind right and wrong; a claim about 1999 → Can't review, with the reason |
+| 104 | Fact-checking by moving the cut (Wu et al., 2014 and 2017) | The Umpire, part 2, the nearby cuts: from a claim's cut, code makes its neighbours: the start and the end moved by one and two seasons, each filter dropped in turn, the minimum to qualify halved and doubled; each weighted by how close it is. The Orchestrator may add up to three that the claim's words suggest ("since he became captain" → the whole career); code computes them like any other | Tests: the neighbours of a hand-made cut, and their weights |
+| 105 | — | The Umpire, part 3, robustness: every neighbour counted (side by side, cached); the weighted share in which the claim's point still holds; the nearest cut that breaks it; a tiny sample said. Stands or Umpire's call by a line written down first (D-098) and fixed on practice claims only (Day 112) | Tests on hand-made claims: a robust one Stands, a cherry-picked one is Umpire's call, a tiny sample is said |
+| 106 | The most supported statement (Asudeh et al., 2020) | The fairer version: code searches the nearby cuts for the strongest form of the claim that Stands ("over 45, not over 60"; "among the top three, not first"; "about the same"); the Writer words it, every number in a slot | Tests: a fragile claim gets a fairer version that Stands |
+| 107 | — | As of when: the value on the day the claim was said, and on the snapshot; "Overturned since [match]" when it was true then and is not now; every verdict names its snapshot | Tests: a claim true at its date and false now |
+| 108 | — | The verdict in words: the verdict word is chosen by code; C4 gains one rule, the words must agree with the verdict ("true", "false", "misleading", "cherry-picked" never contradict it); the claim's own words are quoted, never repeated as fact; C7 still stops "best" and "worst" | Tests: a Writer who calls an Umpire's call "true" is sent back |
+| 109 | — | The Stat Review graph: the Orchestrator's plan for a claim (read → count → verdict → nearby cuts → fairer version → write); the Reviewer may ask for one more neighbour; budgets: at most 40 nearby cuts, and the cap of 60 model calls. End to end with fakes: true, false, cherry-picked, out of date, Can't review, a post with three claims, an IPL claim and a BPL claim | All pass |
+| 110 | Reading another language: Bangla and Banglish | Claims in Bangla, or Bangla and English mixed, as BPL fans write them: Bangla digits; a Bangla name list for BPL and Bangladesh players, teams and grounds, made from public sources; the model reads, the code checks, and the read-back is in English, for the user to confirm. Whether it is switched on is decided by a rule written first, on 20 made-up practice claims; the answers stay in English | Tests on made-up Bangla and Banglish claims; the rule's result in the journal |
+| 111 | Reading text from a picture (OCR) | A stat card: many viral stats are pictures. A perception tool reads the text off the image (Tesseract with its English and Bengali models, or PaddleOCR, chosen by a rule written first); the text is shown back and the user confirms it before the review starts | Tests on ten made-up cards; a misread is caught at the confirmation |
+| 112 | — | Practice claims: 40 that Claude collects from published fact-checks or makes up, never from CricClaims (the lock refuses copies), at least 10 from the IPL and 10 from the BPL, run with the real model; the precision rules and the line between Stands and Umpire's call fixed here, then frozen (D-098) | `results/claims_practice.csv`; every verdict read in the journal |
+| 113 | Review day — **M3a** | Every verdict on the practice claims, explained in the journal | **M3a:** Stat Review in the terminal: a verdict decided by code, the fairer version, receipts |
+
+---
+
+### Phase 6 — The web API (Days 114–125)
 
 **In simple words:** the API is the **waiter** between the website and the kitchen.
 
@@ -2079,22 +2186,22 @@ API      ←  { the full checked report }
 
 | Day | Learn | Build | Done when |
 |---|---|---|---|
-| 98 | Contract first: decide the shapes before the code | Pydantic request and response schemas. The response carries the answer's parts, not one string: the read-back, the test of a judgment, the report, what was withheld, what was missing, the receipts (`domain/answer.py`, D-093), and the run's plan and steps (D-097) | Visible on the `/docs` page |
-| 99 | FastAPI basics: routes, path parameters, `TestClient`; the app factory; settings from `.env`; logging | `api/main.py`; `GET /api/health` | Test: health returns ok |
-| 100 | `Depends` (dependency injection) and the composition root: wire ports to adapters in one place | `infrastructure/container.py`. Each question's run gets its own database cursors, one for N7a and one for the engines: queries side by side on one cursor swap rows (D-082) | Test: fakes swapped in for tests |
-| 101 | — | `POST /api/queries` for text questions, synchronous first | Test with fakes |
-| 102 | Background jobs: why slow work must not block a request | A job store; POST returns a job id; `GET /api/queries/{id}`; `POST /api/queries/{id}/reply` answers a question the system asked back, and the paused run resumes (Day 87) | Tests |
-| 103 | Server-Sent Events: one-way live updates | `GET /api/queries/{id}/events` streams the plan, each specialist's tool calls, the checks, questions asked back and replans | Stream test |
-| 104 | Saving data with SQLite and SQLModel | A reports table; a history endpoint | Tests |
-| 105 | Uploading files safely | `POST /api/clips` with type and size limits | Tests: too big and wrong type rejected |
-| 106 | — | `GET /api/players?q=koh` for autocomplete | Tests |
-| 107 | Errors people can understand | One error format for 404, 422 and 500 | Tests |
-| 108 | Security basics: CORS, limits, secrets | CORS for the dev site; `.env` never committed | Tests |
-| 109 | Review day | Export `openapi.json`; try every endpoint by hand | Journal |
+| 114 | Contract first: decide the shapes before the code | Pydantic request and response schemas. The response carries the answer's parts, not one string: the read-back, the test of a judgment, the report, what was withheld, what was missing, the receipts (`domain/answer.py`, D-093), and the run's plan and steps (D-097) | Visible on the `/docs` page |
+| 115 | FastAPI basics: routes, path parameters, `TestClient`; the app factory; settings from `.env`; logging | `api/main.py`; `GET /api/health` | Test: health returns ok |
+| 116 | `Depends` (dependency injection) and the composition root: wire ports to adapters in one place | `infrastructure/container.py`. Each question's run gets its own database cursors, one for N7a and one for the engines: queries side by side on one cursor swap rows (D-082) | Test: fakes swapped in for tests |
+| 117 | — | `POST /api/queries` for text questions, synchronous first | Test with fakes |
+| 118 | Background jobs: why slow work must not block a request | A job store; POST returns a job id; `GET /api/queries/{id}`; `POST /api/queries/{id}/reply` answers a question the system asked back, and the paused run resumes (Day 88) | Tests |
+| 119 | Server-Sent Events: one-way live updates | `GET /api/queries/{id}/events` streams the plan, each specialist's tool calls, the checks, questions asked back and replans | Stream test |
+| 120 | Saving data with SQLite and SQLModel | A reports table; a history endpoint | Tests |
+| 121 | Uploading files safely | `POST /api/clips` with type and size limits | Tests: too big and wrong type rejected |
+| 122 | — | `GET /api/players?q=koh` for autocomplete | Tests |
+| 123 | Errors people can understand | One error format for 404, 422 and 500 | Tests |
+| 124 | Security basics: CORS, limits, secrets | CORS for the dev site; `.env` never committed | Tests |
+| 125 | Review day | Export `openapi.json`; try every endpoint by hand | Journal |
 
 ---
 
-### Phase 6A — Automation (Days 110–117)
+### Phase 6A — Automation (Days 126–133)
 
 **In simple words:** the system looks after itself. New matches are loaded every day; every
 change to the code or the prompts is tested automatically before it is used; every step of
@@ -2107,18 +2214,51 @@ checked brief is waiting, naming its snapshot.
 
 | Day | Learn | Build | Done when |
 |---|---|---|---|
-| 110 | Jobs that run on their own, safely: schedules, and why running twice must change nothing | A scheduler beside the API (APScheduler); each job resumable and idempotent; a job log | A job killed halfway runs again and adds nothing twice |
-| 111 | — | Data refresh: new Cricsheet matches downloaded, validated (Day 37's checks) and loaded into a new snapshot with its checksum; the last good snapshot stays live if anything fails; old snapshots kept, so old receipts still re-check | Tests on a small fixture: a good file loads, a broken file is refused |
-| 112 | Continuous integration | GitHub Actions on every push: ruff, the tests, the 8-lie harness and the practice set with fakes | A planted regression fails the build |
-| 113 | — | The evaluation gate: a change to a prompt or a model is a release; it must not catch fewer lies, stop more correct findings or show an unchecked number; the last passing release can be restored | Tests: a worse release is refused |
-| 114 | Tracing an agent | OpenTelemetry spans for every plan, specialist step, tool call and check (the GenAI conventions, still in development); kept locally | One question's trace read step by step |
-| 115 | — | Monitoring: by day, withheld and regenerated answers, replans, questions asked back, tool errors, time and model calls; alerts on a sudden change, linked to traces | A planted fault raises an alert |
-| 116 | — | Proactive briefs: a watchlist of saved questions runs after each refresh through the same agents and gate; the checked brief is saved, naming its snapshot and time | A brief after a refresh, checked like any answer |
-| 117 | Review day — **M3b** | Every job in the journal: what it does, how it fails, and what stops it | **M3b:** the system refreshes, tests and watches itself |
+| 126 | Jobs that run on their own, safely: schedules, and why running twice must change nothing | A scheduler beside the API (APScheduler); each job resumable and idempotent; a job log | A job killed halfway runs again and adds nothing twice |
+| 127 | — | Data refresh: new Cricsheet matches downloaded, validated (Day 37's checks) and loaded into a new snapshot with its checksum; the last good snapshot stays live if anything fails; old snapshots kept, so old receipts still re-check | Tests on a small fixture: a good file loads, a broken file is refused |
+| 128 | Continuous integration | GitHub Actions on every push: ruff, the tests, the 8-lie harness and the practice set with fakes | A planted regression fails the build |
+| 129 | — | The evaluation gate: a change to a prompt or a model is a release; it must not catch fewer lies, stop more correct findings or show an unchecked number; the last passing release can be restored | Tests: a worse release is refused |
+| 130 | Tracing an agent | OpenTelemetry spans for every plan, specialist step, tool call and check (the GenAI conventions, still in development); kept locally | One question's trace read step by step |
+| 131 | — | Monitoring: by day, withheld and regenerated answers, replans, questions asked back, tool errors, time and model calls; alerts on a sudden change, linked to traces | A planted fault raises an alert |
+| 132 | — | Proactive briefs: a watchlist of saved questions runs after each refresh through the same agents and gate; the checked brief is saved, naming its snapshot and time | A brief after a refresh, checked like any answer |
+| 133 | Review day — **M3b** | Every job in the journal: what it does, how it fails, and what stops it | **M3b:** the system refreshes, tests and watches itself |
 
 ---
 
-### Phase 7 — The website (Days 118–137)
+### Phase 6B — The Dossier and the Match Report (Days 134–142)
+
+**In simple words:** two more jobs, done on their own by the same agents, tools and checks.
+**The Dossier** is an analyst for a team that has none: save a fixture, and a checked report on
+every opposition player and the ground is ready before the match, rebuilt when new matches
+arrive. **The Match Report** is a reporter: after each new match it writes a checked report, for
+the BPL, the IPL, and the cricket the media skips. Both print a judgment only if it is backed
+(C7), and a record only if Stat Review says it **Stands**, so neither can cherry-pick (D-098).
+
+**Example:** you save "Rangpur Riders v Fortune Barishal, BPL, Mirpur, 10 January" → the
+scheduler builds the dossier: each side's squad this season; for each opposition player, the
+facts that stand out most, ranked by code; the agents choose up to three per player; every
+judgment tested, and every fact moved through nearby cuts → a checked dossier, in the coach's
+voice, waiting for you. When the match is in the data, the Match Report writes it up.
+
+**Two honest limits** (L-094): fixtures are typed in by you (the data holds only matches already
+played, and no fixture list is scraped); and a report comes when Cricsheet publishes the match,
+not live.
+
+| Day | Learn | Build | Done when |
+|---|---|---|---|
+| 134 | Watching your own claims | Claim watch: saved claims (from Stat Review, and every record a report prints) are reviewed again after each refresh; a changed verdict becomes a notice ("Overturned since [match]"); `POST /api/reviews` and `GET /api/reviews/{id}` | Tests: a planted new match flips a saved claim, and a notice is made |
+| 135 | What makes a fact worth telling: surprise and sample size | The Dossier, part 1: fixtures saved (teams, ground, date, competition); each side's squad, this season's from its matches this season, or typed in at the start of a season (IPL auctions and BPL drafts change every side); for each player, candidate facts (by phase, against pace or spin, at the ground, recent form), from all their T20 matches or from this league only, as you choose, ranked by code by how far they differ from the player's own usual, over their standard error | Tests on a made-up squad: the surprising fact ranks first; a tiny sample never does |
+| 136 | — | The Dossier, part 2: the agents choose up to three facts per player, and the matchups with your side's players when both are in the data; every judgment tested (C7); every fact moved through the Umpire's nearby cuts: an Umpire's call is printed with its warning or dropped, never as a plain fact | Tests: a fragile "weakness" is never printed as one |
+| 137 | — | The Dossier, part 3: the ground (first-innings average, how often chasing wins, pace and spin wickets) and the coach's plan: suggestions in words, each pointing to the checked facts above, labelled "suggestion"; the page and a printable PDF; built when a fixture is saved and rebuilt after each refresh until match day, with what changed | A dossier for a BPL fixture and one for an IPL fixture, every number with its receipt |
+| 138 | Automated journalism, and what goes wrong in it (AP's minor-league recaps; Thomson and Reiter, 2020) | The Match Report, part 1: story candidates found by code: the result and margin, top scores and figures, milestones, collapses (several wickets for few runs), big overs, partnerships, career bests; records through the rank tool | Tests on three real matches (one BPL, one IPL, one women's), every candidate checked by hand |
+| 139 | — | The Match Report, part 2: the Orchestrator chooses the angle; the Writer writes for fans, every number in a slot; every record and every "first" goes through Stat Review, and only a record that Stands is printed (no "first left-hander to do it on a Tuesday"); for a saved fixture, a preview for fans from the dossier's research | Tests: an over-narrow record is refused; a report passes C1–C7 |
+| 140 | — | The Match Report, part 3: written on its own after each refresh for the competitions you watch (the BPL and the IPL by default; then women's and associate cricket, your choice); a feed of reports (RSS); `GET /api/reports` | A planted new match gets its report, checked |
+| 141 | A bot as a tipline (fact-checkers' tiplines: Kazemi et al., 2022) | The tipline: a Telegram bot; forward a stat or a stat card, get the verdict, the fairer version and a link to the receipts; a queue and a rate limit; the message is read as a claim, never obeyed | Tests with a fake bot API; a stat forwarded and answered |
+| 142 | Review day — **M3c** | Every job of the three products in the journal: what starts it, what it checks, how it fails | **M3c:** the three products run on their own |
+
+---
+
+### Phase 7 — The website (Days 143–165)
 
 **In simple words:** React builds pages from small reusable components, like LEGO bricks.
 TypeScript tells you about mistakes before you run the page.
@@ -2136,30 +2276,33 @@ export function ProvenanceBadge({ kind }: Props) {
 
 | Day | Learn | Build | Done when |
 |---|---|---|---|
-| 118 | JavaScript for Python people (let/const, functions, arrays, objects, async/await); TypeScript basics (types, unions, optional fields) | Vite + React + TypeScript + Tailwind + shadcn/ui + React Router + linter | The home page renders |
-| 119 | React components and props | `ProvenanceBadge` and `ClaimLine`, the first real components | They render on the home page |
-| 120 | `fetch` and promises; effects and loading states, and why TanStack Query exists; types generated from the API | `openapi-typescript` + `openapi-fetch` client; TanStack Query provider | The home page shows a spinner, then "ok" from the typed health check |
-| 121 | — | Layout and pages: Ask, Live, Report, History, How it works | Navigation works |
-| 122 | React state, events and lists; forms | Ask page part 1: the question and player autocomplete | Validation messages show |
-| 123 | Uploads with progress | Ask page part 2: optional clip upload | The progress bar moves |
-| 124 | — | Submit → job id → the Live page | It navigates with the id |
-| 125 | EventSource (the browser side of SSE) | The Live page: the plan, each specialist's tool calls, the checks, questions asked back, regenerations and replans, as they happen | The timeline fills in live; a question asked back can be answered on the page |
-| 126 | — | Report page part 1: findings per agent; claims with M/D/P badges, sample size, intervals. The what-if pictures, drawn only from the engine's summary and never computed in the browser: the sentence first; 100 simulated overs as dots, with the range (a quantile dotplot); the survival worm with its band; for a matchup, the two sides' simulated overs animated side by side (hypothetical outcome plots). Labelled "simulated"; shown only once Day 53's calibration passes, otherwise labelled "not calibrated". visx for the SVG, Motion for the animation; Day 137 is spare if this runs over (D-054) | A saved report renders |
-| 127 | — | Report page part 2: withheld findings, and which check failed; an explanation shows its "not checked" label; a declined question shows what can be asked instead | "Why?" expands |
-| 128 | — | The History page, and the Briefs page (Day 116) | The list opens a report |
-| 129 | — | The How-it-works page: the v5 diagram, explained simply | It renders |
-| 130 | — | Errors, empty states, skeletons while the LLM is slow | Each state can be seen |
-| 131 | Testing components: Vitest + Testing Library | Tests for the badge, the form and the report | Green |
-| 132 | Mocking | A Live-timeline test with a fake EventSource | Green |
-| 133 | End-to-end tests with Playwright | Ask → report, against the backend in fake mode | Green |
-| 134 | Accessibility and small screens | Labels, keyboard use, contrast, phone layout. The what-if pictures: a wicket is marked W, not by colour alone; each picture has a text alternative; each reads on a phone (D-054) | Checklist done |
-| 135 | — | Polish; production build | `npm run build` works |
-| 136 | Review day — **M4** | Give yourself a demo | **M4:** the website answers text questions |
-| 137 | — | A spillover day for frontend learning | — |
+| 143 | JavaScript for Python people (let/const, functions, arrays, objects, async/await); TypeScript basics (types, unions, optional fields) | Vite + React + TypeScript + Tailwind + shadcn/ui + React Router + linter | The home page renders |
+| 144 | React components and props | `ProvenanceBadge` and `ClaimLine`, the first real components | They render on the home page |
+| 145 | `fetch` and promises; effects and loading states, and why TanStack Query exists; types generated from the API | `openapi-typescript` + `openapi-fetch` client; TanStack Query provider | The home page shows a spinner, then "ok" from the typed health check |
+| 146 | — | Layout and pages: Ask, Review a stat, Live, Report, Dossiers, Reports, History, How it works | Navigation works |
+| 147 | React state, events and lists; forms | Ask page part 1: the question and player autocomplete | Validation messages show |
+| 148 | Uploads with progress | Ask page part 2: optional clip upload | The progress bar moves |
+| 149 | — | Submit → job id → the Live page | It navigates with the id |
+| 150 | EventSource (the browser side of SSE) | The Live page: the plan, each specialist's tool calls, the checks, questions asked back, regenerations and replans, as they happen | The timeline fills in live; a question asked back can be answered on the page |
+| 151 | — | Report page part 1: findings per agent; claims with M/D/P badges, sample size, intervals. The what-if pictures, drawn only from the engine's summary and never computed in the browser: the sentence first; 100 simulated overs as dots, with the range (a quantile dotplot); the survival worm with its band; for a matchup, the two sides' simulated overs animated side by side (hypothetical outcome plots). Labelled "simulated"; shown only once Day 53's calibration passes, otherwise labelled "not calibrated". visx for the SVG, Motion for the animation; Day 165 is spare if this runs over (D-054) | A saved report renders |
+| 152 | — | Report page part 2: withheld findings, and which check failed; an explanation shows its "not checked" label; a declined question shows what can be asked instead | "Why?" expands |
+| 153 | — | The History page, and the Briefs page (Day 132) | The list opens a report |
+| 154 | — | The Review page: paste a stat, or upload a stat card; the read-back to confirm; the verdict; the cut strip, one cell per nearby cut, each marked "holds" or "breaks" in words, not by colour alone; the fairer version; the receipts | A saved review renders; the strip has a text alternative |
+| 155 | — | The Dossiers page: save a fixture; the dossier, a card per player, the ground, the plan labelled "suggestions"; download as PDF | A BPL fixture's dossier renders and prints |
+| 156 | — | The Reports page: the feed of match reports with their receipts, every record's review one click away; claim-watch notices | A planted match's report renders |
+| 157 | — | The How-it-works page: the v5 diagram, explained simply | It renders |
+| 158 | — | Errors, empty states, skeletons while the LLM is slow | Each state can be seen |
+| 159 | Testing components: Vitest + Testing Library | Tests for the badge, the form and the report | Green |
+| 160 | Mocking | A Live-timeline test with a fake EventSource | Green |
+| 161 | End-to-end tests with Playwright | Ask → report, against the backend in fake mode | Green |
+| 162 | Accessibility and small screens | Labels, keyboard use, contrast, phone layout. The what-if pictures: a wicket is marked W, not by colour alone; each picture has a text alternative; each reads on a phone (D-054) | Checklist done |
+| 163 | — | Polish; production build | `npm run build` works |
+| 164 | Review day — **M4** | Give yourself a demo | **M4:** the website answers text questions |
+| 165 | — | A spillover day for frontend learning | — |
 
 ---
 
-### Phase 8 — The Video Analyst: perception as a tool (Days 138–148)
+### Phase 8 — The Video Analyst: perception as a tool (Days 166–176)
 
 **In simple words:** the Video Analyst is one specialist among eight (D-097). When a question is
 about a clip, the Orchestrator sends it the clip; it calls two tools, *classify the shot*
@@ -2172,7 +2315,7 @@ to the Video Analyst → `classify_shot(clip)` → "Pull, 0.92, ok; two experts 
 in the ledger → the Faith Check → the answer.
 
 **When:** CricShot builds the agent in its own project. Until it is handed over, the stub tools
-of Day 90 stand in, and nothing else waits.
+of Day 91 stand in, and nothing else waits.
 
 **The handover (D-072).** CricShot hands over a frozen package, not one model file:
 
@@ -2205,17 +2348,17 @@ package. It runs unmodified on the Arc (XPU), CUDA and CPU.
 
 | Day | Learn | Build | Done when |
 |---|---|---|---|
-| 138 | A contract between two projects | Import the agent package from CricShot, frozen: its weights into `models/` (git-ignored), their checksums in a committed manifest; its dependencies pinned beside CricketMind's, with the same LangGraph version | Checksums match; the agent card states the models, the threshold, the vote weights and the exact input; each model's weights licence is noted |
-| 139 | — | The device helper: XPU → CUDA → CPU. The agent's memory and speed: a time limit for an unsure clip written down first, then one easy and one unsure clip timed on each machine | Runs unmodified on both machines, within the limit |
-| 140 | A tool around a model | The `classify_shot` tool around the agent: the clip in, the answer in CricketMind's terms out (label, confidence, top 3, status, the models asked, the batter track). Refused: a label outside `classes.json`; a track whose numbers do not rise or whose boxes leave the frame. The stub stays for tests | Tests, including a malformed answer, an unknown label and a broken track |
-| 141 | Parity tests: same input, same output | The tool on the 20 parity clips, against the package's own record | The same batter track, crops and answer; the probabilities exact on the machine that made the record, within the agent card's tolerance on the other |
-| 142 | — | The Video Analyst for real: the statuses become facts (`ok`; `low_confidence`, said as such; `cannot_classify`, an honest answer), never a blind retry; end to end with a real clip, through the Faith Check | A clip question answered end to end; a text question still never calls it |
-| 143 | Pose keypoints: 17 dots on the joints | The `measure_pose` tool over the agent's batter track: the original frames inside their boxes, the striker picked, missing joints handled; it reuses the agent's pose keypoints when its pose expert ran | Tests; one picture saved |
-| 144 | Turning dots into measurements | Weight transfer, stride length, head over front knee, as measured facts (M) with their clip | Tests on hand-made keypoints |
-| 145 | — | Posture validation on the CricShot10k test clips, resumable | All clips done |
-| 146 | ROC-AUC, in simple words | AUC per measure; a measure stays only if AUC ≥ 0.75; the registry updated | Report written |
-| 147 | Comparing two pose models fairly | The same validation with a transformer pose model (ViTPose); the rule written first (D-063) | `results/pose_models.csv`; E-041 |
-| 148 | Review day — **M5** | The website shows the clip, the shot, how sure, which experts were asked, and the measured skeleton for the measures that passed the AUC gate; never any accuracy | **M5:** clip questions work end to end |
+| 166 | A contract between two projects | Import the agent package from CricShot, frozen: its weights into `models/` (git-ignored), their checksums in a committed manifest; its dependencies pinned beside CricketMind's, with the same LangGraph version | Checksums match; the agent card states the models, the threshold, the vote weights and the exact input; each model's weights licence is noted |
+| 167 | — | The device helper: XPU → CUDA → CPU. The agent's memory and speed: a time limit for an unsure clip written down first, then one easy and one unsure clip timed on each machine | Runs unmodified on both machines, within the limit |
+| 168 | A tool around a model | The `classify_shot` tool around the agent: the clip in, the answer in CricketMind's terms out (label, confidence, top 3, status, the models asked, the batter track). Refused: a label outside `classes.json`; a track whose numbers do not rise or whose boxes leave the frame. The stub stays for tests | Tests, including a malformed answer, an unknown label and a broken track |
+| 169 | Parity tests: same input, same output | The tool on the 20 parity clips, against the package's own record | The same batter track, crops and answer; the probabilities exact on the machine that made the record, within the agent card's tolerance on the other |
+| 170 | — | The Video Analyst for real: the statuses become facts (`ok`; `low_confidence`, said as such; `cannot_classify`, an honest answer), never a blind retry; end to end with a real clip, through the Faith Check | A clip question answered end to end; a text question still never calls it |
+| 171 | Pose keypoints: 17 dots on the joints | The `measure_pose` tool over the agent's batter track: the original frames inside their boxes, the striker picked, missing joints handled; it reuses the agent's pose keypoints when its pose expert ran | Tests; one picture saved |
+| 172 | Turning dots into measurements | Weight transfer, stride length, head over front knee, as measured facts (M) with their clip | Tests on hand-made keypoints |
+| 173 | — | Posture validation on the CricShot10k test clips, resumable | All clips done |
+| 174 | ROC-AUC, in simple words | AUC per measure; a measure stays only if AUC ≥ 0.75; the registry updated | Report written |
+| 175 | Comparing two pose models fairly | The same validation with a transformer pose model (ViTPose); the rule written first (D-063) | `results/pose_models.csv`; E-041 |
+| 176 | Review day — **M5** | The website shows the clip, the shot, how sure, which experts were asked, and the measured skeleton for the measures that passed the AUC gate; never any accuracy | **M5:** clip questions work end to end |
 
 **Which frames is still part of the contract, now inside the agent.** Never assume "15
 evenly spaced frames from the raw clip". On 2026-10-16, CricShot's pipeline was: read the clip
@@ -2224,7 +2367,7 @@ find the batter → crop, keeping only the camera shot with the most detections 
 evenly spaced frames from what is left. Get any step wrong and nothing crashes: the classifier
 just sees inputs it never trained on, and answers worse. CricShot learned this the hard way:
 the authors' own model, fed crops made a different way, lost more than half its accuracy. So
-CricketMind never picks the classifier's frames itself: the agent does, and Day 141 checks
+CricketMind never picks the classifier's frames itself: the agent does, and Day 169 checks
 the frame numbers exactly, because a frame or two off can hide inside a pixel tolerance.
 The one place CricketMind reads frames is pose, and it reads them by the agent's numbers:
 from 0, as OpenCV decodes the raw clip, before dedupe. A reader that counted another way
@@ -2237,7 +2380,7 @@ confidence and which experts were asked, never a measured accuracy.
 
 ---
 
-### Phase 9 — Shots in history, optional (Days 149–156)
+### Phase 9 — Shots in history, optional (Days 177–184)
 
 **In simple words:** Cricsheet knows what happened on each ball, but not which shot was played;
 commentary text often says it. If you may use such text, a labeller reads the shot from it, and
@@ -2247,23 +2390,23 @@ one tool's business, and nothing else waits for it.
 **Example:** *"Bumrah to Kohli, FOUR, drives through cover"* → **Cover Drive**.
 
 **A go/no-go gate comes first.** If no commentary corpus you are allowed to use exists, or the
-labels turn out too unreliable, you take the fallback on Day 156: the result is written down and
+labels turn out too unreliable, you take the fallback on Day 184: the result is written down and
 the plan goes on.
 
 | Day | Learn | Build | Done when |
 |---|---|---|---|
-| 149 | Licences, and go/no-go decisions | Find a commentary corpus you may use, with match, over and ball keys; read the licence | GO or NO-GO in the journal. NO-GO → Day 156 |
-| 150 | — | Keyword and synonym rules for the 15 shots; the rules labeller on the whole corpus | Tests; coverage in the journal |
-| 151 | — | An LLM labeller for the lines the rules miss: 15 classes or "none", temperature 0; resumable | `FakeLLM` tests |
-| 152 | Sampling fairly | A tiny labelling tool; a stratified sample of 500 lines; hand-label the first 250 | 250 saved |
-| 153 | — | Hand-label 250 more | 500 saved |
-| 154 | Cohen's kappa: agreement beyond luck | κ and per-class F1, for the rules and for the LLM | Decision: is κ ≥ 0.61? |
-| 155 | — | Join labels to deliveries (careful with wides and no-balls); shot labels with confidence in the delivery table; the Count tool gains the shot filter; a spot-check | Join-rate report; tests |
-| 156 | Review day — **M6** | The bridge report, positive or negative; or, after NO-GO, the fallback: a small hand-labelled evaluation set only | **M6** |
+| 177 | Licences, and go/no-go decisions | Find a commentary corpus you may use, with match, over and ball keys; read the licence | GO or NO-GO in the journal. NO-GO → Day 184 |
+| 178 | — | Keyword and synonym rules for the 15 shots; the rules labeller on the whole corpus | Tests; coverage in the journal |
+| 179 | — | An LLM labeller for the lines the rules miss: 15 classes or "none", temperature 0; resumable | `FakeLLM` tests |
+| 180 | Sampling fairly | A tiny labelling tool; a stratified sample of 500 lines; hand-label the first 250 | 250 saved |
+| 181 | — | Hand-label 250 more | 500 saved |
+| 182 | Cohen's kappa: agreement beyond luck | κ and per-class F1, for the rules and for the LLM | Decision: is κ ≥ 0.61? |
+| 183 | — | Join labels to deliveries (careful with wides and no-balls); shot labels with confidence in the delivery table; the Count tool gains the shot filter; a spot-check | Join-rate report; tests |
+| 184 | Review day — **M6** | The bridge report, positive or negative; or, after NO-GO, the fallback: a small hand-labelled evaluation set only | **M6** |
 
 ---
 
-### Phase 9b — Does it generalise? A football case study (Days 157–163)
+### Phase 9b — Does it generalise? A football case study (Days 185–191)
 
 **In simple words:** the same claims, menu and Faith Check, used for a second sport. Only the
 data, the engines, the words and three agent prompts are new. If the checks need no change,
@@ -2277,17 +2420,17 @@ and anything beyond about 10 measures. It is a case study, not a second product.
 
 | Day | Learn | Build | Done when |
 |---|---|---|---|
-| 157 | What moves to a new sport, and what does not | Write the locked football exam first: 40 questions by you, its SHA-256 in `evidence.md`, unread by Claude until Day 162. Download open football event data (check its licence; pin a snapshot); choose about 10 measures | Exam locked; data and measures chosen |
-| 158 | — | Football events into DuckDB, one row per event, resumable (`pipeline/`) | Test: running twice adds nothing |
-| 159 | — | `FootballSubject`, football registry rows, renderer words and a football gazetteer for C6; the checks themselves unchanged | The start-up check passes; zero changed lines in the checks |
-| 160 | — | Football engines: about 10 measures with filters, hand-checked; one prediction with an honest range | Tests on hand-computed fixtures |
-| 161 | — | Three football agents (coach, scout, fan): prompt files and allowed claim types | The start-up check passes for all three |
-| 162 | — | The 8-lie test on football findings, then the locked football exam, run once | `results/football.csv`; E-021 verified |
-| 163 | Review day | What changed and what did not, counted in lines; the football results into the journal | The generality result written down |
+| 185 | What moves to a new sport, and what does not | Write the locked football exam first: 40 questions by you, its SHA-256 in `evidence.md`, unread by Claude until Day 190. Download open football event data (check its licence; pin a snapshot); choose about 10 measures | Exam locked; data and measures chosen |
+| 186 | — | Football events into DuckDB, one row per event, resumable (`pipeline/`) | Test: running twice adds nothing |
+| 187 | — | `FootballSubject`, football registry rows, renderer words and a football gazetteer for C6; the checks themselves unchanged | The start-up check passes; zero changed lines in the checks |
+| 188 | — | Football engines: about 10 measures with filters, hand-checked; one prediction with an honest range | Tests on hand-computed fixtures |
+| 189 | — | Three football agents (coach, scout, fan): prompt files and allowed claim types | The start-up check passes for all three |
+| 190 | — | The 8-lie test on football findings, then the locked football exam, run once | `results/football.csv`; E-021 verified |
+| 191 | Review day | What changed and what did not, counted in lines; the football results into the journal | The generality result written down |
 
 ---
 
-### Phase 9c — A learned cricket model (Days 164–172)
+### Phase 9c — A learned cricket model (Days 192–200)
 
 **In simple words:** N9 is a careful statistician. The ball model is a student that reads
 every ball ever bowled, 11.7 million of them, and learns to guess the next one, the way a
@@ -2305,88 +2448,94 @@ Either way it never states a number the Faith Check cannot ask again.
 
 | Day | Learn | Build | Done when |
 |---|---|---|---|
-| 164 | What a transformer is: tokens, attention, guessing the next one | The balls as sequences: each innings a sentence, each ball a few tokens (the match state, the batter, the bowler, his place in the order, his balls faced, the outcome); split by season exactly as on Day 53, so no ball of the newest season is ever trained on; written to files, resumable | Test: a hand-made innings goes in and comes back the same; no newest-season ball in the training files |
-| 165 | — | The model: a small decoder-only transformer in PyTorch, about ten million weights (the size fixed in D-064); on hand-made sequences that hide a known rule, it learns the rule | Test passes on the CPU; the device rule of Day 139 picks XPU, then CUDA, then CPU |
-| 166 | Training without losing a night to a power cut | The training loop: a checkpoint every few minutes, picked up again after a cut; the loss logged. The training budget written down first; you run the long training, five seeds, one GPU user at a time (Section 3) | A run resumes from its last checkpoint; the training curves saved |
-| 167 | Calibrating a neural network | Temperature scaling on a held-out validation season; on the newest season, the reliability plot and the Brier score beside N9's (Day 53) | `results/ball_model_calibration.csv` |
-| 168 | Simulating with a learned model | Rollouts: the model plays the next k balls 20,000 times, ball by ball; out within k balls, and the what-if by swapping the bowler. The five seeds (a deep ensemble) give the range; if the 95% ranges do not hold about 95% of the time, Venn-Abers or conformal calibration is tried, and said | On the newest season: Brier score, calibration and how often the ranges hold, beside N9 T1 and T2 |
-| 169 | Transformers for tables; mixing models (ensembles) | Day 54's ML baselines joined by two tabular transformers, TabPFN-2.5 (a 50,000-ball sample, its limit) and TabICL (up to 500,000), with the same inputs and the same split, and Day 54's trees given only what a question carries (D-067). Then three mixes of N9 with those question-only trees (D-069): the two chances averaged; stacking, a logistic regression on the two chances, its weights learned on the validation year from models fitted on the years before it; and boosted trees that start from N9's chance and learn only a correction (LightGBM, which can start from a given score), whose range is N9's Beta curve moved by the correction. All pre-registered before the run, all reported, none picked after: one table of every model against N9 and the ball model | `results/learned_models.csv`; E-036, E-047 |
-| 170 | Player vectors: who plays like whom? | The ball model's batter and bowler vectors: nearest neighbours, checked by eye (Kohli's should be top-order batters); "batters like him" by vector against Day 50's batting place (D-059), by the same rule | Neighbour lists in the journal; the trial's result; E-043 |
-| 171 | Making a learned model checkable | If the rule says it stays: the ball model behind the engine port, with receipts (its weights' SHA-256 as its version, inference on the CPU, seeded rollouts), so the Faith Check and the receipt checker can ask it again. If not, it stays a reported baseline | Tests: the receipt checker confirms its answers, or the decision is recorded |
-| 172 | Review day — **M6b** | The learned-model report: which models stayed, which are baselines, and why | **M6b:** every learned model judged by the same test; E-035 |
+| 192 | What a transformer is: tokens, attention, guessing the next one | The balls as sequences: each innings a sentence, each ball a few tokens (the match state, the batter, the bowler, his place in the order, his balls faced, the outcome); split by season exactly as on Day 53, so no ball of the newest season is ever trained on; written to files, resumable | Test: a hand-made innings goes in and comes back the same; no newest-season ball in the training files |
+| 193 | — | The model: a small decoder-only transformer in PyTorch, about ten million weights (the size fixed in D-064); on hand-made sequences that hide a known rule, it learns the rule | Test passes on the CPU; the device rule of Day 167 picks XPU, then CUDA, then CPU |
+| 194 | Training without losing a night to a power cut | The training loop: a checkpoint every few minutes, picked up again after a cut; the loss logged. The training budget written down first; you run the long training, five seeds, one GPU user at a time (Section 3) | A run resumes from its last checkpoint; the training curves saved |
+| 195 | Calibrating a neural network | Temperature scaling on a held-out validation season; on the newest season, the reliability plot and the Brier score beside N9's (Day 53) | `results/ball_model_calibration.csv` |
+| 196 | Simulating with a learned model | Rollouts: the model plays the next k balls 20,000 times, ball by ball; out within k balls, and the what-if by swapping the bowler. The five seeds (a deep ensemble) give the range; if the 95% ranges do not hold about 95% of the time, Venn-Abers or conformal calibration is tried, and said | On the newest season: Brier score, calibration and how often the ranges hold, beside N9 T1 and T2 |
+| 197 | Transformers for tables; mixing models (ensembles) | Day 54's ML baselines joined by two tabular transformers, TabPFN-2.5 (a 50,000-ball sample, its limit) and TabICL (up to 500,000), with the same inputs and the same split, and Day 54's trees given only what a question carries (D-067). Then three mixes of N9 with those question-only trees (D-069): the two chances averaged; stacking, a logistic regression on the two chances, its weights learned on the validation year from models fitted on the years before it; and boosted trees that start from N9's chance and learn only a correction (LightGBM, which can start from a given score), whose range is N9's Beta curve moved by the correction. All pre-registered before the run, all reported, none picked after: one table of every model against N9 and the ball model | `results/learned_models.csv`; E-036, E-047 |
+| 198 | Player vectors: who plays like whom? | The ball model's batter and bowler vectors: nearest neighbours, checked by eye (Kohli's should be top-order batters); "batters like him" by vector against Day 50's batting place (D-059), by the same rule | Neighbour lists in the journal; the trial's result; E-043 |
+| 199 | Making a learned model checkable | If the rule says it stays: the ball model behind the engine port, with receipts (its weights' SHA-256 as its version, inference on the CPU, seeded rollouts), so the Faith Check and the receipt checker can ask it again. If not, it stays a reported baseline | Tests: the receipt checker confirms its answers, or the decision is recorded |
+| 200 | Review day — **M6b** | The learned-model report: which models stayed, which are baselines, and why | **M6b:** every learned model judged by the same test; E-035 |
 
 ---
 
-### Phase 10 — Evaluation for the thesis (Days 173–210)
+### Phase 10 — Evaluation for the thesis (Days 201–244)
 
 **In simple words:** an exam for your system. Each experiment asks one question and has a
 pass rule written down *before* you run it. The final numbers come from the locked exam
-written on Day 15, run once. They are compared with four baselines (the fourth is Version 4's
+written on Day 15, run once; Stat Review's from CricClaims, run once on Day 230. They are compared with four baselines (the fourth is Version 4's
 fixed workflow), three AI checkers and three
 models, tested on someone else's questions (CricBench), and rated by people.
 
 | Day | Learn | Build | Done when |
 |---|---|---|---|
-| 173 | Designing experiments | The evaluation plan: question, method, pass rule for each, including the baselines (and Day 54's ML baseline for N9, D-062), the ablation, the AI checkers, the three models, CricBench and the human study. Every result gets a confidence range, every comparison a significance test, and anything random is run several times | Written |
-| 174 | — | Fabrication containment F1–F8: v2 mode, v3-design mode (no C7), the full gate, and the full gate with each check turned off in turn (ablation). The lies are injected into real findings: the model types no number (D-088), so F1, F2a and F7 cannot come from it, and the paper says so (L-085) | Catch-rate table; which lies get through with each check off; E-016 verified |
-| 175 | Can an AI check an AI? | AI checker 1, an AI judge: the language model reads a finding and the facts and says pass or fail, on the same 8-lie test | Its catch rate per lie type |
-| 176 | — | AI checker 2, Chain-of-Verification: the model writes its own check questions and answers them | Its catch rate per lie type |
-| 177 | — | AI checker 3, a small hallucination detector: an open model made for this (LettuceDetect, MiniCheck or HHEM-2.1) reads each finding beside its facts, on the same 8-lie test | Its catch rate per lie type; time per finding |
-| 178 | Words or meaning? | The Faith Check's word lists (C3's warnings, C4's hedges and band words, C6's names, C7's tone words) against small transformers that judge meaning: a DeBERTa-v3 model trained for NLI, for hedges, certainty and tone; GLiNER for names. A paraphrase set first: each of the 8 lies and each correct finding rewritten five ways, labelled before running, never taken from a locked exam. Both judge every version; the rule of D-065 decides | Lies missed and honest findings wrongly stopped, per check, for each; `results/wording_models.csv`; L-019 measured; E-044 |
-| 179 | — | Compare the four gates (Faith Check, AI judge, Chain-of-Verification, the hallucination detector): lies caught, correct findings wrongly stopped, time and cost | `results/ai_checkers.csv`; E-017 verified |
-| 180 | — | False rejections: how often correct findings are wrongly stopped | Rate and examples |
-| 181 | — | The cost of containment: vary how often agents lie | Plot |
-| 182 | Writing good test questions | Routing set: the first 50 labelled questions | Saved |
-| 183 | — | Routing set: 50 more, then check the labels | 100 questions |
-| 184 | — | Keyword router vs LLM router, 3 runs each | Accuracy and stability |
-| 185 | A small model, trained for one job | A small fine-tuned router (SetFit, a sentence transformer) trained on half the routing set; it and the keyword and LLM routers of Day 184 are scored on the other half, 3 runs each | Accuracy, stability and time per question; E-038 |
-| 186 | Is autonomy worth it? | Version 5 against Version 4's fixed workflow (the same model, tools and gate; the plan made by rules), on the routing and practice sets: questions answered, declined and wrong; numbers withheld; time and model calls. The rule written first (D-097) | `results/autonomy_practice.csv`; E-056 |
-| 187 | — | Planning and tool use: the right specialists and tools, unneeded calls, replans, questions asked back, shot-classifier calls on text questions; ablations: no replanning, no reviewer, no asking back, no shared ledger | `results/autonomy_ablation.csv`; E-057 |
-| 188 | — | Automation under planted faults: a broken data file refused, a planted regression stopped by the evaluation gate, a killed run resumed; each question's cost against its budgets | `results/automation_faults.csv`; E-058 |
-| 189 | Practice before the exam | Practice set: 40 questions across the five kinds, each written 5 different ways, plus 30 outside the plan's lists and 30 rules questions from SportQA, labelled before running; run it and list every gap and wrong answer | `results/coverage_practice.csv` (never reported as a final result) |
-| 190 | — | Fill the gaps the practice set found (each new measure: a registry row, an engine function, a hand-checked test); run the practice set again | Fewer gaps; every change in the journal |
-| 191 | Small models for reading a question | N3's reading by the LLM against small models: GLiNER finds the names and grounds, Qwen3-Embedding matches them to the register, SetFit sorts the kind of question; on the practice set of Day 189, never the locked exam | `results/n3_small_models.csv`; E-039 |
-| 192 | Letting the computer write the prompts | DSPy (its GEPA optimizer) tunes the agents' prompts on the practice set; against the hand-written prompts: lies before the gate, honest declines, cost. Whichever wins on the practice set is used in the final exam, decided today, before it is opened; prompts tuned for one model are tuned again for each model (L-056) | `results/dspy_prompts.csv`; E-040 |
-| 193 | Testing once, honestly | The final exam: open the locked set from Day 15, check its checksum, run it once. How many were proved, explained or declined; every wrong answer; the same checked facts for every wording? | `results/coverage_final.csv`; E-013 verified |
-| 194 | What a baseline is, and why it must be fair | Baseline 1, plain AI: the same local model, with no data and no checks, answers the locked set; every answer saved, resumable. If you can, a large online model as well | All answers saved |
-| 195 | — | Baseline 2, AI with facts but no checks: the same model gets the engine's facts and writes its answer freely, numbers and all, with no slots and no Faith Check (CricketMind's own agents cannot type a number, D-088, so switching the gate off alone would not show what the gate and the slots prevent); it answers the locked set. Baseline 3, agentic RAG: the same local model writes SQL on the same DuckDB, grades what comes back, rewrites and tries again (at most three rounds, LangGraph's agentic RAG pattern), with no Faith Check; it answers the locked set too (D-055). Baseline 4, Version 4's fixed workflow (the same tools, model and gate; the plan made by rules, D-097), answers it as well | All answers saved |
-| 196 | — | Score all five systems: check every number each one states against the engine; count wrong numbers, unchecked numbers and honest declines | `results/baselines.csv`; E-014 verified |
-| 197 | One method, many models | Three models, part 1: a second local model and one online model (key in `.env`, a spending limit, version and date recorded); the 8-lie test before the gate with each: in its findings, the lies a model can make in words (F2b, F3 to F6, F8); in free answers as in Baseline 2, the number lies too (F1, F2a, F7), which slots rule out (D-088) | How often each model lies before checking, in words and in numbers |
-| 198 | — | Three models, part 2: the locked exam with each model; does every number stay checked whatever the model? | `results/three_models.csv`; E-018 verified |
-| 199 | — | The 20 tricky questions in the locked exam (false premises, trick attempts): premises corrected, tricks resisted | `results/tricky.csv`; E-019 verified |
-| 200 | Testing on someone else's questions | CricBench, part 1: load its released English questions (check the licence and their Cricsheet snapshot) and sort each into the five kinds. If it is still unreleased, the paper says so (L-016) and these three days are buffer | Questions loaded, or the gap recorded |
-| 201 | — | CricBench, part 2: CricketMind answers every question, resumable | All answers saved |
-| 202 | — | CricBench, part 3: compare with their correct answers, beside their published model results | `results/cricbench.csv`; E-020 verified |
-| 203 | Designing a fair human study | 20 questions from the locked set; the three systems' answers shown blind and in random order; raters score trust and usefulness; a consent form; the ethics approval asked for on Day 14 in hand. Optional, decided here: also compare the sentence alone with the sentence plus the dotplot (Kay et al. 2016; "In Dice We Trust", CHI 2024). If not, every system's answers are shown with the same display, so a picture cannot sway the trust ratings (D-054) | Study pack ready |
-| 204 | — | Run the study with at least 10 raters (cricket fans, players or coaches); save every rating as it comes in | All ratings saved |
-| 205 | Comparing ratings fairly | Mean rating per system, agreement between raters, a significance test | `results/human_study.csv`; E-015 verified |
-| 206 | — | Engine validation: calibration plots and spot checks | Figures |
-| 207 | — | Measured cost vs the formula, across scenarios | Table |
-| 208 | — | All figures and tables in one style | `docs/results/` |
-| 209 | Honest limits | Threats to validity; what not to claim | Written |
-| 210 | Review day — **M7** | Journal | **M7:** thesis results ready |
+| 201 | Designing experiments | The evaluation plan: question, method, pass rule for each, including the baselines (and Day 54's ML baseline for N9, D-062), the ablation, the AI checkers, the three models, CricBench, the human study, Stat Review on CricClaims, the match reports and the dossiers. Every result gets a confidence range, every comparison a significance test, and anything random is run several times | Written |
+| 202 | — | Fabrication containment F1–F8: v2 mode, v3-design mode (no C7), the full gate, and the full gate with each check turned off in turn (ablation). The lies are injected into real findings: the model types no number (D-088), so F1, F2a and F7 cannot come from it, and the paper says so (L-085) | Catch-rate table; which lies get through with each check off; E-016 verified |
+| 203 | Can an AI check an AI? | AI checker 1, an AI judge: the language model reads a finding and the facts and says pass or fail, on the same 8-lie test | Its catch rate per lie type |
+| 204 | — | AI checker 2, Chain-of-Verification: the model writes its own check questions and answers them | Its catch rate per lie type |
+| 205 | — | AI checker 3, a small hallucination detector: an open model made for this (LettuceDetect, MiniCheck or HHEM-2.1) reads each finding beside its facts, on the same 8-lie test | Its catch rate per lie type; time per finding |
+| 206 | Words or meaning? | The Faith Check's word lists (C3's warnings, C4's hedges and band words, C6's names, C7's tone words) against small transformers that judge meaning: a DeBERTa-v3 model trained for NLI, for hedges, certainty and tone; GLiNER for names. A paraphrase set first: each of the 8 lies and each correct finding rewritten five ways, labelled before running, never taken from a locked exam. Both judge every version; the rule of D-065 decides | Lies missed and honest findings wrongly stopped, per check, for each; `results/wording_models.csv`; L-019 measured; E-044 |
+| 207 | — | Compare the four gates (Faith Check, AI judge, Chain-of-Verification, the hallucination detector): lies caught, correct findings wrongly stopped, time and cost | `results/ai_checkers.csv`; E-017 verified |
+| 208 | — | False rejections: how often correct findings are wrongly stopped | Rate and examples |
+| 209 | — | The cost of containment: vary how often agents lie | Plot |
+| 210 | Writing good test questions | Routing set: the first 50 labelled questions | Saved |
+| 211 | — | Routing set: 50 more, then check the labels | 100 questions |
+| 212 | — | Keyword router vs LLM router, 3 runs each | Accuracy and stability |
+| 213 | A small model, trained for one job | A small fine-tuned router (SetFit, a sentence transformer) trained on half the routing set; it and the keyword and LLM routers of Day 212 are scored on the other half, 3 runs each | Accuracy, stability and time per question; E-038 |
+| 214 | Is autonomy worth it? | Version 5 against Version 4's fixed workflow (the same model, tools and gate; the plan made by rules), on the routing and practice sets: questions answered, declined and wrong; numbers withheld; time and model calls. The rule written first (D-097) | `results/autonomy_practice.csv`; E-056 |
+| 215 | — | Planning and tool use: the right specialists and tools, unneeded calls, replans, questions asked back, shot-classifier calls on text questions; ablations: no replanning, no reviewer, no asking back, no shared ledger | `results/autonomy_ablation.csv`; E-057 |
+| 216 | — | Automation under planted faults: a broken data file refused, a planted regression stopped by the evaluation gate, a killed run resumed; each question's cost against its budgets; and the products: a planted match flips a saved claim and makes a notice, a saved fixture gets its dossier, a new match its report | `results/automation_faults.csv`; E-058, E-064 |
+| 217 | Fair baselines for fact-checking | Stat Review's baselines, built: S1, the same local model judges a claim alone, with no data; S2, a text-to-SQL agent in the style of CEDAR and Thucy, in which the model writes SQL on the same DuckDB and decides the verdict itself; S3, Stat Review without the nearby cuts (right or wrong only). The rule written first (D-098) | Each runs on the practice claims, resumable |
+| 218 | — | All four on the practice claims: verdicts against the labels, by competition (IPL, BPL, other); the worst error counted on its own (Stands given to a false or cherry-picked claim); the line between Stands and Umpire's call never changed after today | `results/claims_practice_baselines.csv` |
+| 219 | Practice before the exam | Practice set: 40 questions across the five kinds, each written 5 different ways, plus 30 outside the plan's lists and 30 rules questions from SportQA, labelled before running; run it and list every gap and wrong answer | `results/coverage_practice.csv` (never reported as a final result) |
+| 220 | — | Fill the gaps the practice set found (each new measure: a registry row, an engine function, a hand-checked test); run the practice set again | Fewer gaps; every change in the journal |
+| 221 | Small models for reading a question | N3's reading by the LLM against small models: GLiNER finds the names and grounds, Qwen3-Embedding matches them to the register, SetFit sorts the kind of question; on the practice set of Day 219, never the locked exam | `results/n3_small_models.csv`; E-039 |
+| 222 | Letting the computer write the prompts | DSPy (its GEPA optimizer) tunes the agents' prompts on the practice set; against the hand-written prompts: lies before the gate, honest declines, cost. Whichever wins on the practice set is used in the final exam, decided today, before it is opened; prompts tuned for one model are tuned again for each model (L-056) | `results/dspy_prompts.csv`; E-040 |
+| 223 | Testing once, honestly | The final exam: open the locked set from Day 15, check its checksum, run it once. How many were proved, explained or declined; every wrong answer; the same checked facts for every wording? | `results/coverage_final.csv`; E-013 verified |
+| 224 | What a baseline is, and why it must be fair | Baseline 1, plain AI: the same local model, with no data and no checks, answers the locked set; every answer saved, resumable. If you can, a large online model as well | All answers saved |
+| 225 | — | Baseline 2, AI with facts but no checks: the same model gets the engine's facts and writes its answer freely, numbers and all, with no slots and no Faith Check (CricketMind's own agents cannot type a number, D-088, so switching the gate off alone would not show what the gate and the slots prevent); it answers the locked set. Baseline 3, agentic RAG: the same local model writes SQL on the same DuckDB, grades what comes back, rewrites and tries again (at most three rounds, LangGraph's agentic RAG pattern), with no Faith Check; it answers the locked set too (D-055). Baseline 4, Version 4's fixed workflow (the same tools, model and gate; the plan made by rules, D-097), answers it as well | All answers saved |
+| 226 | — | Score all five systems: check every number each one states against the engine; count wrong numbers, unchecked numbers and honest declines | `results/baselines.csv`; E-014 verified |
+| 227 | One method, many models | Three models, part 1: a second local model and one online model (key in `.env`, a spending limit, version and date recorded); the 8-lie test before the gate with each: in its findings, the lies a model can make in words (F2b, F3 to F6, F8); in free answers as in Baseline 2, the number lies too (F1, F2a, F7), which slots rule out (D-088) | How often each model lies before checking, in words and in numbers |
+| 228 | — | Three models, part 2: the locked exam with each model; does every number stay checked whatever the model? | `results/three_models.csv`; E-018 verified |
+| 229 | — | The 20 tricky questions in the locked exam (false premises, trick attempts): premises corrected, tricks resisted | `results/tricky.csv`; E-019 verified |
+| 230 | Testing once, honestly, again | CricClaims, run once: open the locked set, check its checksum, review every claim. Accuracy and F1 per verdict, by competition; the worst error; cherry-picks caught (Part B); honest Can't reviews (Part C); your friends' agreement (κ); disagreements caused by data coverage (Statsguru against Cricsheet) counted apart; the Bangla claims apart | `results/claims_final.csv`; E-059 to E-061 |
+| 231 | — | The three baselines on CricClaims, run once; one table: four systems, every verdict, the worst errors | `results/claims_baselines.csv`; E-059 verified |
+| 232 | Testing on someone else's questions | CricBench, part 1: load its released English questions (check the licence and their Cricsheet snapshot) and sort each into the five kinds. If it is still unreleased, the paper says so (L-016) and these three days are buffer | Questions loaded, or the gap recorded |
+| 233 | — | CricBench, part 2: CricketMind answers every question, resumable | All answers saved |
+| 234 | — | CricBench, part 3: compare with their correct answers, beside their published model results | `results/cricbench.csv`; E-020 verified |
+| 235 | Counting the errors in generated text (Thomson and Reiter, 2020) | Match reports for the evaluation: 30 matches from the newest season, never seen in practice (10 BPL, 10 IPL, 10 women's or associate); reports by CricketMind, by the same model given the scorecard alone, and by the model given the facts with no checks; shuffled and blinded | 90 reports saved, blinded |
+| 236 | — | Two annotators (your friends) mark every error in each report: a number, a name, a word, a record that is not one; errors per report for each system | `results/report_errors.csv`; E-063 |
+| 237 | Designing a fair human study | 20 questions from the locked set; the three systems' answers shown blind and in random order; raters score trust and usefulness. Also 10 dossiers for real past BPL and IPL fixtures, each built only from the matches before it: CricketMind's beside the same model's from the same facts with no checks, rated blind the same way (E-062); a consent form; the ethics approval asked for on Day 14 in hand. Optional, decided here: also compare the sentence alone with the sentence plus the dotplot (Kay et al. 2016; "In Dice We Trust", CHI 2024). If not, every system's answers are shown with the same display, so a picture cannot sway the trust ratings (D-054) | Study pack ready |
+| 238 | — | Run the study with at least 10 raters (cricket fans, players or coaches); save every rating as it comes in | All ratings saved |
+| 239 | Comparing ratings fairly | Mean rating per system, for the answers and for the dossiers; agreement between raters; a significance test | `results/human_study.csv`, `results/dossier_study.csv`; E-015 verified; E-062 |
+| 240 | — | Engine validation: calibration plots and spot checks | Figures |
+| 241 | — | Measured cost vs the formula, across scenarios | Table |
+| 242 | — | All figures and tables in one style | `docs/results/` |
+| 243 | Honest limits | Threats to validity; what not to claim | Written |
+| 244 | Review day — **M7** | Journal | **M7:** thesis results ready |
 
 ---
 
-### Phase 11 — Ship it (Days 211–218)
+### Phase 11 — Ship it (Days 245–252)
 
 **In simple words:** a Docker container is a shipping box for software. Everything the app
 needs goes inside, so it runs the same on any computer.
 
 | Day | Learn | Build | Done when |
 |---|---|---|---|
-| 211 | Containers, simply; install Docker Desktop | Dockerfiles for the backend and the frontend | Both images build |
-| 212 | — | `docker-compose.yml`; Ollama stays on the host | One command starts everything |
-| 213 | — | Production settings; smoke test from a clean start | It works |
-| 214 | Writing for other people | README (a 10-step setup), architecture notes, decision records | A friend can run it |
-| 215 | — | The demo script: a text question, a clip question, and the Faith Check catching a planted lie | Rehearsed |
-| 216 | — | Record the demo video | Saved |
-| 217 | — | Final checklist; tag v1.0 | **M8:** shipped |
-| 218 | — | Buffer | — |
+| 245 | Containers, simply; install Docker Desktop | Dockerfiles for the backend and the frontend | Both images build |
+| 246 | — | `docker-compose.yml`; Ollama stays on the host | One command starts everything |
+| 247 | — | Production settings; smoke test from a clean start | It works |
+| 248 | Writing for other people | README (a 10-step setup), architecture notes, decision records | A friend can run it |
+| 249 | — | The demo script: a text question, a clip question, the Faith Check catching a planted lie, a viral IPL stat reviewed, a BPL dossier and a match report | Rehearsed |
+| 250 | — | Record the demo video | Saved |
+| 251 | — | Final checklist; tag v1.0 | **M8:** shipped |
+| 252 | — | Buffer | — |
 
 ---
 
-### Phase 12 — Write the paper (Days 219–233)
+### Phase 12 — Write the paper (Days 253–269)
 
 **In simple words:** by now the paper's pieces already exist — decisions, numbers, evidence,
 limitations, references and rough drafts. This phase assembles them and polishes. The
@@ -2394,21 +2543,23 @@ introduction and abstract are written last, once you know exactly what you found
 
 | Day | Learn | Build | Done when |
 |---|---|---|---|
-| 219 | How papers in your target venue are written | Confirm the journal chosen on Day 14 and get its template; read 3 recent papers from it; set word budgets in `outline.md` | Template and budgets set |
-| 220 | — | Final check of figures and tables (all rebuilt by script); `evidence.md` and `numbers.md` complete | Every planned claim is verified or dropped |
-| 221 | Writing a method section | Method part 1: provenance classes, the claim contract, the registry; the six design rules written as short propositions with proofs | Draft done |
-| 222 | — | Method part 2: Faith Check C1–C7, the engines and their uncertainty, the evidence pipeline, perception (no accuracy) | Draft done |
-| 223 | — | Implementation: clean architecture, the API, the website | Draft done |
-| 224 | — | Evaluation setup: questions, data, metrics, pass rules | Draft done |
-| 225 | Writing results: say what you measured, not what you hoped | Results part 1: containment, false rejections, cost of containment | Draft done |
-| 226 | — | Results part 2: calibration, posture, bridge, routing, cost bounds; discussion | Draft done |
-| 227 | Positioning against related work | Related work from `related_work.md` | Draft done |
-| 228 | — | Introduction and abstract (written last, on purpose) | Draft done |
-| 229 | — | Limitations (from `limitations.md`), data licences and ethics, conclusion | Full draft done |
-| 230 | Be the paper's Faith Check | Check every number against `numbers.md` and every claim against `evidence.md`; no classifier accuracy anywhere | Zero unsupported numbers or claims |
-| 231 | — | Revise after your supervisor's feedback | Feedback addressed |
-| 232 | — | Polish: language, references, formatting, page limit | Fits the template |
-| 233 | — | Final read-through; a submission-ready PDF; tag the commit | **M9:** the paper is ready |
+| 253 | How papers in your target venue are written | Confirm the journal chosen on Day 14 and get its template; read 3 recent papers from it; set word budgets in `outline.md` | Template and budgets set |
+| 254 | — | Final check of figures and tables (all rebuilt by script); `evidence.md` and `numbers.md` complete | Every planned claim is verified or dropped |
+| 255 | Writing a method section | Method part 1: provenance classes, the claim contract, the registry; the six design rules written as short propositions with proofs | Draft done |
+| 256 | — | Method part 2: Faith Check C1–C7, the engines and their uncertainty, the evidence pipeline, perception (no accuracy) | Draft done |
+| 257 | — | Method part 3: Stat Review (the claim form, the verdict, the nearby cuts, the fairer version), franchise names, Bangla claims, and the two products; how CricClaims was built | Draft done |
+| 258 | — | Implementation: clean architecture, the API, the website | Draft done |
+| 259 | — | Evaluation setup: questions, data, metrics, pass rules | Draft done |
+| 260 | Writing results: say what you measured, not what you hoped | Results part 1: containment, false rejections, cost of containment | Draft done |
+| 261 | — | Results part 2: calibration, posture, bridge, routing, cost bounds; discussion | Draft done |
+| 262 | — | Results part 3: Stat Review on CricClaims against its baselines, by competition; the match reports' errors; the dossier ratings; the products under planted faults | Draft done |
+| 263 | Positioning against related work | Related work from `related_work.md` | Draft done |
+| 264 | — | Introduction and abstract (written last, on purpose) | Draft done |
+| 265 | — | Limitations (from `limitations.md`), data licences and ethics, conclusion | Full draft done |
+| 266 | Be the paper's Faith Check | Check every number against `numbers.md` and every claim against `evidence.md`; no classifier accuracy anywhere | Zero unsupported numbers or claims |
+| 267 | — | Revise after your supervisor's feedback | Feedback addressed |
+| 268 | — | Polish: language, references, formatting, page limit | Fits the template |
+| 269 | — | Final read-through; a submission-ready PDF; tag the commit | **M9:** the paper is ready |
 
 ---
 
@@ -2445,26 +2596,38 @@ when" check passes.
 | **Brier score** | A score for probability forecasts. Lower is better. |
 | **Calibration** | When the system says 70%, it happens about 70% of the time. |
 | **Claim** | One fact as data: what, about whom, the value, and how sure. |
+| **Claim watch** | Saved stats reviewed again after every refresh; a changed verdict becomes a notice. |
 | **Cohen's kappa (κ)** | How much two labellers agree beyond what luck would give. |
 | **Component** | A reusable piece of a web page. |
 | **Coverage** | How many questions were answered with checked facts, explained, or honestly declined. |
+| **CricClaims** | The locked set of real cricket stats, collected by friends, that Stat Review is tested on once. |
 | **Dependency injection** | Handing a function the tools it needs, instead of letting it build them, so tests can hand it fakes. |
+| **Dossier** | A checked report on an opposition's players and the ground, made before a fixture. |
 | **Explainer** | The node that answers rules questions in words only, labelled "not checked against data". |
 | **Evidence map** | `thesis/evidence.md`: every claim the paper makes, and the file that proves it. |
 | **Fake** | A pretend version of a tool, used in tests. |
+| **Fairer version** | The strongest form of a stat that still Stands, offered when a stat was cherry-picked. |
 | **False premise** | A question that assumes something untrue ("Why is Kohli bad against spin?"). CricketMind checks the assumption and corrects it. |
 | **Fan-out** | Running several nodes or agents at the same time. |
+| **Franchise lineage** | Which team names are one franchise, and when: the BPL has used 34 names in 12 seasons. |
 | **Gazetteer** | A list of known names: players, shots, venues. |
 | **Ledger** | A file that gains one row per experiment run, written automatically, so no result is ever typed by hand. |
 | **Locked exam** | Test questions written early, fingerprinted with a checksum, and run once at the end, so nobody can tune the system to them. |
+| **Match Report** | A checked report of a match, written on its own once the data has it. |
 | **Monte Carlo** | Answering a question by simulating it many times with random numbers. |
+| **Nearby cut** | The same stat with its dates or filters moved a little. If its point breaks there, it was cherry-picked. |
 | **Orphan number** | A number in a sentence that did not come from a checked claim. |
 | **Port** | A promise about what a tool can do, written without naming the tool. |
 | **Provenance** | Where a number came from: measured (M), descriptive (D) or predictive (P). |
 | **Receipt** | What travels with every number: the data snapshot's checksum, the exact engine query and the engine's version, so anyone can re-check it. |
 | **Registry** | The list of claim types the system allows, and which engine backs each one. |
+| **Robustness** | The share of nearby cuts in which a stat's point still holds. |
 | **Shrinkage** | Pulling a small sample's result toward the average, so 1 out in 2 balls is not read as a 50% risk. |
 | **SSE (Server-Sent Events)** | The server pushing live updates to the browser over one open connection. |
+| **Stat Review** | CricketMind's third umpire for stats: a claim in, a verdict decided by code out. |
 | **State (LangGraph)** | The shared notebook that every node reads and writes. |
 | **Stub** | A placeholder that returns a fixed answer until the real part is built. |
+| **Tipline** | A chat bot people forward stats to, like the ones fact-checkers run on WhatsApp. |
 | **Tone word** | A word that judges ("strong", "struggles"). It hides a comparison, so C7 asks for a checked one. |
+| **Umpire (the)** | The code that decides a claim's verdict and moves its cut. |
+| **Verdict** | Stands, Overturned, Umpire's call or Can't review: decided by code, never by the model. |

@@ -2761,3 +2761,54 @@ Analyst; Shot DNA goes; an operations plane automates data, evaluation and monit
 The final exam runs on Day 193 (was 178); the football exam is written on Day 157 and run on Day
 162 (were 145 and 150); CricShot's package arrives on Day 138 (was 112). Day numbers in older
 entries of `decisions.md`, `evidence.md` and `limitations.md` are the old ones.
+
+---
+
+## Three products — 2026-11-27
+
+**Asked:** the agent should solve an existing problem that people would use; not generic, but
+unique, interesting and novel. Then: usable for the BPL and the IPL. **Searched:** a plain-English
+stats Q&A already exists (ESPNcricinfo's AskCricinfo, 2021), so answering questions alone is not
+new. Viral cricket stats are false or cherry-picked, and they are checked by hand (Wisden, BOOM,
+Rumor Scanner). Database claim checkers with language-model agents (CEDAR, Thucy) let the model
+decide, and do not look for cherry-picking; cherry-pick detection (Wu et al., Asudeh et al.) needs
+a hand-written query. **Chosen (by the user: all three):** Stat Review, a third umpire for cricket
+stats (the main contribution); the Dossier, an analyst for a team with none; the Match Report, a
+reporter that cannot cherry-pick. Decision D-098.
+**The idea:** the Faith Check judges our own words; the new Umpire judges other people's
+numbers. Both are code. The Umpire also keeps the other two products honest: no record is
+printed unless it Stands.
+**The BPL and the IPL:** both are in the data (N-048). Franchise names change (34 BPL names in 12
+seasons), so a lineage table; squads change every season, so dossiers use this season's squad;
+BPL fans write in Bangla, so the Reader tries Bangla, behind a go/no-go rule.
+**No code was changed today.** Day 80, the guide for CricClaims, is the next step, so the friends
+can start collecting real claims as soon as the exam questions are done.
+
+### Plan extension (products)
+
+233 days became 269. Days 1-79 keep their numbers. The rest map like this:
+
+| Old days | New days | Note |
+|---|---|---|
+| — | 80 | New: the CricClaims guide, first, so the friends can start |
+| 80-97 | 81-98 | Phase 5R (the first real runs: 96, 97; M3: 98) |
+| — | 99-113 | New: Phase 5S, Stat Review |
+| 98-117 | 114-133 | The web API; automation (M3b: 133) |
+| — | 134-142 | New: Phase 6B, the Dossier and the Match Report |
+| 118-128 | 143-153 | The website, to the History page |
+| — | 154-156 | New: the Review, Dossiers and Reports pages |
+| 129-188 | 157-216 | The website's rest; video; the bridge; football; the learned model; evaluation to automation |
+| — | 217-218 | New: Stat Review's baselines, on practice claims |
+| 189-199 | 219-229 | The practice set to the tricky questions (the final exam: 193 → 223) |
+| — | 230-231 | New: CricClaims, run once, with the baselines |
+| 200-202 | 232-234 | CricBench |
+| — | 235-236 | New: the match reports' errors |
+| 203-222 | 237-256 | The human study (with dossiers) to the method's part 2 |
+| — | 257 | New: method part 3 |
+| 223-226 | 258-261 | Implementation to results part 2 |
+| — | 262 | New: results part 3 |
+| 227-233 | 263-269 | Related work to the end |
+
+The final exam runs on Day 223 (was 193); the football exam is written on Day 185 and run on Day
+190 (were 157 and 162); CricShot's package arrives on Day 166 (was 138); CricClaims runs on Day
+230. Day numbers in entries before this one use the older numbering.
