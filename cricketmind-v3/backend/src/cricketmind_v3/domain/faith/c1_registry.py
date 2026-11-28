@@ -52,7 +52,37 @@ def check_c1(finding: Finding, context: Context) -> list[Failure]:
             )
             failures.append(_fail(finding, claim.id, reason))
 
+        if context.ledger is not None:
+            failures.extend(_from_the_ledger(finding, claim, context))
+
     return failures
+
+
+def _from_the_ledger(finding: Finding, claim, context: Context) -> list[Failure]:
+    """Architecture v5 (Day 89): the claim's fact is in this run's ledger, says the same
+    thing, and was made by a tool on the agent's own allow-list."""
+    if claim.fact_id is None:
+        reason = "the claim points to no fact in this run's ledger"
+        return [_fail(finding, claim.id, reason)]
+    entry = context.ledger.get(claim.fact_id)
+    if entry is None:
+        reason = f"{claim.fact_id} is not in this run's ledger"
+        return [_fail(finding, claim.id, reason)]
+    same = (
+        entry.metric == claim.metric
+        and entry.subject == claim.subject
+        and entry.fact.value == claim.value
+    )
+    if not same:
+        reason = f"the claim does not say what {claim.fact_id} says"
+        return [_fail(finding, claim.id, reason)]
+    if entry.tool not in context.tools.get(finding.agent, ()):
+        reason = (
+            f"{claim.fact_id} was made by {entry.tool}, "
+            f"which is not one of {finding.agent}'s tools"
+        )
+        return [_fail(finding, claim.id, reason)]
+    return []
 
 
 def _fail(finding: Finding, claim_id: str, reason: str) -> Failure:

@@ -6,7 +6,11 @@ from cricketmind_v3.application.ports import FilterError
 from cricketmind_v3.domain.registry import is_empty
 from cricketmind_v3.domain.results import Result
 from cricketmind_v3.domain.subject import Subject
-from cricketmind_v3.infrastructure.filters import MATCH_FILTERS, match_condition
+from cricketmind_v3.infrastructure.filters import (
+    MATCH_FILTERS,
+    match_condition,
+    names_in,
+)
 
 
 class DuckDBResultRepository:
@@ -23,8 +27,11 @@ class DuckDBResultRepository:
             if is_empty(value):
                 continue
             if field.name in ("team", "opposition"):
-                where.append("(m.team1 = ? OR m.team2 = ?)")  # it played in the match
-                values.extend([value, value])
+                # it played in the match, under any of its names (Day 101)
+                one, names = names_in("m.team1", value)
+                other, more = names_in("m.team2", value)
+                where.append(f"({one} OR {other})")
+                values.extend(names + more)
             elif field.name == "date":
                 where.append("m.date = ?")
                 values.append(value)

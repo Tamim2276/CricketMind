@@ -3,8 +3,8 @@ fake model plays its part; the code takes only what it can check."""
 
 import json
 
+from cricketmind_v3.application.control.resolver import LOOK_UPS, find_player
 from cricketmind_v3.application.ports import FakeLLM, LLMError
-from cricketmind_v3.application.resolver import LOOK_UPS, find_player
 from cricketmind_v3.domain.names import Clues, Player
 
 

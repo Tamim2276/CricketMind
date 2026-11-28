@@ -2,9 +2,9 @@
 
 import pytest
 
-from cricketmind_v3.application.graph import nodes
-from cricketmind_v3.application.graph.build import build_graph
-from cricketmind_v3.application.graph.context import GraphContext
+from cricketmind_v3.application.fixed_workflow import nodes
+from cricketmind_v3.application.fixed_workflow.build import build_graph
+from cricketmind_v3.application.fixed_workflow.context import GraphContext
 from cricketmind_v3.domain.facts import Answer, Fact
 from cricketmind_v3.domain.faith.checks import ALL_CHECKS
 from cricketmind_v3.domain.faith.gate import Context, run_checks

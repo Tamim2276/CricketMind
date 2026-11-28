@@ -12,7 +12,7 @@ import time
 
 import duckdb
 
-from cricketmind_v3.application.reader import read_question
+from cricketmind_v3.application.control.reader import read_question
 from cricketmind_v3.domain.faith.gazetteer import cricket_gazetteer
 from cricketmind_v3.domain.grounds import Ground, describe_ground
 from cricketmind_v3.domain.names import describe, name_list

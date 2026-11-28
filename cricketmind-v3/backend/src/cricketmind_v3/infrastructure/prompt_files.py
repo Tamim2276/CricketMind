@@ -6,6 +6,7 @@ from pathlib import Path
 
 from cricketmind_v3.domain.agent_spec import AgentSpec, make_spec
 from cricketmind_v3.domain.roster import ROSTER
+from cricketmind_v3.domain.specialists import SPECIALISTS
 
 PROMPTS = Path(__file__).resolve().parents[3] / "prompts"
 RULES_FILE = "shared_rules.txt"
@@ -28,6 +29,14 @@ def read_specs(folder: Path = PROMPTS) -> dict[str, AgentSpec]:
             raise PromptFileError(f"{agent}: {len(found)} prompt files in {folder}")
         specs[agent] = make_spec(agent, _read(found[0]))
     return specs
+
+
+def read_specialist_voices(folder: Path = PROMPTS / "specialists") -> dict[str, str]:
+    """Each v5 specialist's prompt file (Day 85): specialists/<id>.txt."""
+    voices = {}
+    for specialist in SPECIALISTS:
+        voices[specialist] = _read(folder / f"{specialist}.txt").strip()
+    return voices
 
 
 def _read(path: Path) -> str:

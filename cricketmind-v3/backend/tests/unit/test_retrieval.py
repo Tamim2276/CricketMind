@@ -1,13 +1,13 @@
 """Day 60: N7a, the balls each side of a question is about."""
 
-from cricketmind_v3.application.ports import FakeDeliveryRepository, FilterError
-from cricketmind_v3.application.retrieval import (
+from cricketmind_v3.application.evidence.retrieval import (
     NO_BALLS,
     NO_DATABASE,
     NO_PERSON,
     WORDS_ONLY,
     retrieve,
 )
+from cricketmind_v3.application.ports import FakeDeliveryRepository, FilterError
 from cricketmind_v3.domain.balls import Ball
 from cricketmind_v3.domain.evidence import sides
 from cricketmind_v3.domain.subject import CricketSubject

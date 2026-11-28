@@ -5,8 +5,8 @@ import json
 
 import pytest
 
+from cricketmind_v3.application.assurance.synthesis import ReportForm, write_report
 from cricketmind_v3.application.ports import FakeLLM, LLMError
-from cricketmind_v3.application.synthesis import ReportForm, write_report
 from cricketmind_v3.domain.claims import Claim
 from cricketmind_v3.domain.findings import Finding
 from cricketmind_v3.domain.provenance import Provenance

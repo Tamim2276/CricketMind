@@ -4,7 +4,7 @@ import dataclasses
 
 import pytest
 
-from cricketmind_v3.application.receipt_checker import check_receipt
+from cricketmind_v3.application.assurance.receipt_checker import check_receipt
 from cricketmind_v3.domain.receipts import from_line, query_text, to_line
 from cricketmind_v3.domain.subject import CricketSubject
 from cricketmind_v3.infrastructure.duckdb_engines import engines_on

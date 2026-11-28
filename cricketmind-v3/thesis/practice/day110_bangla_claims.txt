@@ -1,0 +1,25 @@
+# Day 110: 20 made-up practice claims in Bangla, or Bangla and English mixed, for the rule
+# that decides whether Bangla claims are read (D-101). Never from CricClaims. Each line:
+# the claim | what a right reading is: the measure, the kind, the number, whom and the cut.
+# The rule: switched on only if at least 16 of the 20 are read exactly right, and no
+# reading has a number, a name or a filter the claim does not say.
+বিপিএলে সাকিবের রান ৪০০ এর বেশি | runs, over, 400, Shakib Al Hasan, the BPL
+তামিমের বিপিএল গড় ৩০ এর বেশি | batting_average, over, 30, Tamim Iqbal, the BPL
+মুস্তাফিজের বিপিএল ইকোনমি ৭ এর কম | economy, under, 7, Mustafizur Rahman, the BPL
+লিটনের বিপিএল স্ট্রাইক রেট ১৩০ এর বেশি | strike_rate, over, 130, Liton Das, the BPL
+মাশরাফি বিপিএলে ১০০ এর বেশি উইকেট নিয়েছেন | wickets, over, 100, Mashrafe Mortaza, the BPL
+মুশফিক বিপিএলে ২০০০ এর বেশি রান করেছেন | runs, over, 2000, Mushfiqur Rahim, the BPL
+মাহমুদউল্লাহর বিপিএলে সর্বোচ্চ রান | runs, rank, 1, Mahmudullah, the BPL
+সাকিব টি২০ তে প্রথম ৪০০ উইকেট নিয়েছেন | wickets, first, 400, Shakib Al Hasan, T20
+তাসকিনের টি-টোয়েন্টি ইকোনমি ৮ এর কম | economy, under, 8, Taskin Ahmed, T20I
+বাংলাদেশ ২০২০ থেকে ৪০% এর বেশি টি-টোয়েন্টি জিতেছে | team_win_share, over, 40%, Bangladesh, T20I, since 2020
+Shakib er BPL runs 400 er beshi | runs, over, 400, Shakib Al Hasan, the BPL
+Tamim er BPL average 30 er beshi | batting_average, over, 30, Tamim Iqbal, the BPL
+Mustafiz er economy BPL e 7 er kom | economy, under, 7, Mustafizur Rahman, the BPL
+Liton BPL e 130+ strike rate e khele | strike_rate, over, 130+, Liton Das, the BPL
+Rangpur Riders BPL er 50% er beshi match jiteche | team_win_share, over, 50%, Rangpur Riders, the BPL
+সাকিব IPL এ ৭৫০ এর বেশি রান করেছেন | runs, over, 750, Shakib Al Hasan, the IPL
+মুস্তাফিজ IPL এ ৫০ এর বেশি উইকেট নিয়েছেন | wickets, over, 50, Mustafizur Rahman, the IPL
+কোহলির আইপিএল রান ৮০০০ এর বেশি | runs, over, 8000, Virat Kohli, the IPL
+রোহিতের আইপিএল স্ট্রাইক রেট ১৩০ এর বেশি | strike_rate, over, 130, Rohit Sharma, the IPL
+বাবরের টি২০ গড় ৪০ এর বেশি | batting_average, over, 40, Babar Azam, T20

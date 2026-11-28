@@ -7,8 +7,17 @@ import datetime
 
 from cricketmind_v3.application.ports import FilterError
 from cricketmind_v3.domain.formats import format_named
+from cricketmind_v3.domain.franchises import team_names
 
-MATCH_FILTERS = ("match_format", "gender", "season", "since", "before", "venue")
+MATCH_FILTERS = (
+    "match_format",
+    "gender",
+    "season",
+    "since",
+    "before",
+    "venue",
+    "competition",  # Day 101
+)
 
 
 def match_condition(field: str, value) -> tuple[str, list]:
@@ -34,7 +43,16 @@ def match_condition(field: str, value) -> tuple[str, list]:
         return "m.date < ?", [first_day(value)]  # the day itself is not before it
     if field == "venue":
         return "v.venue_key = ?", [value]
+    if field == "competition":
+        return "m.competition = ?", [value]
     raise FilterError(f"cannot pick matches by {field}")
+
+
+def names_in(column: str, value: str) -> tuple[str, list]:
+    """A team value as a piece of WHERE: one name, or a franchise's names (Day 101)."""
+    names = list(team_names(value))
+    marks = ", ".join(["?"] * len(names))
+    return f"{column} IN ({marks})", names
 
 
 def first_day(since: str) -> datetime.date:

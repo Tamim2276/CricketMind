@@ -2,7 +2,7 @@
 
 import pytest
 
-from cricketmind_v3.application.faith_check import recompute
+from cricketmind_v3.application.assurance.faith_check import recompute
 from cricketmind_v3.application.ports import FakeDeliveryRepository
 from cricketmind_v3.domain.claims import Claim
 from cricketmind_v3.domain.facts import Fact

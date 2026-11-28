@@ -14,7 +14,7 @@ import dataclasses
 import duckdb
 import pytest
 
-from cricketmind_v3.application.engines.m2_venues import (
+from cricketmind_v3.application.evidence.engines.m2_venues import (
     venue_chasing_win_share,
     venue_first_innings_avg,
     venue_wicket_share,

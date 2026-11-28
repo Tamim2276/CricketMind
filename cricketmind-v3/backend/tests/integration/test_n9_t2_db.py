@@ -8,8 +8,8 @@ the fit is a fixed prior.
 
 import pytest
 
-from cricketmind_v3.application.faith_check import faith_check
-from cricketmind_v3.application.receipt_checker import check_receipt
+from cricketmind_v3.application.assurance.faith_check import faith_check
+from cricketmind_v3.application.assurance.receipt_checker import check_receipt
 from cricketmind_v3.domain import matchups
 from cricketmind_v3.domain.balls import tally
 from cricketmind_v3.domain.claims import Claim

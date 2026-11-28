@@ -35,3 +35,5 @@ class CricketSubject(Subject):
     # 3: he has faced 3 balls of this innings (Day 50); on no menu since Day 53 (D-066),
     # kept so that old questions can still be read back
     faced_so_far: int | None = None
+    # Day 101: the league, as Cricsheet writes it: "Indian Premier League"
+    competition: str | None = None

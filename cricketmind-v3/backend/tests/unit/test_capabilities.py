@@ -1,6 +1,6 @@
 """Day 62: which agents can answer this question."""
 
-from cricketmind_v3.application.fact_surface import ask_engines
+from cricketmind_v3.application.evidence.fact_surface import ask_engines
 from cricketmind_v3.domain.capabilities import capable_agents, measures_with_numbers
 from cricketmind_v3.domain.facts import Answer, Fact
 from cricketmind_v3.domain.shot_dna import ShotDNA, stub_shot_dna

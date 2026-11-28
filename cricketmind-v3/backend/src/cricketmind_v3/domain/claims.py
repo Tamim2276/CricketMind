@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from cricketmind_v3.domain.provenance import Provenance
 from cricketmind_v3.domain.subject import Subject
@@ -21,6 +21,8 @@ class Claim:
     interval: tuple[float, float] | None = None  # 95% range: a P claim or a comparison
     clip_id: str | None = None  # the clip behind an M claim
     source: str | None = None  # "N8.M1": the engine the agent says it used (C1)
+    # v5 (Day 81): the fact in this run's ledger it was made from; not part of the number
+    fact_id: str | None = field(default=None, compare=False)
 
     def __post_init__(self):
         # rule 1: Day 8 looks for {c1} in the sentence

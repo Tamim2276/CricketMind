@@ -7,9 +7,9 @@ import json
 
 import pytest
 
-from cricketmind_v3.application.agent_factory import write_finding
-from cricketmind_v3.application.faith_check import faith_check
-from cricketmind_v3.application.graph import build as graph_build
+from cricketmind_v3.application.assurance.faith_check import faith_check
+from cricketmind_v3.application.control.agent_factory import write_finding
+from cricketmind_v3.application.fixed_workflow import build as graph_build
 from cricketmind_v3.application.ports import FakeFactSource, FakeLLM
 from cricketmind_v3.domain.agent_spec import offered_claims
 from cricketmind_v3.domain.claims import Claim

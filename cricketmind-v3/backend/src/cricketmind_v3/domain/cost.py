@@ -3,6 +3,9 @@ worst case is a sum anyone can check. A test runs that worst case with fakes and
 
 A superstep is one round of the graph: nodes running side by side count as one. The bound
 for a clip is written with Phase 8, when the video nodes and their retry loop are real.
+
+This is Version 4's fixed workflow (Baseline 4). The newsroom's bound is in
+newsroom/build.py (52 steps) and operations/budget.py (60 model calls), Day 94.
 """
 
 from cricketmind_v3.domain.faith.gate import MAX_REGENERATIONS

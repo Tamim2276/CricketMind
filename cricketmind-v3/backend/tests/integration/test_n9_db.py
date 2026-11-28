@@ -10,9 +10,9 @@ import dataclasses
 
 import pytest
 
-from cricketmind_v3.application.engines import n9_t1
-from cricketmind_v3.application.faith_check import faith_check
-from cricketmind_v3.application.receipt_checker import check_receipt
+from cricketmind_v3.application.assurance.faith_check import faith_check
+from cricketmind_v3.application.assurance.receipt_checker import check_receipt
+from cricketmind_v3.application.evidence.engines import n9_t1
 from cricketmind_v3.domain.claims import Claim
 from cricketmind_v3.domain.faith.c2_values import check_c2
 from cricketmind_v3.domain.faith.gate import Context

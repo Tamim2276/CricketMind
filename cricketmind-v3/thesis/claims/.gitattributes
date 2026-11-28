@@ -1,0 +1,3 @@
+# CricClaims, the locked set of real claims: its SHA-256 must never change with line
+# endings (D-070, D-098)
+*.csv -text

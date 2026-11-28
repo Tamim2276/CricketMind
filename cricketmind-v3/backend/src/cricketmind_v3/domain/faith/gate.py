@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from cricketmind_v3.domain.facts import Fact
 from cricketmind_v3.domain.faith.gazetteer import Entry
 from cricketmind_v3.domain.findings import Finding
+from cricketmind_v3.domain.ledger import LedgerFact
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -64,6 +65,13 @@ class Context:
     names: dict[str, list[Entry]] = field(default_factory=dict)
     # every number the engines gave for this question (v2 mode only)
     surface: tuple[float, ...] = ()
+    # Architecture v5 (Day 89): this run's fact ledger, fact id -> the fact; None in
+    # Version 4's workflow, which has no ledger (C1)
+    ledger: dict[str, LedgerFact] | None = None
+    # agent -> the tools it may call: a claim's fact must come from one of them (C1)
+    tools: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # Stat Review (Day 108): the Umpire's verdict, which the words must agree with (C4)
+    verdict: str | None = None
 
 
 # a check reads a finding and its context, and lists what is wrong

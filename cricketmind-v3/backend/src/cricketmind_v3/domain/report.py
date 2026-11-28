@@ -11,6 +11,7 @@ from cricketmind_v3.domain.claims import Claim
 from cricketmind_v3.domain.findings import Finding
 from cricketmind_v3.domain.render import render
 from cricketmind_v3.domain.roster import NAMES, ROSTER
+from cricketmind_v3.domain.specialists import SPECIALISTS
 
 REPORT_AGENT = "N12"
 # always in front of an explanation (D-012, Day 72)
@@ -45,9 +46,27 @@ def in_routing_order(
 def one_finding(finding: Finding) -> str:
     """A finding with its numbers filled in, and whose it is. An explanation always
     carries its label."""
-    if not ROSTER[finding.agent]:
+    if words_only(finding.agent):
         return f"{EXPLANATION_LABEL}: {render(finding)}"
-    return f"{NAMES[finding.agent]}: {render(finding)}"
+    return f"{name_of(finding.agent)}: {render(finding)}"
+
+
+def name_of(agent: str) -> str:
+    """A Version 4 agent's name, or a v5 specialist's (Day 87)."""
+    if agent in NAMES:
+        return NAMES[agent]
+    specialist = SPECIALISTS.get(agent)
+    if specialist is not None:
+        return specialist.name
+    return agent
+
+
+def words_only(agent: str) -> bool:
+    """The Explainer, or v5's Knowledge Agent: no numbers, so always labelled."""
+    if agent in ROSTER:
+        return not ROSTER[agent]
+    specialist = SPECIALISTS.get(agent)
+    return specialist is not None and not specialist.measures
 
 
 def fixed_order(findings: list[Finding]) -> str:
@@ -67,7 +86,7 @@ def joined_findings(findings: list[Finding]) -> Finding:
         for claim in finding.claims:
             new_ids[claim.id] = _slot_for(claim, claims)
         lines.append(
-            f"{NAMES[finding.agent]}: {_with_slots(finding.template, new_ids)}"
+            f"{name_of(finding.agent)}: {_with_slots(finding.template, new_ids)}"
         )
     return Finding(agent=REPORT_AGENT, claims=tuple(claims), template="\n".join(lines))
 

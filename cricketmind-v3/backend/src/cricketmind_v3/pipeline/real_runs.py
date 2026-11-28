@@ -1,21 +1,26 @@
-"""Running the real model on practice questions (Days 67 and 78), after the exam is locked.
+"""Running the real model on practice questions, after the exam is locked: Version 4's
+workflow (Days 67, 78) and the newsroom of Architecture v5 (Days 96, 97).
 
 Each result is written to its file as soon as it exists, and a question already there is
-skipped: a power cut loses one question at most. Nothing here scores anything.
+skipped. A newsroom run is also saved after every step (Day 88), so a power cut in the
+middle of a question resumes that question. Nothing here scores anything.
 """
 
 import dataclasses
+import hashlib
 import json
 import time
 from collections.abc import Callable
 from pathlib import Path
 
-from cricketmind_v3.application.agent_factory import write_finding
-from cricketmind_v3.application.fact_surface import ask_engines
-from cricketmind_v3.application.faith_check import check_with_receipts
-from cricketmind_v3.application.graph.build import build_graph
-from cricketmind_v3.application.graph.context import GraphContext
-from cricketmind_v3.application.reader import read_question
+from cricketmind_v3.application.assurance.faith_check import check_with_receipts
+from cricketmind_v3.application.control.agent_factory import write_finding
+from cricketmind_v3.application.control.reader import read_question
+from cricketmind_v3.application.evidence.fact_surface import ask_engines
+from cricketmind_v3.application.fixed_workflow.build import build_graph
+from cricketmind_v3.application.fixed_workflow.context import GraphContext
+from cricketmind_v3.application.newsroom.build import build_newsroom, run_config
+from cricketmind_v3.application.newsroom.context import NewsroomContext
 from cricketmind_v3.domain.faith.gate import MAX_REGENERATIONS, Context
 from cricketmind_v3.domain.faith.gazetteer import cricket_gazetteer, gate_gazetteer
 from cricketmind_v3.domain.names import name_list
@@ -23,9 +28,14 @@ from cricketmind_v3.domain.readback import read_back
 from cricketmind_v3.domain.render import render
 from cricketmind_v3.domain.roster import ROSTER
 from cricketmind_v3.domain.shot_dna import stub_shot_dna
+from cricketmind_v3.infrastructure.checkpoints import make_checkpointer
 from cricketmind_v3.infrastructure.duckdb_engines import engines_on
 from cricketmind_v3.infrastructure.duckdb_repo import DuckDBDeliveryRepository
-from cricketmind_v3.infrastructure.prompt_files import read_rules, read_specs
+from cricketmind_v3.infrastructure.prompt_files import (
+    read_rules,
+    read_specialist_voices,
+    read_specs,
+)
 from cricketmind_v3.pipeline.grounds import load_grounds
 from cricketmind_v3.pipeline.players import load_players
 from cricketmind_v3.pipeline.teams import load_teams
@@ -190,5 +200,95 @@ def whole_graph(question: str, context: GraphContext, say=print) -> dict:
         "withheld": withheld,
         "report_by": report.by if report is not None else None,
         "report_note": report.note if report is not None else None,
+        "seconds": round(time.time() - started, 1),
+    }
+
+
+# Architecture v5 (Days 96, 97): the newsroom on the real data
+
+
+def newsroom_context(db, llm) -> NewsroomContext:
+    """Everything the newsroom needs, on the real database: the same registers and
+    names as Version 4's, the engines as its tools, the specialists' and the audiences'
+    voices."""
+    fixed = live_context(db, llm)
+    audiences = {}
+    for agent, spec in fixed.specs.items():
+        if spec.allowed:  # the Explainer is not an audience (Day 90)
+            audiences[agent] = spec.voice
+    return NewsroomContext(
+        llm=llm,
+        engines=fixed.engines,
+        names=fixed.names,
+        gate_names=fixed.gate_names,
+        players=fixed.players,
+        grounds=fixed.grounds,
+        teams=fixed.teams,
+        voices=read_specialist_voices(),
+        audiences=audiences,
+        rules=fixed.rules,
+    )
+
+
+def thread_of(question: str) -> str:
+    """The same question always resumes the same saved run."""
+    return hashlib.sha256(question.encode("utf-8")).hexdigest()[:16]
+
+
+def newsroom_run(
+    question: str, context: NewsroomContext, saved: Path, say=print
+) -> dict:
+    """Day 96: the newsroom on one question, saved after every step, and what each part
+    did: the plan, every tool call, every try, the checks, the cost."""
+    started = time.time()
+    graph = build_newsroom(checkpointer=make_checkpointer(saved), voices=context.voices)
+    config = run_config(thread_of(question))
+    if graph.get_state(config).next:
+        state = graph.invoke(None, config, context=context, durability="sync")
+    else:
+        state = graph.invoke(
+            {"question": question, "clip": None},
+            config,
+            context=context,
+            durability="sync",
+        )
+    say(f"\n{question}\n{state['answer']}")
+    task = state.get("task")
+    turns = []
+    for turn in state.get("turns", []):
+        steps = []
+        for step in turn.steps:
+            steps.append({"tool": step.tool, "metric": step.metric, "said": step.said})
+        turns.append(
+            {
+                "specialist": turn.specialist,
+                "task": turn.task,
+                "steps": steps,
+                "template": turn.finding.template,
+                "unreadable": turn.finding.unreadable,
+            }
+        )
+    withheld = []
+    for each in state.get("withheld", ()):
+        withheld.append({"agent": each.agent, "checks": each.checks})
+    verified = []
+    for finding in state.get("verified", ()):
+        verified.append(finding.agent)
+    report = state.get("report")
+    return {
+        "answer": state["answer"],
+        "read_by": state["reading"].by,
+        "kind": state["reading"].kind,
+        "plan_by": task.by if task is not None else None,
+        "plans_made": task.plans_made if task is not None else 0,
+        "plan": [each.specialist for each in task.plan] if task is not None else [],
+        "rounds": state["progress"].round if "progress" in state else 0,
+        "turns": turns,
+        "verified": verified,
+        "withheld": withheld,
+        "found_nothing": list(state.get("found_nothing", ())),
+        "unfinished": list(state.get("unfinished", ())),
+        "report_by": report.by if report is not None else None,
+        "model_calls": state.get("model_calls", 0),
         "seconds": round(time.time() - started, 1),
     }

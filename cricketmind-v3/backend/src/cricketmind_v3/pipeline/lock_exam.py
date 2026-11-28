@@ -47,7 +47,7 @@ def require_locked_exam(folder: Path = EXAM) -> None:
     """Stops a script that would give a real answer before the exam is locked (D-070)."""
     if not exam_is_locked(folder):
         raise ExamLockedError(
-            f"{folder / FINAL} does not exist: lock the exam first (Day 67 needs it)"
+            f"{folder / FINAL} does not exist: lock the exam first (Days 96, 97 need it)"
         )
 
 
@@ -60,8 +60,11 @@ def _decoded(path: Path) -> str:
         return raw.decode("cp1252", errors="replace")
 
 
-def read_file(path: Path) -> tuple[list[Row], list[str]]:
-    """The rows of one friend's file, and what is wrong with its columns."""
+def read_file(
+    path: Path, columns: tuple[str, ...] = COLUMNS
+) -> tuple[list[Row], list[str]]:
+    """The rows of one friend's file, and what is wrong with its columns. CricClaims
+    reads its files the same way, with its own columns (Day 99)."""
     lines = _decoded(path).splitlines(keepends=True)
     if not lines:
         return [], [f"{path.name}: the file is empty"]
@@ -73,7 +76,7 @@ def read_file(path: Path) -> tuple[list[Row], list[str]]:
     for name in next(reader):
         header.append(name.strip().lower())
     missing = []
-    for column in COLUMNS:
+    for column in columns:
         if column not in header:
             missing.append(column)
     if missing:
@@ -85,7 +88,7 @@ def read_file(path: Path) -> tuple[list[Row], list[str]]:
         for column, value in zip(header, values, strict=False):
             cells[column] = value.strip()
         filled = False
-        for column in COLUMNS:
+        for column in columns:
             if cells.get(column, ""):
                 filled = True
         if filled:
@@ -259,7 +262,7 @@ def lock(folder: Path = EXAM, guide: Path = GUIDE, say=print) -> int:
         out.write(content)
     say(f"LOCKED: {final}")
     say(f"SHA-256: {hashlib.sha256(content).hexdigest()}")
-    say("Put that SHA-256 in E-013 and commit. Do not open the file until Day 178.")
+    say("Put that SHA-256 in E-013 and commit. Do not open the file until Day 223.")
     return 0
 
 

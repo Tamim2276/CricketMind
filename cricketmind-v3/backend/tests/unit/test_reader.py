@@ -3,8 +3,8 @@ model's replies are the mistakes real models made on Day 57 (L-069)."""
 
 import json
 
+from cricketmind_v3.application.control.reader import QuestionForm, read_question
 from cricketmind_v3.application.ports import FakeLLM, LLMError
-from cricketmind_v3.application.reader import QuestionForm, read_question
 from cricketmind_v3.domain.faith.gazetteer import cricket_gazetteer
 from cricketmind_v3.domain.grounds import Ground
 from cricketmind_v3.domain.names import Player

@@ -447,12 +447,18 @@ cricketmind-v3/
 ├── backend/
 │   ├── pyproject.toml
 │   ├── src/cricketmind_v3/
-│   │   ├── domain/            # claims, registry, wording, faith checks (pure Python)
-│   │   ├── application/       # ports, use cases, engines N8/N9, the LangGraph graph
-│   │   ├── infrastructure/    # duckdb_repo, ollama_llm, video, classifier, pose, sqlite
+│   │   ├── domain/            # claims, registry, wording, faith checks, ledgers (pure Python)
+│   │   ├── application/       # ports, and Architecture v5's planes (D-099):
+│   │   │   ├── control/       #   who decides: reader, planner, specialists, reviewer
+│   │   │   ├── evidence/      #   where numbers come from: engines N8/N9, tools, ranks
+│   │   │   ├── assurance/     #   what checks: Faith Check, the Umpire, the Writer
+│   │   │   ├── operations/    #   budgets; later the scheduler and the evaluation gate
+│   │   │   ├── newsroom/      #   the v5 graph, and Stat Review's graph
+│   │   │   └── fixed_workflow/#   Version 4's graph: the fallback and Baseline 4
+│   │   ├── infrastructure/    # duckdb adapters, ollama_llm, checkpoints, OCR, video, pose
 │   │   ├── pipeline/          # offline jobs: Cricsheet ingest, attributes, shot bridge
 │   │   └── api/               # FastAPI app, routers, schemas, live events
-│   ├── prompts/               # one prompt file per agent
+│   ├── prompts/               # the twelve voices, the shared rules; specialists/
 │   └── tests/                 # unit/, integration/, api/, graph/
 ├── frontend/                  # React + Vite + TypeScript
 ├── docs/                      # this plan, the v3 architecture, decision records
@@ -2153,7 +2159,7 @@ and the exam lock of Day 66 (for CricClaims).
 |---|---|---|---|
 | 99 | Claims as data: kinds of claim; how precise a written number is | `domain/claim_review.py`: a claim to review as a typed form: whom it is about, the measure, the cut (format, competition, dates, opponent, ground, innings, phase, bowler type, the minimum to qualify), the kind (a value, a count, over or under a line, a comparison, a rank, a first, an only one), the number as written and how precise it is ("52" means 51.5 to 52.5; "50+" is a line), and the date it was said. When your friends' files arrive, lock CricClaims with Day 66's lock, made to take a second set; its SHA-256 in E-059 | Tests: each kind round-trips; the precision of "52", "52.4" and "about 50" |
 | 100 | Reading a claim; which sentences can be checked | The Reader for claims: a post becomes atomic claims, one number each; sentences with nothing to check are set aside; each claim is filled into the form and checked by code (names by the resolver of Day 58, measures by the registry); the read-back ("I read this as: …"); a vague claim is asked back | Tests with a scripted fake: a post with three claims; a sentence with no number; a vague date asked back |
-| 101 | Teams that change their names | Franchises: the BPL has used 34 team names in 12 seasons, and IPL sides have been renamed (Delhi Daredevils became Delhi Capitals). A lineage table, written by hand from public sources, with dates, says which names are one franchise; the resolver uses it; the read-back names every side counted; a name that could mean two sides is asked back ("Chittagong Kings of 2012, or of 2025?"); L-071 closed | Tests: every BPL and IPL team name in the data maps to a franchise; a renamed side's old matches count only when asked for |
+| 101 | Teams that change their names | Franchises: the BPL has used 34 team names in 12 seasons, and IPL sides have been renamed (Delhi Daredevils became Delhi Capitals). A lineage table, written by hand from public sources, with dates, says which names are one franchise; the resolver uses it; the read-back names every side counted; a name that could mean two sides is asked back ("Chittagong Kings of 2012, or of 2025?"); and a competition filter (the IPL, the BPL, ten leagues in all), so a claim can be narrowed to one league (D-102); L-071 closed | Tests: every BPL and IPL team name in the data maps to a franchise; a renamed side's old matches count only when asked for |
 | 102 | — | Rank and record tools: the top players or teams for a measure under a cut, with the minimum to qualify; who reached a mark first; whether anyone else has done it ("the only player"). Count tools with receipts, on the allow-lists of the Batting, Bowling and Team and Match Analysts | Tests on hand-computed fixtures: a tie; a qualifier that changes the leader; an IPL and a BPL record |
 | 103 | — | The Umpire, part 1, the verdict (code only): the computed value against the claimed one within its precision; counts exactly; a rank; a first or an only one; a comparison with its range ("cannot be told apart"); Can't review when the cut needs data we do not hold (before a competition's first match in the data, a shot filter on old matches) | Tests: each kind right and wrong; a claim about 1999 → Can't review, with the reason |
 | 104 | Fact-checking by moving the cut (Wu et al., 2014 and 2017) | The Umpire, part 2, the nearby cuts: from a claim's cut, code makes its neighbours: the start and the end moved by one and two seasons, each filter dropped in turn, the minimum to qualify halved and doubled; each weighted by how close it is. The Orchestrator may add up to three that the claim's words suggest ("since he became captain" → the whole career); code computes them like any other | Tests: the neighbours of a hand-made cut, and their weights |

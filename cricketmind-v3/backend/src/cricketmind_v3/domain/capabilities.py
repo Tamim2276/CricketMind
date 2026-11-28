@@ -1,7 +1,8 @@
 """What can this question support? (Day 62)
 
 An agent can answer only if the question has a number for at least one of its measures.
-N10 chooses among these agents (Day 63).
+N10 chooses among these agents (Day 63). Version 4's fixed workflow only; the
+newsroom asks the capability tool instead (evidence/tools.py, Day 83).
 """
 
 from cricketmind_v3.domain.facts import Answer

@@ -8,10 +8,10 @@ anyone can run.
 
 import pytest
 
-from cricketmind_v3.application.graph.build import build_graph
-from cricketmind_v3.application.graph.context import GraphContext
+from cricketmind_v3.application.assurance.receipt_checker import check_receipt
+from cricketmind_v3.application.fixed_workflow.build import build_graph
+from cricketmind_v3.application.fixed_workflow.context import GraphContext
 from cricketmind_v3.application.ports import FakeLLMByWho
-from cricketmind_v3.application.receipt_checker import check_receipt
 from cricketmind_v3.domain.faith.gazetteer import cricket_gazetteer
 from cricketmind_v3.domain.names import Player
 from cricketmind_v3.domain.subject import CricketSubject

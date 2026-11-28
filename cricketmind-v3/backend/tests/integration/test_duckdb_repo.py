@@ -8,7 +8,7 @@ also had a wide (not a ball faced) and a no-ball (a ball faced), both from PHKD 
 import duckdb
 import pytest
 
-from cricketmind_v3.application.engines.m1_rates import (
+from cricketmind_v3.application.evidence.engines.m1_rates import (
     dismissal_rate,
     sr_vs_average,
     strike_rate,

@@ -11,7 +11,7 @@ Counted by hand from the files:
 
 import pytest
 
-from cricketmind_v3.application.engines.m1_rates import (
+from cricketmind_v3.application.evidence.engines.m1_rates import (
     batting_average,
     boundary_share,
     bowling_strike_rate,

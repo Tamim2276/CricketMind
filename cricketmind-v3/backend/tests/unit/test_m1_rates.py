@@ -2,7 +2,7 @@
 
 import dataclasses
 
-from cricketmind_v3.application.engines.m1_rates import (
+from cricketmind_v3.application.evidence.engines.m1_rates import (
     dismissal_rate,
     sr_difference,
     sr_vs_average,

@@ -5,7 +5,7 @@ SYNTHETIC: the batters, bowlers and their records are made up (tests/unit/test_m
 
 import dataclasses
 
-from cricketmind_v3.application.engines.n9_t2 import matchup_difference
+from cricketmind_v3.application.evidence.engines.n9_t2 import matchup_difference
 from cricketmind_v3.application.ports import FakeDeliveryRepository, FilterError
 from cricketmind_v3.domain.matchups import Pair, in_order, matchup
 from cricketmind_v3.domain.stages import Record

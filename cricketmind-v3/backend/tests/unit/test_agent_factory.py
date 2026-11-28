@@ -2,12 +2,12 @@
 
 import json
 
-from cricketmind_v3.application.agent_factory import (
+from cricketmind_v3.application.assurance.faith_check import faith_check
+from cricketmind_v3.application.control.agent_factory import (
     FindingForm,
     finding_from_reply,
     write_finding,
 )
-from cricketmind_v3.application.faith_check import faith_check
 from cricketmind_v3.application.ports import FakeFactSource, FakeLLM, LLMError
 from cricketmind_v3.domain.agent_spec import (
     agent_prompt,

@@ -5,7 +5,7 @@ SYNTHETIC: Kohli's 4 outs in 50 balls is the v2 example; the other batters are m
 
 import dataclasses
 
-from cricketmind_v3.application.engines.n9_t1 import p_dismissal_within_k
+from cricketmind_v3.application.evidence.engines.n9_t1 import p_dismissal_within_k
 from cricketmind_v3.application.ports import FakeDeliveryRepository, FilterError
 from cricketmind_v3.domain.out_within import out_within
 from cricketmind_v3.domain.shrinkage import population_prior

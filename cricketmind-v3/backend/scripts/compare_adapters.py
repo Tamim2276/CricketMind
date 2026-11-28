@@ -11,7 +11,7 @@ import time
 
 import duckdb
 
-from cricketmind_v3.application.reader import read_question
+from cricketmind_v3.application.control.reader import read_question
 from cricketmind_v3.domain.faith.gazetteer import cricket_gazetteer
 from cricketmind_v3.domain.names import name_list
 from cricketmind_v3.infrastructure.langchain_llm import LangChainLLM

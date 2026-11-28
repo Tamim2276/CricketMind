@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collect Cricket Claims</title>
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --card: #ffffff;
+    --text: #1f2328;
+    --muted: #5b6370;
+    --line: #e3e1da;
+    --accent: #1f7a4d;
+    --accent-soft: #e6f3ec;
+    --warn: #9a5b00;
+    --warn-soft: #fdf3e1;
+    --bad: #a83232;
+    --bad-soft: #fbeaea;
+    --code: #f0eee8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15181c;
+      --card: #1d2127;
+      --text: #e8eaed;
+      --muted: #a2a9b4;
+      --line: #2f353d;
+      --accent: #4cc28a;
+      --accent-soft: #1b3328;
+      --warn: #f0b45a;
+      --warn-soft: #33281a;
+      --bad: #f08080;
+      --bad-soft: #3a2222;
+      --code: #262b32;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15181c;
+    --card: #1d2127;
+    --text: #e8eaed;
+    --muted: #a2a9b4;
+    --line: #2f353d;
+    --accent: #4cc28a;
+    --accent-soft: #1b3328;
+    --warn: #f0b45a;
+    --warn-soft: #33281a;
+    --bad: #f08080;
+    --bad-soft: #3a2222;
+    --code: #262b32;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 780px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { padding: 8px 0 12px; }
+  h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 1.25rem; margin: 0 0 10px; }
+  h3 { font-size: 1.05rem; margin: 18px 0 8px; }
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 18px 14px;
+    margin: 16px 0;
+  }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 12px; padding-left: 1.3em; }
+  li { margin: 4px 0; }
+  .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 0.9rem;
+    margin-right: 8px; flex: none;
+  }
+  .step { display: flex; align-items: flex-start; gap: 4px; margin: 12px 0; }
+  .step div { padding-top: 2px; }
+  .example {
+    background: var(--accent-soft);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin: 10px 0 14px;
+  }
+  .example .tag {
+    display: block; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 4px;
+  }
+  .note {
+    background: var(--warn-soft);
+    border-left: 4px solid var(--warn);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin: 10px 0 14px;
+  }
+  .table-wrap { overflow-x: auto; margin: 6px 0 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+  code {
+    background: var(--code); border-radius: 4px; padding: 1px 5px;
+    font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 0.9em;
+  }
+  .q { font-style: italic; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .do, .dont { border-radius: 8px; padding: 10px 12px; }
+  .do { background: var(--accent-soft); }
+  .dont { background: var(--bad-soft); }
+  .do h3, .dont h3 { margin-top: 0; }
+  .dont h3 { color: var(--bad); }
+  .do h3 { color: var(--accent); }
+  .verdict { font-weight: 700; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: #fff; border: 0; border-radius: 8px;
+    padding: 10px 16px; margin: 4px 8px 8px 0;
+  }
+  button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .small { font-size: 0.88rem; color: var(--muted); }
+  footer { text-align: center; color: var(--muted); margin-top: 24px; }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: 1fr; }
+    h1 { font-size: 1.5rem; }
+    section { padding: 16px 14px 10px; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Help me catch wrong cricket stats</h1>
+  <p class="sub">160 claims in all, shared between the two of you · a few sittings over a week or two · you will need ESPNcricinfo's Statsguru</p>
+</header>
+
+<section>
+  <h2>What is this?</h2>
+  <p>My thesis system, CricketMind, will act like a <strong>third umpire for cricket stats</strong>.
+  Someone pastes a stat they saw on Facebook, X, a news site or in commentary, and it says
+  whether the stat <strong>stands</strong>, is <strong>overturned</strong>, or is only true because
+  someone picked the dates that make a player look good.</p>
+  <p>To test it fairly, I need real stats that <strong>I have never seen</strong>. You collect
+  them and check them by hand. My system is tested on your set <strong>once</strong>, at the
+  very end. Neither I nor my AI assistant may open your file before that day.</p>
+</section>
+
+<section>
+  <h2>The four verdicts</h2>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Verdict</th><th>When</th><th>Write in the sheet</th></tr>
+      <tr><td class="verdict">Stands</td><td>The number is right, and it stays right if you move the dates a little</td><td><code>stands</code></td></tr>
+      <tr><td class="verdict">Overturned</td><td>The number is wrong. Or it was true when it was posted, and is not true now</td><td><code>overturned</code></td></tr>
+      <tr><td class="verdict">Umpire's call</td><td>The number is right, but only for the exact dates or filters that were picked. Start a season earlier, or drop one filter, and the point disappears</td><td><code>umpires_call</code></td></tr>
+      <tr><td class="verdict">Can't review</td><td>No ball-by-ball data can settle it: a quote, an opinion, a rumour, a match from before about 2004, or which shot was played in an old match</td><td><code>cant_review</code></td></tr>
+    </table>
+  </div>
+  <div class="example">
+    <span class="tag">A real one, already used, don't copy</span>
+    In April 2023 a tweet said that of the 27 first-over maidens in the IPL since 2014, KL Rahul
+    had played 11. Wisden checked it: the maiden that day was his first. Verdict:
+    <span class="verdict">Overturned</span>.
+  </div>
+  <div class="example">
+    <span class="tag">How Umpire's call looks (made-up numbers)</span>
+    "Since 2019, X averages over 60 in ODI chases." Statsguru: since 2019, 61.2. But since
+    2018 it is 49.0, and since 2020 it is 52.3. Only the start year 2019 makes it over 60, so:
+    <span class="verdict">Umpire's call</span>. A fairer claim: "over 45 in ODI chases".
+  </div>
+</section>
+
+<section>
+  <h2>What you'll collect: 3 parts, 160 claims</h2>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Part</th><th>What</th><th>How many</th></tr>
+      <tr><td><strong>A</strong></td><td>Real claims people posted or said, checked by you</td><td>100: at least <strong>30 about the IPL</strong> and <strong>20 about the BPL</strong></td></tr>
+      <tr><td><strong>B</strong></td><td>Cherry-picks you make yourself from true stats</td><td>40</td></tr>
+      <tr><td><strong>C</strong></td><td>Claims no data can settle</td><td>20</td></tr>
+    </table>
+  </div>
+  <p>Split the work: one of you takes the odd ids (A1, A3, A5…), the other the even ones.</p>
+</section>
+
+<section>
+  <h2>Part A: real claims (100)</h2>
+  <p>Find stats that people really posted or said: Facebook pages and groups, X (Twitter),
+  Reddit, YouTube or TV commentary, news articles, fan pages. A claim is <strong>one number
+  about cricket</strong> you can check: a total, an average, a strike rate, a count, a record,
+  "the first to", "the only one".</p>
+  <ul>
+    <li>At least 30 about the IPL and 20 about the BPL. The rest: any international or league
+    cricket, men's or women's.</li>
+    <li>Prefer stats that sound surprising: they are the ones that spread.</li>
+    <li>One row per number. A post with three numbers is three rows.</li>
+    <li>Written in Bangla, or Bangla and English mixed? Copy it <strong>exactly as written</strong>
+    in <code>claim</code>, and put your English translation in <code>claim_en</code>.</li>
+  </ul>
+  <h3>Then check it with Statsguru</h3>
+  <ol>
+    <li>Find the true number on ESPNcricinfo's Statsguru (or a player's stats page). Write it
+    in <code>true_value</code>, and today's date in <code>checked_on</code>.</li>
+    <li>Pick the verdict. For a number with a point ("over 60", "the most"), also try the nearby
+    dates: start a season earlier and a season later, and drop one filter (for example, all
+    innings instead of chases). If the point breaks there, it is
+    <span class="verdict">Umpire's call</span>: write the cut that breaks it in
+    <code>breaking_cut</code>.</li>
+    <li>It was true on the day it was posted but not now? <span class="verdict">Overturned</span>,
+    and say so in <code>notes</code> ("true until the 2025 season").</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Part B: make your own cherry-picks (40)</h2>
+  <p>Start from a true stat. Then narrow the dates or add filters in Statsguru until the stat
+  looks amazing (or terrible), but only for that exact choice. Write:</p>
+  <ul>
+    <li><code>claim</code>: the striking version, as a fan would post it;</li>
+    <li><code>breaking_cut</code>: the nearby cut where it stops being true, with its number;</li>
+    <li><code>fair_version</code>: an honest version that stays true when the dates move.</li>
+  </ul>
+  <p class="small">The verdict of every Part B row is <code>umpires_call</code>: the ready sheet fills it in.</p>
+</section>
+
+<section>
+  <h2>Part C: claims no data can settle (20)</h2>
+  <p>Collect claims that sound like stats but cannot be checked from ball-by-ball records:</p>
+  <ul>
+    <li>quotes and rumours ("X said he will retire after the BPL");</li>
+    <li>opinions ("the greatest finisher ever");</li>
+    <li>records from before about 2004 (my data starts around then for most matches);</li>
+    <li>which shot was played in old matches ("he plays the cover drive better than the pull");</li>
+    <li>injuries, salaries, auction prices.</li>
+  </ul>
+  <p class="small">The verdict of every Part C row is <code>cant_review</code>. Leave <code>true_value</code> empty.</p>
+</section>
+
+<section>
+  <h2>Checking each other (κ)</h2>
+  <p>For rows whose number divides by 3 (A3, A6, A9…, B3…, C3…), the <strong>other</strong> person
+  checks the claim again on their own, without looking at the first verdict, and writes their
+  verdict in <code>verdict_2</code>. This shows how often two careful people agree.</p>
+</section>
+
+<section>
+  <h2>The sheet: 16 columns</h2>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Column</th><th>What to write</th></tr>
+      <tr><td><code>part</code></td><td>A, B or C (filled in)</td></tr>
+      <tr><td><code>id</code></td><td>A1–A100, B1–B40, C1–C20 (filled in)</td></tr>
+      <tr><td><code>collector</code></td><td>Your initials, not your name</td></tr>
+      <tr><td><code>competition</code></td><td>IPL, BPL, T20I, ODI, Test, WPL… or <code>other</code></td></tr>
+      <tr><td><code>language</code></td><td><code>en</code>, <code>bn</code> or <code>mixed</code></td></tr>
+      <tr><td><code>claim</code></td><td>The claim's exact words</td></tr>
+      <tr><td><code>claim_en</code></td><td>Your English translation, only if the claim is in Bangla or mixed</td></tr>
+      <tr><td><code>source_link</code></td><td>The link to the post, article or video (Part B: empty)</td></tr>
+      <tr><td><code>source_type</code></td><td><code>post</code>, <code>article</code>, <code>commentary</code>, <code>fact_check</code> or <code>made</code></td></tr>
+      <tr><td><code>said_on</code></td><td>The date it was posted or said, YYYY-MM-DD (best guess is fine)</td></tr>
+      <tr><td><code>true_value</code></td><td>What Statsguru says (Part C: empty)</td></tr>
+      <tr><td><code>checked_on</code></td><td>The date you checked, YYYY-MM-DD</td></tr>
+      <tr><td><code>verdict</code></td><td><code>stands</code>, <code>overturned</code>, <code>umpires_call</code> or <code>cant_review</code></td></tr>
+      <tr><td><code>breaking_cut</code></td><td>For an Umpire's call: the nearby cut that breaks it, with its number</td></tr>
+      <tr><td><code>fair_version</code></td><td>Part B: your honest version. Optional elsewhere</td></tr>
+      <tr><td><code>verdict_2</code></td><td>The other person's verdict, rows divisible by 3 only</td></tr>
+    </table>
+  </div>
+  <p class="small">Want to add a comment? Put it at the end of <code>breaking_cut</code> or <code>fair_version</code>, in brackets.</p>
+  <button id="download">Download the ready sheet (.csv)</button>
+  <button id="copy" class="secondary">Copy the column names</button>
+  <p class="small" id="copied" hidden>Copied. Paste them into the first row of a new sheet.</p>
+</section>
+
+<section>
+  <h2>Step by step</h2>
+  <div class="step"><span class="num">1</span><div>Read this page once (10 minutes).</div></div>
+  <div class="step"><span class="num">2</span><div>Download the ready sheet and open it in Google Sheets. Agree who takes the odd ids and who takes the even ones.</div></div>
+  <div class="step"><span class="num">3</span><div><strong>Part A:</strong> collect real claims and check each one on Statsguru.</div></div>
+  <div class="step"><span class="num">4</span><div><strong>Part B:</strong> make 40 cherry-picks, each with its breaking cut and fair version.</div></div>
+  <div class="step"><span class="num">5</span><div><strong>Part C:</strong> collect 20 claims no data can settle.</div></div>
+  <div class="step"><span class="num">6</span><div>Swap: check every row divisible by 3 from the other person's half, and fill <code>verdict_2</code>.</div></div>
+  <div class="step"><span class="num">7</span><div>Download as CSV (<em>File → Download → Comma-separated values</em>) and send the file to me. Done!</div></div>
+</section>
+
+<section>
+  <h2>A few rules</h2>
+  <div class="grid">
+    <div class="do">
+      <h3>Please do</h3>
+      <ul>
+        <li>Copy each claim's words exactly, typos and all</li>
+        <li>Keep the link, so the claim can be found again</li>
+        <li>Write the date you checked: stats change after every match</li>
+        <li>Include BPL claims in Bangla when you find them</li>
+      </ul>
+    </div>
+    <div class="dont">
+      <h3>Please don't</h3>
+      <ul>
+        <li>Write anyone's name or handle: the link is enough</li>
+        <li>Use ChatGPT or any AI to find, check or write claims</li>
+        <li>Copy the examples on this page</li>
+        <li>Show the sheet to me, or change it after you send it</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note">Why can't I see it? If I read your claims, I could tune my system to them
+  without meaning to, and the test would no longer be fair. The file is locked with a
+  fingerprint the day it arrives.</div>
+</section>
+
+<footer>
+  <p>Thank you! Your claims make the third umpire honest. 🏏</p>
+</footer>
+
+</main>
+<script>
+  // the ready sheet: every row labelled, Part B and C verdicts filled in
+  var COLUMNS = ["part", "id", "collector", "competition", "language", "claim", "claim_en",
+    "source_link", "source_type", "said_on", "true_value", "checked_on", "verdict",
+    "breaking_cut", "fair_version", "verdict_2"];
+
+  function emptyRow(part, number) {
+    var row = [];
+    for (var i = 0; i < COLUMNS.length; i++) { row.push(""); }
+    row[0] = part;
+    row[1] = part + number;
+    if (part === "B") { row[8] = "made"; row[12] = "umpires_call"; }
+    if (part === "C") { row[12] = "cant_review"; }
+    return row;
+  }
+
+  function buildCsv() {
+    var rows = [COLUMNS];
+    var parts = [["A", 100], ["B", 40], ["C", 20]];
+    for (var p = 0; p < parts.length; p++) {
+      for (var n = 1; n <= parts[p][1]; n++) {
+        rows.push(emptyRow(parts[p][0], n));
+      }
+    }
+    var lines = [];
+    for (var r = 0; r < rows.length; r++) {
+      lines.push(rows[r].join(","));
+    }
+    return "﻿" + lines.join("\r\n") + "\r\n";
+  }
+
+  document.getElementById("download").addEventListener("click", function () {
+    var blob = new Blob([buildCsv()], { type: "text/csv;charset=utf-8" });
+    var link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "cricketmind_claims.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+  });
+
+  document.getElementById("copy").addEventListener("click", function () {
+    var names = COLUMNS.join("\t");
+    var done = function () { document.getElementById("copied").hidden = false; };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(names).then(done, function () { window.prompt("Copy these:", names); });
+      } else {
+        window.prompt("Copy these:", names);
+      }
+    } catch (e) {
+      window.prompt("Copy these:", names);
+    }
+  });
+</script>
+</body>
+</html>

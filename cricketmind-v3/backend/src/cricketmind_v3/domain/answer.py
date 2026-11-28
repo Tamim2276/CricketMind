@@ -20,6 +20,7 @@ from cricketmind_v3.domain.render import render
 from cricketmind_v3.domain.report import Report
 from cricketmind_v3.domain.roster import NAMES, ROSTER
 from cricketmind_v3.domain.routing import NOBODY, Routing
+from cricketmind_v3.domain.specialists import SPECIALISTS
 from cricketmind_v3.domain.subject import CricketSubject
 
 NOBODY_ANSWERS = "Nothing is answered: no agent has a checked number for this question."
@@ -163,3 +164,58 @@ def _receipt_line(receipt: Receipt) -> str:
         f"- {receipt.engine} version {receipt.version}, data {receipt.data[:12]}: "
         f"{receipt.query}"
     )
+
+
+# Architecture v5 (Days 87-95): the newsroom's answer
+
+NOBODY_FOUND = (
+    "Nothing is answered: no specialist found a checked number for this question."
+)
+
+
+@dataclass(frozen=True, kw_only=True)
+class NewsroomParts:
+    """Everything the newsroom's answer may show (Day 87)."""
+
+    reading: Reading
+    report: Report | None = None
+    verified: tuple[Finding, ...] = ()
+    withheld: tuple[Withheld, ...] = ()
+    receipts: dict | None = None
+    found_nothing: tuple[str, ...] = ()  # specialists whose tools found no fact
+    unfinished: tuple[str, ...] = ()  # what a budget stopped (I9)
+
+
+def newsroom_answer(parts: NewsroomParts) -> str:
+    """The read-back first; the test of a judgment; the report; who found nothing; what
+    was withheld; what a budget stopped; and a receipt for every number shown."""
+    lines = [read_back(parts.reading)]
+    if parts.reading.kind == "cant_check":
+        lines.append(cant_check_answer(parts.reading))
+        return "\n".join(lines)
+    lines.extend(_the_judgment(Parts(reading=parts.reading, verified=parts.verified)))
+    if parts.report is not None and parts.report.text:
+        lines.append(parts.report.text)
+    elif parts.found_nothing and not parts.withheld:
+        lines.append(NOBODY_FOUND)
+    else:
+        lines.append(NOTHING_PASSED)
+    for who in parts.found_nothing:
+        lines.append(f"{specialist_name(who)}: no fact for this question was found.")
+    for each in parts.withheld:
+        if each.agent == PREMISE_AGENT:
+            continue  # the test of a judgment has its own line
+        checks = ", ".join(each.checks)
+        name = specialist_name(each.agent)
+        lines.append(f"Withheld: {name}: its words did not pass {checks}.")
+    for what in parts.unfinished:
+        lines.append(f"Not finished: {what}.")
+    lines.extend(receipt_lines(parts.verified, parts.receipts or {}))
+    return "\n".join(lines)
+
+
+def specialist_name(agent: str) -> str:
+    found = SPECIALISTS.get(agent)
+    if found is not None:
+        return found.name
+    return NAMES.get(agent, agent)

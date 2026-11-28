@@ -10,7 +10,7 @@ import dataclasses
 
 import pytest
 
-from cricketmind_v3.application.faith_check import faith_check
+from cricketmind_v3.application.assurance.faith_check import faith_check
 from cricketmind_v3.domain.claims import Claim
 from cricketmind_v3.domain.faith.c2_values import check_c2
 from cricketmind_v3.domain.faith.gate import Context

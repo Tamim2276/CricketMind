@@ -5,10 +5,10 @@ the router's neither, and four agents lie every time."""
 
 import json
 
-from cricketmind_v3.application.graph.build import build_graph
-from cricketmind_v3.application.graph.nodes import AGENTS
+from cricketmind_v3.application.control.resolver import LOOK_UPS, find_player
+from cricketmind_v3.application.fixed_workflow.build import build_graph
+from cricketmind_v3.application.fixed_workflow.nodes import AGENTS
 from cricketmind_v3.application.ports import FakeLLM, FakeLLMByWho, LLMError
-from cricketmind_v3.application.resolver import LOOK_UPS, find_player
 from cricketmind_v3.domain import cost
 from cricketmind_v3.domain.faith.gate import MAX_REGENERATIONS
 from cricketmind_v3.domain.names import Clues, Player

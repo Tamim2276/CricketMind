@@ -1,6 +1,10 @@
 """Day 61: N8 and N9 ask for every number that fits the question."""
 
-from cricketmind_v3.application.fact_surface import ask_engines, surface, ways_to_ask
+from cricketmind_v3.application.evidence.fact_surface import (
+    ask_engines,
+    surface,
+    ways_to_ask,
+)
 from cricketmind_v3.application.ports import FakeFactSource
 from cricketmind_v3.domain.facts import Answer, Fact
 from cricketmind_v3.domain.faith.gate import Context

@@ -59,6 +59,8 @@ def subject_words(
             parts.append(subject.shot)
     if subject.k is not None:
         parts.append(f"out within {subject.k} balls")
+    if subject.competition is not None:
+        parts.append(f"in the {subject.competition}")
     if subject.match_format is not None:
         parts.append(subject.match_format)
     if subject.gender == "female":

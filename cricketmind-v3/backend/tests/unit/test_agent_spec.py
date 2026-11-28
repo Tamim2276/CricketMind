@@ -2,7 +2,7 @@
 
 import pytest
 
-from cricketmind_v3.application.graph import nodes
+from cricketmind_v3.application.fixed_workflow import nodes
 from cricketmind_v3.domain.agent_spec import VOICE_PARTS, make_spec, system_prompt
 from cricketmind_v3.domain.faith.c3_evidence import QUALIFIERS
 from cricketmind_v3.domain.faith.c4_wording import NO_DIFFERENCE
@@ -45,7 +45,8 @@ def test_each_file_is_named_after_its_node():
         expected.add(node.__name__ + ".txt")
     found = set()
     for path in PROMPTS.iterdir():
-        found.add(path.name)
+        if path.is_file():  # specialists/ holds the v5 specialists' files (Day 85)
+            found.add(path.name)
     assert found == expected
 
 
@@ -214,7 +215,9 @@ def test_every_measure_can_be_listed_with_its_words():
 
 def copy_prompts(to):
     for path in PROMPTS.iterdir():
-        (to / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+        if path.is_file():  # not specialists/, the v5 specialists' folder (Day 85)
+            text = path.read_text(encoding="utf-8")
+            (to / path.name).write_text(text, encoding="utf-8")
 
 
 def test_a_missing_file_is_named(tmp_path):

@@ -2130,3 +2130,88 @@ Template:
   the friends' time, the Telegram tipline, and the plan's growth to 269 days
 - Paper section: Introduction (the problem); Method (Stat Review, the Umpire, the products);
   Evaluation (CricClaims, the reports, the dossiers); Related work
+
+## D-099 — The code organised by Architecture v5's planes; Version 4 kept whole as the fixed workflow
+- Date: 2026-11-28
+- Decision (the user's request: "restructure the previous code for the new architecture; rewrite and check
+  if needed"): `application/` has four planes, `control/`, `evidence/`, `assurance/`, `operations/`, plus
+  `newsroom/` (the v5 graph) and `fixed_workflow/` (Version 4's graph, unchanged). Modules were moved, not
+  rewritten, and the imports changed by script; the tests passed before anything new was built. Tests guard
+  the planes: only the control plane decides with a language model (the Writer and the budget excepted, as
+  their words are checked or they only count), and the evidence plane never imports the control plane. The
+  scripts that answer questions run the newsroom by default, with `--fixed` for Version 4.
+- Why: the code should read like the architecture, so the paper's figure and the folders agree, and the
+  rule "only the control plane decides with a model" becomes a test, not a hope. Version 4 stays whole
+  because it is both the fallback (D-097) and Baseline 4.
+- Alternatives considered: rewriting Version 4's nodes into the newsroom (the baseline would be lost);
+  moving the domain layer too (it is pure and shared by both graphs; nothing to gain).
+- Status: done (2026-11-28); 1374 tests passed after the move
+- Paper section: Implementation
+
+## D-100 — How the newsroom was built (Days 81-95)
+- Date: 2026-11-28
+- Decision: (1) A ledger fact's id is a hash of its tool and its exact question, so the same question asked
+  twice is one fact, whoever asked; a receipt must be for the same question and the same number. (2) A
+  specialist's step form has no place for a number; a reply that cannot be read costs a step. (3) The
+  perceive tool asks about the clip alone, never the question's filters. (4) The Knowledge Agent is asked
+  for no step: it has no tool to call. (5) A replan happens when two rounds found nothing new (no new fact,
+  no new verified finding) and only retries are left. (6) The state is pickled whole for checkpoints,
+  because LangGraph's serializer returns tuples as lists; SQLite when its package is installed, otherwise
+  one file written whole after every step. (7) Every node's model is held to its share of the cap; past it,
+  a call fails like a reply that does not fit. (8) The superstep bound is 52, and LangGraph's step limit is
+  set to it, so no run is cut early.
+- Why: each makes a guarantee checkable by a test with fakes: one fact per question (1), no typed number
+  (2), I11 (3), no wasted calls (4), no lost work (5), I12 (6), I6 (7, 8).
+- Alternatives considered: numbering facts f1, f2 per specialist (two parallel specialists would collide);
+  LangGraph's msgpack with an allow-list (tuples still become lists); replanning on any stall (it threw away
+  a sub-task that could start).
+- Status: built and tested with fakes (2026-11-28); untested with a real model until Days 96, 97
+- Paper section: Method (the newsroom); Implementation
+
+## D-101 — Bangla claims: read behind a switch, and the rule that throws it
+- Date: 2026-11-28
+- Decision: a claim in Bangla, or Bangla and English mixed, is turned into English before the
+  question reader sees it: Bangla digits, and a hand-made list of names, places, leagues and words
+  (`domain/bangla.py`), each with a space either side. The read-back is in English and the answers
+  stay in English. It is off (`BANGLA_ON = False`) until this rule, written now, passes on the 20
+  made-up claims of `thesis/practice/day110_bangla_claims.txt` with the real model: at least 16 read
+  exactly right (the measure, the kind, the number, whom and the cut), and no reading with a number,
+  a name or a filter the claim does not say.
+- Why: BPL fans often write in Bangla; reading it wrong would be worse than refusing it.
+- Alternatives considered: translating with the model first (a model's translation could add a
+  number); answering in Bangla (a 7B model's Bangla and C6's names in Bangla are not ready, L-099).
+- Status: built, off; the rule runs after the exam is locked
+- Paper section: Method (Stat Review)
+
+## D-102 — The league as a filter, joined team names, and rankings by shortlist
+- Date: 2026-11-28
+- Decision: (1) `CricketSubject.competition`, the league as Cricsheet writes it, is a filter of
+  every measure that counts matches, read from the question ("IPL", "BPL" and eight more names, every
+  one checked in the data), and shown in the read-back. (2) A team value may join several names with
+  "|", and the engines count every name; one name alone still counts only itself (D-078). (3) A name
+  two sides used years apart is split by a gap of four years or more and asked back. (4) A ranking
+  shortlists ten by a quick SQL count, then counts each exactly with the engines; the claimed player is
+  always counted; the place carries the ranking's receipt (N8.M6).
+- Why: without (1) no IPL or BPL claim could be checked at all; (2) and (3) are the franchise
+  problems of D-098; (4) makes a rank agree with every count it is made of.
+- Alternatives considered: a competition guessed from the teams named (a player plays in several
+  leagues); ranking by SQL alone (its rounding and run-out rules could differ from the engines').
+- Status: built and tested (2026-11-28)
+- Paper section: Method (Stat Review); Implementation
+
+## D-103 — How Stat Review was built (Days 99-109)
+- Date: 2026-11-28
+- Decision: the verdict and the answer are written by code from the Umpire's counts; no model writes
+  a verdict sentence. The nearby cuts: since and before moved one season (weight 1) and two (0.5),
+  each dropped (0.5); each of opposition, venue, innings, phase, bowler type, batting hand and season
+  dropped (0.5); the minimum to qualify halved and doubled for a rank (0.5); never the format or men's
+  or women's; at most 40. The line between Stands and Umpire's call starts at 0.5 (L-093), to be set
+  on the practice claims and frozen. Can't review when the cut ends before 2003, names a shot, or
+  nothing is counted. The fairer version is a round line (steps of 10 near 60, 50 near 135, 1000 near
+  4000) that holds in at least the line's share of all cuts.
+- Why: a verdict is a claim too (I13): written by code, it cannot say what was not counted; the
+  weights make the claim's nearest neighbours count most, as in Wu et al.'s perturbations.
+- Alternatives considered: a model writing the verdict for the audience (kept for later, behind C4's
+  verdict rule, which is built and tested); a line of 0.75 (to be compared on the practice claims).
+- Status: built and tested with fakes (2026-11-28)
+- Paper section: Method (Stat Review)

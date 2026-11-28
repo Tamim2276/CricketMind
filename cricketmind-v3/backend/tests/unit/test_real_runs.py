@@ -191,6 +191,8 @@ def test_a_subject_is_kept_as_asked():
         ("first_agent", ("no.duckdb", "no-model")),
         ("real_runs", ("no.duckdb", "no-model")),
         ("ask", ("no.duckdb", "no-model", "What is LBW?")),
+        ("ask", ("no.duckdb", "no-model", "What is LBW?", "--fixed")),
+        ("newsroom_runs", ("no.duckdb", "no-model", "96")),
     ],
 )
 def test_no_script_gives_a_real_answer_before_the_lock(script, arguments, monkeypatch):
@@ -209,3 +211,79 @@ def test_the_router_script_still_gives_no_answers():
     # it reads and routes with the real model, and gives no agent a prompt file
     text = (SCRIPTS / "route_questions.py").read_text(encoding="utf-8")
     assert "specs=" not in text
+
+
+# Days 96, 97: the newsroom's runs, with fakes (the real model waits for the lock)
+
+
+def test_a_newsroom_run_says_what_each_part_did(tmp_path):
+    from cricketmind_v3.pipeline.real_runs import newsroom_run
+    from tests.world5 import (
+        KOHLI,
+        RATE,
+        call,
+        done,
+        engines,
+        newsroom_context,
+        newsroom_model,
+        words,
+    )
+
+    llm = newsroom_model(
+        {
+            "Batting Analyst": [
+                call("count", "strike_rate"),
+                done(),
+                words("Kohli returns {c1}."),
+            ]
+        }
+    )
+    context = newsroom_context(llm, engines(("strike_rate", KOHLI, RATE)))
+    row = newsroom_run(
+        "Kohli's strike rate in T20s?", context, tmp_path / "runs.pkl", quiet
+    )
+    assert row["plan_by"] == "model"
+    assert row["plan"] == ["batting"]
+    assert row["verified"] == ["batting"]
+    assert row["turns"][0]["steps"][0]["said"].startswith("found")
+    assert row["model_calls"] == 6
+    assert row["answer"].startswith("I read this as:")
+
+
+def test_a_newsroom_run_cut_by_a_power_cut_resumes_its_question(tmp_path):
+    from cricketmind_v3.pipeline.real_runs import newsroom_run
+    from tests.unit.test_newsroom_durable import DiesAtTheSpecialist, PowerCut
+    from tests.world5 import (
+        KOHLI,
+        RATE,
+        call,
+        done,
+        engines,
+        newsroom_context,
+        newsroom_model,
+        words,
+    )
+
+    saved = tmp_path / "runs.pkl"
+    source = engines(("strike_rate", KOHLI, RATE))
+    question = "Kohli's strike rate in T20s?"
+    with pytest.raises(PowerCut):
+        newsroom_run(
+            question,
+            newsroom_context(DiesAtTheSpecialist(newsroom_model({})), source),
+            saved,
+            quiet,
+        )
+    again = newsroom_model(
+        {
+            "Batting Analyst": [
+                call("count", "strike_rate"),
+                done(),
+                words("Kohli returns {c1}."),
+            ]
+        },
+        reads=[],
+        plans=[],
+    )
+    row = newsroom_run(question, newsroom_context(again, source), saved, quiet)
+    assert row["verified"] == ["batting"]

@@ -262,6 +262,69 @@ class FakeResultRepository:
         return list(self.matches.get(subject, []))
 
 
+class Shortlist(Protocol):
+    """Anything that can name who might lead a measure under a cut (Day 102): the
+    database, or a fake. It only shortlists; the engines count each one exactly."""
+
+    def candidates(
+        self, metric: str, cut: Subject, who: str, qualify: int, limit: int
+    ) -> list[tuple[str, str]]:
+        """Up to `limit` (id, name) pairs, likely best first, who qualify."""
+
+    def first_to(
+        self, metric: str, cut: Subject, who: str, mark: float
+    ) -> list[tuple[str, str, date]]:
+        """Everyone whose running total reached the mark: (id, name, the day), earliest
+        first. Only for totals: runs and wickets."""
+
+
+class FakeShortlist:
+    """Shortlists written in by hand, for tests."""
+
+    def __init__(self) -> None:
+        self.lists: dict[tuple[str, str], list[tuple[str, str]]] = {}
+        self.firsts: dict[tuple[str, float], list[tuple[str, str, date]]] = {}
+
+    def add(self, metric: str, who: str, names: list[tuple[str, str]]) -> None:
+        self.lists[(metric, who)] = names
+
+    def add_first(
+        self, metric: str, mark: float, reached: list[tuple[str, str, date]]
+    ) -> None:
+        self.firsts[(metric, mark)] = reached
+
+    def candidates(self, metric, cut, who, qualify, limit):
+        return list(self.lists.get((metric, who), []))[:limit]
+
+    def first_to(self, metric, cut, who, mark):
+        return list(self.firsts.get((metric, mark), []))
+
+
+class CardError(ValueError):
+    """A stat card that cannot be read."""
+
+
+class CardReader(Protocol):
+    """Anything that can read the text off a picture of a stat card (Day 111): Tesseract,
+    or a fake. Perception is a tool: the text is shown back and confirmed before any
+    review starts (L-098)."""
+
+    def read(self, image: str) -> str:
+        """The text on the card. Raises CardError when it cannot read it."""
+
+
+class FakeCardReader:
+    """Cards written in by hand, for tests: the path -> the text a reader would see."""
+
+    def __init__(self, cards: dict[str, str]) -> None:
+        self.cards = dict(cards)
+
+    def read(self, image: str) -> str:
+        if image not in self.cards:
+            raise CardError(f"no text could be read from {image}")
+        return self.cards[image]
+
+
 # the language model (Day 57, D-024)
 
 

@@ -9,7 +9,11 @@ from cricketmind_v3.domain.matchups import Pair
 from cricketmind_v3.domain.registry import is_empty
 from cricketmind_v3.domain.stages import ORDERS, STARTS, Record
 from cricketmind_v3.domain.subject import Subject
-from cricketmind_v3.infrastructure.filters import MATCH_FILTERS, match_condition
+from cricketmind_v3.infrastructure.filters import (
+    MATCH_FILTERS,
+    match_condition,
+    names_in,
+)
 
 # subject field -> the column of the ball that picks it
 COLUMNS = {
@@ -317,12 +321,18 @@ class DuckDBDeliveryRepository:
                 where.append(COLUMNS[name] + " = ?")
                 values.append(value)
             elif name == "opposition" and batting:
-                # the batter's opponents bowled: the other side in his match
-                where.append("(d.batting_team <> ? AND (m.team1 = ? OR m.team2 = ?))")
-                values.extend([value, value, value])
+                # the batter's opponents bowled: the other side in his match, under any
+                # of its names (Day 101)
+                batted, names = names_in("d.batting_team", value)
+                one, more = names_in("m.team1", value)
+                other, most = names_in("m.team2", value)
+                where.append(f"(NOT {batted} AND ({one} OR {other}))")
+                values.extend(names + more + most)
             elif name == "opposition":
-                where.append("d.batting_team = ?")  # the bowler's opponents batted
-                values.append(value)
+                # the bowler's opponents batted
+                condition, names = names_in("d.batting_team", value)
+                where.append(condition)
+                values.extend(names)
             elif name in MATCH_FILTERS:
                 condition, more = match_condition(name, value)
                 where.append(condition)

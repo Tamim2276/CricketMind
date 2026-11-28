@@ -3,8 +3,8 @@
 import re
 from pathlib import Path
 
-from cricketmind_v3.application.graph import nodes
-from cricketmind_v3.application.harness import ROSTER as SYNTHETIC_ROSTER
+from cricketmind_v3.application.assurance.harness import ROSTER as SYNTHETIC_ROSTER
+from cricketmind_v3.application.fixed_workflow import nodes
 from cricketmind_v3.domain.provenance import Provenance
 from cricketmind_v3.domain.registry import CLAIM_TYPES, check_registry, lookup
 from cricketmind_v3.domain.render import METRICS

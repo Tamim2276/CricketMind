@@ -10,8 +10,8 @@ import time
 
 import duckdb
 
-from cricketmind_v3.application.graph.build import build_graph
-from cricketmind_v3.application.graph.context import GraphContext
+from cricketmind_v3.application.fixed_workflow.build import build_graph
+from cricketmind_v3.application.fixed_workflow.context import GraphContext
 from cricketmind_v3.domain.faith.gazetteer import cricket_gazetteer
 from cricketmind_v3.domain.names import name_list
 from cricketmind_v3.domain.readback import read_back

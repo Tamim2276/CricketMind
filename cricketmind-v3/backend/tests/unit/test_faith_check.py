@@ -1,6 +1,6 @@
 import dataclasses
 
-from cricketmind_v3.application.faith_check import (
+from cricketmind_v3.application.assurance.faith_check import (
     faith_check,
     receipts_of,
     recompute,

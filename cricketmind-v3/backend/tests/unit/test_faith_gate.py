@@ -5,8 +5,8 @@ import dataclasses
 
 from langgraph.runtime import Runtime
 
-from cricketmind_v3.application.faith_check import check_with_receipts
-from cricketmind_v3.application.graph import nodes, routes
+from cricketmind_v3.application.assurance.faith_check import check_with_receipts
+from cricketmind_v3.application.fixed_workflow import nodes, routes
 from cricketmind_v3.application.ports import FakeFactSource, LLMError
 from cricketmind_v3.domain.claims import Claim
 from cricketmind_v3.domain.facts import Fact

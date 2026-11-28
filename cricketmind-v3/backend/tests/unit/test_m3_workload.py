@@ -3,7 +3,7 @@
 import dataclasses
 from datetime import date
 
-from cricketmind_v3.application.engines.m3_workload import workload_ratio_flag
+from cricketmind_v3.application.evidence.engines.m3_workload import workload_ratio_flag
 from cricketmind_v3.application.ports import FakeWorkloadRepository, FilterError
 from cricketmind_v3.domain.facts import Fact
 from cricketmind_v3.domain.subject import CricketSubject

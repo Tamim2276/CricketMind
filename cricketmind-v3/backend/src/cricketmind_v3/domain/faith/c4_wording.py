@@ -11,6 +11,7 @@ from cricketmind_v3.domain.findings import Finding
 from cricketmind_v3.domain.provenance import Provenance
 from cricketmind_v3.domain.registry import lookup
 from cricketmind_v3.domain.render import shown
+from cricketmind_v3.domain.verdict_words import LABELS, contradicting
 from cricketmind_v3.domain.wording import (
     HEDGES,
     NEVER,
@@ -29,7 +30,24 @@ def check_c4(finding: Finding, context: Context) -> list[Failure]:
         failures.extend(_chances(finding, sentence))
         failures.extend(_differences(finding, sentence))
     failures.extend(_load(finding))
+    if context.verdict is not None:
+        failures.extend(_verdict_words(finding, context.verdict))
     return failures
+
+
+# Part 4: the words around a verdict (Day 108)
+
+
+def _verdict_words(finding: Finding, verdict: str) -> list[Failure]:
+    """A verdict is the Umpire's, decided by code: the words may not say another."""
+    wrong = contradicting(finding.template, verdict)
+    if not wrong:
+        return []
+    quoted = []
+    for word in wrong:
+        quoted.append(f"'{word}'")
+    reason = f"the verdict is {LABELS[verdict]}, but the words say " + ", ".join(quoted)
+    return [_fail(finding, "", reason)]
 
 
 # Part 1: a chance (Day 21)

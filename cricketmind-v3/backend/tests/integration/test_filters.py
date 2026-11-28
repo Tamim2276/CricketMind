@@ -14,9 +14,11 @@ import dataclasses
 
 import pytest
 
-from cricketmind_v3.application.engines.m1_rates import strike_rate
-from cricketmind_v3.application.engines.m2_venues import venue_first_innings_avg
-from cricketmind_v3.application.engines.m4_reviews import review_overturn_rate
+from cricketmind_v3.application.evidence.engines.m1_rates import strike_rate
+from cricketmind_v3.application.evidence.engines.m2_venues import (
+    venue_first_innings_avg,
+)
+from cricketmind_v3.application.evidence.engines.m4_reviews import review_overturn_rate
 from cricketmind_v3.domain.facts import Fact
 from cricketmind_v3.domain.subject import CricketSubject
 from cricketmind_v3.infrastructure.duckdb_repo import DuckDBDeliveryRepository

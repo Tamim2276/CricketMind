@@ -1,6 +1,6 @@
 import pytest
 
-from cricketmind_v3.application.harness import (
+from cricketmind_v3.application.assurance.harness import (
     TEMPLATE,
     HarnessError,
     _swap_words,

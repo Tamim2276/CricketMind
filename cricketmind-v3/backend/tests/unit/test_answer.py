@@ -1,7 +1,7 @@
 """Day 75: what N13 shows: the read-back, what passed with its tags, what was held back,
 what was missing, and the receipts. Nothing is invented on the way."""
 
-from cricketmind_v3.application.graph.build import build_graph
+from cricketmind_v3.application.fixed_workflow.build import build_graph
 from cricketmind_v3.application.ports import FakeFactSource, FakeLLM
 from cricketmind_v3.domain.answer import (
     NOBODY_ANSWERS,

@@ -2812,3 +2812,159 @@ can start collecting real claims as soon as the exam questions are done.
 The final exam runs on Day 223 (was 193); the football exam is written on Day 185 and run on Day
 190 (were 157 and 162); CricShot's package arrives on Day 166 (was 138); CricClaims runs on Day
 230. Day numbers in entries before this one use the older numbering.
+
+---
+
+## Day 80 — 2026-11-28 — The guide for CricClaims
+
+**Built:** `thesis/drafts/day80_claims_guide.html`, the page your two friends read before they collect real
+claims for Stat Review's locked test (D-098): what a stat claim is, the four verdicts with one real and one
+made-up example, the three parts (A: 100 real claims, at least 30 IPL and 20 BPL, each checked on Statsguru;
+B: 40 cherry-picks they make; C: 20 claims no data can settle), the 16 columns, and a button that downloads a
+ready sheet with every row labelled. Rows whose number divides by 3 are checked by both friends, for κ.
+Authors' names and handles are never kept: the link is enough (L-095). `thesis/claims/` exists, with its
+`.gitattributes` (the checksum must not change with line endings), and `.ignore` hides it from my searches.
+**Next for you:** send the page to your friends once the exam questions are done.
+
+## Restructure by planes — 2026-11-28
+
+**Asked:** "restructure the previous code for the new architecture; rewrite and check if needed".
+**Done (D-099):** `application/` is organised by Architecture v5's planes. `control/` holds what decides
+(the reader, the resolver, the planner, the specialists' loop, the reviewer, and Version 4's router and agent
+factory); `evidence/` where numbers come from (the engines, the tools, the fact surface, the ball retrieval);
+`assurance/` what checks (the Faith Check, the receipt checker, the 8-lie harness, the Writer);
+`operations/` the budgets. The old graph is `fixed_workflow/`: Version 4 whole, kept as the fallback and
+as Baseline 4. The new graph is `newsroom/`. Files were moved, not rewritten, and every import was changed
+by one script (61 files). **Checked:** all 1374 tests passed after the move, before anything new was
+built; three new tests now guard the planes: every plane exists; only the control plane (and the Writer,
+whose words are checked again, and the budget, which only counts) may use a language model; the evidence
+plane never imports the control plane. The checkpointer lives in `infrastructure/`, since it writes files.
+**Rewritten where v5 needed it:** `scripts/ask.py` asks the newsroom (add `--fixed` for Version 4);
+`scripts/newsroom_runs.py` is new, for Days 96 and 97; `pipeline/real_runs.py` gained the newsroom's
+context and a run saved after every step; `scripts/draw_graph.py` draws the newsroom from Day 80;
+`domain/report.py` names v5's specialists; Shot DNA, the capability filter and the old cost bound say
+they belong to the fixed workflow.
+
+## Days 81-95 — 2026-11-28 — The newsroom (Phase 5R), built with fakes
+
+The user asked for everything that needs no intervention to be built at once, and to learn it later.
+Every day below was built and tested with scripted fake models; no real model has run, because the
+exam is not locked (Days 96, 97).
+
+- **Day 81, the three ledgers** (`domain/ledger.py`). The task ledger (the question, what is known, the
+  plan), the progress ledger (round, done, stalls, replans), the fact ledger. A fact enters only from a tool
+  and only with its receipt; its id is a hash of the tool and the exact question, so two specialists who ask
+  the same thing share one fact; a receipt for another question or another number is refused; the reducer
+  refuses anything that is not a tool's fact, so an agent cannot write one. 9 tests.
+- **Day 82, the tools** (`domain/tools.py`, `evidence/tools.py`). Count (N8), simulate (N9), perceive (the
+  clip), look up, capability, retrieve the Laws: one registry, checked when the graph is built (I2): a tool
+  with no engine, or a row with no words, stops the start. A fact already in the ledger is never counted
+  again. 10 tests with Day 83.
+- **Day 83, allow-lists** (`domain/specialists.py`). Each specialist's tools and measures. A call outside
+  them is refused before it runs; then the menu's rules: a measure that needs something the question never
+  said, or a filter it cannot take ("leave them out").
+- **Day 84, the loop** (`control/specialist.py`). ReAct: the model fills a step form (a tool and a measure,
+  or done; it has no place for a number, so a reply that adds one does not fit); the code checks and runs it;
+  at most four calls; a reply that cannot be read costs a step, so the loop always ends. The finding's claims
+  are made by code from ledger facts and point to them. A specialist may use another's fact, but only for its
+  own measures. 9 tests.
+- **Day 85, the eight specialists.** Prompt files in `prompts/specialists/` (what it finds out, how it sounds,
+  what it never says) and a start-up check of every allow-list and file. 6 tests.
+- **Day 86, the plan** (`control/planner.py`). The model writes the plan as a small graph; the code refuses an
+  unknown specialist, one with nothing for the question (a text question never wakes the Video Analyst, I11),
+  or a sub-task waiting on a later one. Asked again once with the reasons; then the rules plan, as Version 4
+  chose its agents. 9 tests.
+- **Day 87, dispatch and progress** (`newsroom/`). Each round, the schedule sends the ready sub-tasks and the
+  retries side by side (LangGraph's Send), at most four; after the gate it updates the progress ledger.
+  **Changed on the way:** a replan happens when two rounds found nothing new *and* only retries are left;
+  replanning while a new sub-task could start would throw away work. **A test of mine was wrong, not the
+  code:** it said "unlikely" for an 8% chance, and C4 asked for "almost certainly not". 5 tests.
+- **Day 88, asking back and durable runs.** Only the Orchestrator asks ("the next over: their next 6
+  balls?"); the run pauses (an interrupt) and resumes on the reply, which is read with the question; at most
+  twice. The state is saved after every step. **Found:** LangGraph's own serializer turns tuples into lists,
+  and a Finding refuses a list, so its records came back as dictionaries; the state is pickled whole instead
+  (only our own files). Without the SQLite package, one file is written whole after each step; on Windows two
+  parallel saves collided, so saves now take turns, and a file a scanner holds is retried. A run killed
+  halfway resumes from the file in a new process, without asking the reader or the planner again. 5 tests.
+- **Day 89, the gate in v5.** C1 also checks that a claim points to a fact in this run's ledger, says what
+  that fact says, and that the fact was made by a tool on the claimer's list. Version 4 has no ledger, so the
+  rule is off there. A lie is fixed once, or withheld after three tries.
+- **Day 90, audiences.** The twelve stakeholders' voices go to the Writer; the question's words choose one
+  ("as his coach" is the coach's voice); one question, two audiences, the same ledger facts.
+- **Day 91, the Video Analyst** with a stub perception source: it measures only for a clip, and a measured
+  fact is about the clip, not the question's filters. A text question never calls it.
+- **Day 92, the Knowledge Agent:** words only, no step asked of the model, labelled "General explanation".
+- **Day 93, the Reviewer** (`control/reviewer.py`): it may ask once for a new plan, and cannot block.
+- **Day 94, budgets** (`operations/budget.py`): every node's model is held to its share of the cap of 60
+  calls; past it, a call fails like a reply that does not fit, and the answer says what was not finished.
+  The worst case, a sum (N-049): 52 steps and 60 model calls. 14 tests for Days 89-94.
+- **Day 95, end to end:** Day 77's six kinds of question through the newsroom, and a plan the model cannot
+  make, which the rules make instead. 7 tests.
+
+**Tested:** 1412 tests, all passing; ruff clean. **Not done, and why:** Days 96 and 97 need the real model,
+and the scripts refuse to run before the exam is locked (D-070); Day 98's review needs them.
+
+## Days 99-113 — 2026-11-28 — Stat Review (Phase 5S), built with fakes
+
+Built in one go, as asked; every test uses scripted fakes or the fixture matches; no real model has
+run (the exam and CricClaims are not locked).
+
+- **Day 99, a claim as data** (`domain/claim_review.py`). A typed form: whom, the cut, the measure,
+  the kind (a value, over, under, more than, a rank, a first, an only one), the number as written with
+  its precision ("52" stands for 51.5 to 52.5; "about 50" for 45 to 55; "8%" is 0.08), and the day it
+  was said. **The lock for CricClaims** (`pipeline/lock_claims.py`): Day 66's lock, its file reader now
+  shared, with CricClaims' own rules (16 columns; parts of 100, 40 and 20; at least 30 IPL and 20 BPL
+  claims in Part A; a Bangla claim needs its English; every third row checked twice; no copy of the
+  guide or of the practice claims). It prints counts and the SHA-256, never a claim. 11 tests.
+  **Fixed on the way:** the exam lock still said "do not open until Day 178" and "Day 67 needs it":
+  now Day 223, and Days 96 and 97.
+- **Day 100, the Reader for claims** (`control/claim_reader.py`). The model splits a post into
+  claims; the code checks that each claim's words are in the post and its number in its words; whom
+  and the cut are read by the question reader of Day 58, so names and filters are checked as for any
+  question; at most five claims a post. 7 tests.
+- **Day 101, teams that change their names** (`domain/franchises.py`). A team value may join names
+  with "|" ("Delhi Daredevils|Delhi Capitals"), and every team filter in the engines counts them all;
+  a name two sides used years apart (Chittagong Kings, 2012-2013 and 2025) is split by a gap of four
+  years and asked back; the BPL's names are grouped by their city. Which BPL names were one franchise
+  under new owners is not joined: no name is merged without a public record (L-100). **Found while
+  building it:** a subject had no field for the league, so "Kohli's IPL runs" could not be narrowed
+  to the IPL at all. Added (D-102): `competition`, a filter of every measure that counts matches, read
+  from the question ("IPL" is the Indian Premier League; ten leagues, every name checked in the data),
+  and in the read-back. 7 tests, one of them on the real BPL and IPL names.
+- **Day 102, ranks and records** (`domain/ranks.py`, `evidence/ranks.py`, `infrastructure/duckdb_ranks.py`).
+  A quick SQL count shortlists ten, and the engines count each exactly, with receipts: a ranking can
+  never disagree with a count. Ties share a place; the claimed player is always counted, even off the
+  shortlist; the place itself carries the ranking's receipt (N8.M6); the first to a total of runs or
+  wickets by a running sum. 9 tests, two on the fixture matches.
+- **Days 103-107, the Umpire** (`domain/umpire.py`, `assurance/umpire.py`). Code only. The verdict
+  within the number's precision; Can't review for a cut before the data begins (2003) or a shot in old
+  matches, with the reason; the nearby cuts (start and end one season away, weight 1; two seasons, a
+  filter dropped, the minimum halved or doubled, weight 0.5; the format and men's or women's are never
+  dropped); the weighted share that holds; Stands at 0.5 or more, Umpire's call below (L-093); the
+  nearest cut that breaks it; a fairer version (the strongest round line that Stands: "over 50", not
+  "over 60"); and a claim true on the day it was said and not now is Overturned, since then. The design
+  document's example runs as a test: right (61.2), holds in 0% of the nearby cuts, breaks from 2018,
+  fairer "over 50". 9 tests.
+- **Day 108, the verdict in words** (`domain/verdict_words.py`). The verdict word is code's; C4 gained
+  a fourth part: words that say another verdict ("true" for an Umpire's call) are sent back; "not true"
+  for an Overturned claim is not read as "true". The answer is written by code (`domain/review_text.py`).
+- **Day 109, the Stat Review graph** (`newsroom/review_build.py`): read the post, ask back, the Umpire,
+  the answer. End to end: a post with three claims (Stands, Overturned, Umpire's call), an IPL and a
+  BPL claim, one before the data begins, one true when it was said. 5 tests.
+- **Day 110, Bangla** (`domain/bangla.py`). Bangla digits and a hand-made list of names and words
+  become English before the question reader sees a claim, a space either side, as Bangla glues
+  endings to a name. **Off** until the rule of D-101 passes on the 20 made-up practice claims of
+  `thesis/practice/day110_bangla_claims.txt`; until then a Bangla claim is refused, with the reason.
+- **Day 111, a stat card.** A port and a fake (`CardReader`), and a Tesseract adapter that refuses
+  when Tesseract is not installed. The card's text is shown and confirmed before any review; a reply
+  that is not "yes" is the user's correction. 7 tests for Days 110-112.
+- **Day 112, practice claims:** 40 in `thesis/practice/day112_claims.txt` (at least 10 IPL and 10
+  BPL; made up or from published fact-checks; their truth unknown until counted), written now, before
+  the friends finish, so the CricClaims lock can refuse any copy. `scripts/claims_practice.py` runs
+  them once both locks exist. **Not run.**
+- **Day 113, the review:** waits for Day 112's run.
+
+**Found and said plainly:** the KL Rahul case, the real one that started D-098, counts first-over
+maidens a batter played out, and that measure is not on the menu: Stat Review says Can't review for
+it today (L-104). The gap is for the Day 220 rule (each new measure: a registry row, an engine, a
+hand-checked test). **Tested:** 1467 tests, all passing; ruff clean.

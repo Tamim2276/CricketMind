@@ -1,0 +1,47 @@
+# Day 112: 40 practice claims for Stat Review (D-098). Made up by Claude, or taken from a
+# published fact-check, never from CricClaims: the CricClaims lock refuses any copy. Their
+# truth is unknown until they are counted: they are written to exercise each kind of claim,
+# not to be right. Format: claim | where it came from | what it exercises
+# --- the IPL (at least 10)
+Virat Kohli has more than 8000 runs in the IPL | made up | over, a total
+Rohit Sharma's IPL strike rate is over 130 | made up | over, a rate
+Jasprit Bumrah has the best IPL economy among bowlers with 1000 balls | made up | rank, lower is better
+Since 2020, MS Dhoni strikes at over 140 in the IPL | made up | over, a cut that may be fragile
+Chennai Super Kings have won more than 55% of their IPL matches | made up | over, a team share
+Suryakumar Yadav averages 30 in the IPL | made up | value
+Rashid Khan has taken over 150 IPL wickets | made up | over, wickets
+Andre Russell strikes at 175 in the IPL | made up | value, precision
+Mumbai Indians have won 60% of their IPL matches since 2021 | made up | value, a fragile start
+KL Rahul played 11 of the 27 first-over maidens in the IPL since 2014 | Wisden fact-check, 2023 | a measure not on the menu: Can't review
+Yuzvendra Chahal has the most wickets in the IPL | made up | rank
+# --- the BPL (at least 10)
+Shakib Al Hasan has more than 400 runs in the BPL | made up | over
+Tamim Iqbal averages over 30 in the BPL | made up | over, an average
+Mustafizur Rahman's BPL economy is under 7 | made up | under, lower is better
+Rangpur Riders have won more than half their BPL matches | made up | over, a team share
+Since 2022, Comilla Victorians have won 70% of their BPL matches | made up | value, a fragile start
+Mashrafe Mortaza has taken over 100 BPL wickets | made up | over, wickets
+Liton Das strikes at over 130 in the BPL | made up | over, a rate
+Mahmudullah has the most BPL runs | made up | rank
+Taskin Ahmed averages 20 with the ball in the BPL | made up | a measure not on the menu: Can't review
+Chittagong Kings won the BPL in 2013 | made up | a result not on the menu: Can't review
+Mushfiqur Rahim has scored over 2000 BPL runs | made up | over
+# --- internationals and others
+Babar Azam averages over 40 in T20Is | made up | over
+Since 2019, Virat Kohli averages over 50 in ODI chases | made up | over, a cut that may be fragile
+Bangladesh have won more than 40% of their T20Is since 2020 | made up | over, a team
+India's DRS reviews are overturned 30% of the time | made up | value, reviews
+Shaheen Afridi's T20I economy is under 7.5 | made up | under
+Kane Williamson averages about 47 in Tests | made up | value, about
+Joe Root has more Test runs than Steve Smith | made up | more_than
+Pat Cummins has taken over 250 Test wickets | made up | over
+Australia women have won 80% of their T20Is | made up | value, women's cricket
+Smriti Mandhana averages over 30 in women's T20Is | made up | over, women's cricket
+Glenn Phillips scored a century in 16 balls against India | LatestLY, iVerify fact-checks, 2026 | a single innings: Can't review
+Sachin Tendulkar averaged 54 in Tests before 1998 | made up | before the data begins: Can't review
+He plays the pull better than the cover drive | made up | a shot in old matches: Can't review
+Kohli will score a century tomorrow | made up | a prediction, not a stat: set aside
+Jos Buttler is the greatest T20 opener ever | made up | an opinion: set aside
+Trent Boult has taken more powerplay T20 wickets than anyone | made up | rank, a phase
+Shakib Al Hasan was the first to 400 T20 wickets | made up | first, a record
+Rashid Khan is the only bowler with 600 T20 wickets | made up | only, a record

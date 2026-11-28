@@ -11,14 +11,14 @@ Counted by hand from the files:
 
 import pytest
 
-from cricketmind_v3.application.engines.m1_rates import (
+from cricketmind_v3.application.evidence.engines.m1_rates import (
     bowling_strike_rate,
     dismissal_rate,
     economy,
     strike_rate,
     wickets,
 )
-from cricketmind_v3.application.engines.m5_results import (
+from cricketmind_v3.application.evidence.engines.m5_results import (
     match_won_by_runs,
     match_won_by_wickets,
     team_win_share,

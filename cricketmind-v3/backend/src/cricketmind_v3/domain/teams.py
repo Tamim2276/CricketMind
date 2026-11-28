@@ -19,6 +19,9 @@ class Team:
     matches: int = 0
     first_year: int | None = None
     last_year: int | None = None
+    years: tuple[
+        int, ...
+    ] = ()  # every year it played, so a reused name shows (Day 101)
 
 
 # what people call a team -> its name in the data, each checked by hand

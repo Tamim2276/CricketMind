@@ -2,6 +2,10 @@
 
 Until Phase 8 nothing reads the clip: the label and the posture stay empty, and the
 record says why. Later nodes read this record, never a pixel.
+
+Only Version 4's fixed workflow (the fallback and Baseline 4) uses it. Architecture v5
+removes it (D-097): what a clip shows becomes measured facts in the ledger, from the
+Video Analyst's perceive tool.
 """
 
 from dataclasses import dataclass
@@ -19,7 +23,7 @@ class ShotDNA:
     clip: str | None = None  # the clip's path, or None
     label: str | None = None  # the shot the classifier saw, once accepted (Phase 8)
     confidence: float | None = None  # how sure it was of that label
-    posture: tuple[tuple[str, float], ...] = ()  # measured from the body (M, Day 126)
+    posture: tuple[tuple[str, float], ...] = ()  # measured from the body (M, Day 172)
     empty_because: str | None = None  # why the label and the posture are empty
 
 

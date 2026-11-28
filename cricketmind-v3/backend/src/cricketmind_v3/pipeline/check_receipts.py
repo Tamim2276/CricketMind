@@ -12,13 +12,13 @@ from pathlib import Path
 
 import duckdb
 
-from cricketmind_v3.application.receipt_checker import check_receipt
+from cricketmind_v3.application.assurance.receipt_checker import check_receipt
 from cricketmind_v3.domain.receipts import Receipt, ReceiptError, from_line, to_line
 from cricketmind_v3.infrastructure.duckdb_engines import engines_on
 
 
 def write_receipts(path: Path, receipts: list[Receipt]) -> None:
-    """A receipts file: one receipt per line (the final exam keeps one, Day 178)."""
+    """A receipts file: one receipt per line (the final exam keeps one, Day 223)."""
     lines = []
     for receipt in receipts:
         lines.append(to_line(receipt))
