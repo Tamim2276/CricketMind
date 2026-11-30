@@ -19,6 +19,9 @@ on:
     paths:
       - "cricketmind-v3/**"
 
+permissions:
+  contents: read  # the build only reads the code: its token can change nothing
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,11 +30,12 @@ jobs:
       run:
         working-directory: cricketmind-v3/backend
     steps:
-      # versions that run on Node.js 24 (Node.js 20 is retired on GitHub)
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false  # the build never pushes: no token is left behind
-      # setup-uv has no moving "v10" tag: its full version is named
+      # v5 is v4 on Node.js 24 (GitHub retired Node.js 20). The root's folder
+      # CricShot10kAuthorsCode is a link to another repository with no address: checkout
+      # v4 and v5 only warn about it at the end, but v7 with persist-credentials: false
+      # stopped the build (run 2, 2026-11-30)
+      - uses: actions/checkout@v5
+      # setup-uv keeps no moving "v10" tag: its full version is named
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true

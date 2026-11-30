@@ -3155,12 +3155,17 @@ difference). It runs on GitHub from the next push.
 
 **On GitHub:** the first run passed on GitHub's Linux machine in 1 min 47 s (1576 tests,
 the evaluation as on the laptop). It gave two warnings. (1) Its two actions ran on Node.js 20,
-which GitHub has retired: now `actions/checkout@v7` and `astral-sh/setup-uv@v10.4.0`, both on
-Node.js 24 (setup-uv keeps no moving "v10" tag, so its full version is named), and the
-checkout keeps no token, since the build never pushes. (2) "git failed with exit code 128" at
-the end: `CricShot10kAuthorsCode` at the root is saved as a link to another repository with
-no address (no `.gitmodules`), and the checkout's clean-up asks git about such links.
-Harmless; it is CricShot's side of the repository, so it is not changed from here.
+which GitHub has retired. (2) "git failed with exit code 128" at the end:
+`CricShot10kAuthorsCode` at the root is saved as a link to another repository with no
+address (no `.gitmodules`), and the checkout's clean-up asks git about such links. Harmless
+there; it is CricShot's side of the repository, so it is not changed from here. **A fix that
+broke the build:** run 2 used `actions/checkout@v7` with `persist-credentials: false`, and
+failed in 9 s with "No url found for submodule path 'CricShot10kAuthorsCode' in .gitmodules":
+without kept credentials the checkout cleans up during its main step, where a git error
+stops everything, instead of at the end, where it is a warning. Now `actions/checkout@v5`
+(v4 on Node.js 24) with its usual setting, and `astral-sh/setup-uv@v10.4.0` (Node.js 24; it
+keeps no moving "v10" tag, so its full version is named); the build's token is made
+read-only instead.
 
 **For the paper (Days 126-133):**
 - Decisions: D-105, D-106
