@@ -27,8 +27,12 @@ jobs:
       run:
         working-directory: cricketmind-v3/backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      # versions that run on Node.js 24 (Node.js 20 is retired on GitHub)
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false  # the build never pushes: no token is left behind
+      # setup-uv has no moving "v10" tag: its full version is named
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
           cache-dependency-glob: cricketmind-v3/backend/uv.lock

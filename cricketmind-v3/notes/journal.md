@@ -3153,6 +3153,15 @@ exception to CLAUDE.md's rule for this file only, because GitHub reads workflows
 other folder. A test now fails the build if the two copies differ (checked by planting a
 difference). It runs on GitHub from the next push.
 
+**On GitHub:** the first run passed on GitHub's Linux machine in 1 min 47 s (1576 tests,
+the evaluation as on the laptop). It gave two warnings. (1) Its two actions ran on Node.js 20,
+which GitHub has retired: now `actions/checkout@v7` and `astral-sh/setup-uv@v10.4.0`, both on
+Node.js 24 (setup-uv keeps no moving "v10" tag, so its full version is named), and the
+checkout keeps no token, since the build never pushes. (2) "git failed with exit code 128" at
+the end: `CricShot10kAuthorsCode` at the root is saved as a link to another repository with
+no address (no `.gitmodules`), and the checkout's clean-up asks git about such links.
+Harmless; it is CricShot's side of the repository, so it is not changed from here.
+
 **For the paper (Days 126-133):**
 - Decisions: D-105, D-106
 - Evidence: E-072 to E-078 (E-016's ablation stays planned for Day 162)
