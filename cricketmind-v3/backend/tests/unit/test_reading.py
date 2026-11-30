@@ -138,3 +138,30 @@ def test_a_day_needs_its_year_month_and_day():
     assert not says_date("2024-04-12", "on 12 May 2024")  # another month
     assert not says_date("2024-04-12", "on 12 April 2023")  # another year
     assert not says_date("not a day", "on 12 April 2024")
+
+
+# Day 128: found by the build's practice run, a lone name with a bowler's measure
+
+
+def test_a_lone_name_with_a_bowlers_measure_is_the_bowler():
+    assert read("Bumrah's economy in T20s?") == CricketSubject(
+        bowler="JJ Bumrah", match_format="T20"
+    )
+    assert read("How many wickets has Starc taken?") == CricketSubject(
+        bowler="MA Starc"
+    )
+
+
+def test_a_batter_who_loses_his_wicket_stays_the_batter():
+    assert read("Kohli out within 6 balls of pace bowling in T20s?") == CricketSubject(
+        player="V Kohli", k=6, match_format="T20", bowler_type="pace"
+    )
+    assert read("How likely is Kohli to lose his wicket in T20s?") == CricketSubject(
+        player="V Kohli", match_format="T20"
+    )
+
+
+def test_two_names_keep_the_rule_of_against():
+    assert read("Kohli's economy against Bumrah?") == CricketSubject(
+        player="V Kohli", bowler="JJ Bumrah"
+    )

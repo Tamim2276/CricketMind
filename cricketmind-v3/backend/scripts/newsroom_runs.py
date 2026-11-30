@@ -9,7 +9,8 @@ and no CricShot training on the GPU:
 Results go to thesis/results/day96_newsroom.jsonl (or day97_...) as they come. Every run
 is also saved after every step, so after a power cut run the same command again: a
 question half done resumes, and a finished one is skipped. To run again after changing a
-prompt, give the results another name as a fourth argument.
+prompt, give the results another name as a fourth argument. Every step is traced to
+data/traces (Day 130): read one with scripts/trace.py.
 """
 
 import sys
@@ -18,6 +19,7 @@ from pathlib import Path
 import duckdb
 
 from cricketmind_v3.infrastructure.langchain_llm import LangChainLLM
+from cricketmind_v3.infrastructure.local_traces import local_tracer
 from cricketmind_v3.pipeline.lock_exam import require_locked_exam
 from cricketmind_v3.pipeline.real_runs import (
     newsroom_context,
@@ -42,12 +44,15 @@ def main(database: str, model: str, day: str, name: str | None = None) -> None:
     out = THESIS / "results" / f"{name}.jsonl"
     saved = ROOT / "data" / f"{name}_steps.db"
     db = duckdb.connect(database, read_only=True)
-    context = newsroom_context(db, LangChainLLM(model))  # the door that stayed (D-024)
+    tracer, provider = local_tracer(ROOT / "data" / "traces")
+    # the door that stayed (D-024)
+    context = newsroom_context(db, LangChainLLM(model), tracer, model)
 
     def run_one(question: str) -> dict:
         return newsroom_run(question, context, saved)
 
     ran = run_all(read_questions(QUESTIONS[day]), out, run_one)
+    provider.shutdown()
     db.close()
     print(f"\n{ran} questions run. Results: {out}")
 

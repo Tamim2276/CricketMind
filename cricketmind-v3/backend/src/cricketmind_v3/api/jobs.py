@@ -27,6 +27,7 @@ from cricketmind_v3.api.schemas import (
     QueryOut,
 )
 from cricketmind_v3.application.newsroom.build import build_newsroom, run_config
+from cricketmind_v3.application.operations.tracing import Tracing, record_outcome
 from cricketmind_v3.infrastructure.container import Container
 
 log = logging.getLogger("cricketmind.api")
@@ -48,6 +49,8 @@ class Job:
     asking: str | None = None
     state: dict | None = None  # the graph's notebook, once done
     error: str | None = None
+    snapshot: str = ""  # the data it began on; a reply resumes on the same (Day 127)
+    release: str = ""  # the prompt files and model that answer it (Day 129)
     events: list[dict] = field(default_factory=list)
     changed: threading.Condition = field(default_factory=threading.Condition)
 
@@ -72,6 +75,8 @@ class JobStore:
             question=question,
             clip=clip,
             created=datetime.now(UTC).isoformat(timespec="seconds"),
+            snapshot=self.container.live_snapshot(),
+            release=self.container.release,
         )
         with self.lock:
             self.jobs[job.id] = job
@@ -107,20 +112,33 @@ class JobStore:
     # the worker
 
     def _run(self, job: Job, given) -> None:
-        self._set(job, RUNNING)
         config = run_config(job.id)
         try:
-            context = self.container.make_context()
-            for chunk in self.graph.stream(
-                given, config, context=context, stream_mode="updates", durability="sync"
-            ):
-                for node, update in chunk.items():
-                    if node == "__interrupt__":
-                        continue  # read from the saved state below, with its text
-                    event = event_of(node, update)
-                    if event is not None:
-                        self._add(job, event)
-            snapshot = self.graph.get_state(config)
+            with self.container.gpu:  # one model run at a time, whoever asks
+                self._set(job, RUNNING)
+                context = self._context(job)
+                tracing = context.tracing
+                if tracing is None:
+                    tracing = Tracing()  # records nothing
+                # one trace (Day 130), with how the run went (Day 131)
+                with tracing.question(job.id, job.question) as root:
+                    for chunk in self.graph.stream(
+                        given,
+                        config,
+                        context=context,
+                        stream_mode="updates",
+                        durability="sync",
+                    ):
+                        for node, update in chunk.items():
+                            if node == "__interrupt__":
+                                continue  # read from the saved state below
+                            event = event_of(node, update)
+                            if event is not None:
+                                self._add(job, event)
+                    snapshot = self.graph.get_state(config)
+                    record_outcome(
+                        root, dict(snapshot.values), bool(snapshot.interrupts)
+                    )
             if snapshot.interrupts:
                 job.asking = snapshot.interrupts[0].value.get("ask")
                 self._add(job, {"type": "asked", "question": job.asking})
@@ -134,6 +152,11 @@ class JobStore:
             job.error = f"{type(error).__name__}: {error}"
             self._set(job, FAILED)
         self._save(job)
+
+    def _context(self, job: Job):
+        if job.snapshot:
+            return self.container.make_context(job.snapshot)
+        return self.container.make_context()
 
     def _set(self, job: Job, status: str) -> None:
         with job.changed:
@@ -197,4 +220,5 @@ def out_of(job: Job) -> QueryOut:
         answer=answer,
         run=run,
         error=job.error,
+        release=job.release or None,
     )

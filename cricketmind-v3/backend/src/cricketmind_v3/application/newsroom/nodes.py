@@ -444,7 +444,9 @@ def gate(state: NewsroomState, runtime: Runtime[NewsroomContext]) -> dict:
         if finding.unreadable == NO_FACT:
             nothing.append(who)
             continue
-        wrong, theirs = check_with_receipts(finding, sources(context), checks)
+        wrong, theirs = check_with_receipts(
+            finding, sources(context), checks, context.tracing
+        )
         receipts.update(theirs)
         if not wrong:
             verified.append(finding)

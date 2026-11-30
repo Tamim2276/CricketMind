@@ -98,6 +98,25 @@ class QueryOut(BaseModel):
     answer: AnswerOut | None = None
     run: RunOut | None = None
     error: str | None = None
+    release: str | None = None  # its prompt files and model, by id (Day 129)
+
+
+class BriefItemOut(BaseModel):
+    question: str
+    status: Literal["shown", "held"]  # held: out of the brief, with why
+    text: str  # the answer, as the user would read it
+    receipts: list[ReceiptOut]
+    why: str = ""
+
+
+class BriefOut(BaseModel):
+    """One snapshot's brief (Day 132): the watchlist's answers on that data."""
+
+    snapshot: str
+    data: str  # the snapshot's data fingerprint, which every receipt names
+    started: str
+    finished: str | None
+    items: list[BriefItemOut]
 
 
 class HealthOut(BaseModel):

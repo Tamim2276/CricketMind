@@ -2233,3 +2233,49 @@ Template:
   (two-way is not needed: the reply is a plain POST); a queue with several workers (one GPU).
 - Status: built and tested (2026-11-30)
 - Paper section: Implementation
+
+## D-105 — Automation: the operations plane (Days 126-133)
+- Date: 2026-11-30
+- Decision: (1) Every automatic job is a list of idempotent steps under a job log (SQLite),
+  keyed by what it is for (a day, an hour, a snapshot): a finished key never runs again, a
+  killed run resumes from its first unfinished step, and a lease with a heartbeat keeps two
+  copies apart. (2) APScheduler runs the jobs beside the API, off unless switched on, each at
+  its time and once at start. (3) A refresh builds a new snapshot named by its zip's SHA-256
+  and makes it live in one atomic write, only after Day 32's checks pass (the seven known
+  source errors of L-030 kept, by match); old snapshots are kept, and a receipt re-checks on
+  the snapshot it names. (4) The build (CI) runs lint, the tests and an evaluation with a demo
+  model on every push; it counts numbers shown with no receipt behind them, and a number only
+  the question gave does not count. (5) A prompt or model change is a release, judged against
+  the last passing one: no lie class missed, no more correct findings stopped, no unchecked
+  number, no crash. The prompt files' text is kept by hash so a release can be restored; the
+  live app starts only on a release that passed with the real model; each answer names its
+  release. (6) Tracing uses OpenTelemetry's API in the application and its SDK only at the
+  edges, writing spans as JSON lines on the laptop; no prompt or reply goes into a trace. (7)
+  The monitor reads the traces by day and alerts at twice the earlier rate, or at any fault.
+  (8) Briefs run the watchlist on the live snapshot after each refresh, one question a step,
+  checked again as a whole.
+- Why: the data changes every day; every change must be measured before it is used; a laptop
+  with power cuts needs jobs that can be stopped at any moment; and every number must stay
+  re-checkable after the data changes.
+- Alternatives considered: updating the live database in place (an answer could mix two
+  versions of the data, and old receipts could not re-check); a task queue such as Celery
+  (more parts than one laptop needs); a hosted tracing service (data would leave the laptop);
+  alerts at fixed thresholds (one user's runs vary too much from day to day).
+- Status: built and tested with fakes and fixtures (2026-11-30); the first real refresh and
+  the release check with the real model wait for the user
+- Paper section: Implementation (the operations plane); Evaluation (continuous evaluation)
+
+## D-106 — The rules reader: a lone name with a bowler's measure is the bowler (Day 128)
+- Date: 2026-11-30
+- Decision: When the rules read a question (no model, or the model's reading did not fit
+  twice), one name with no "against" before it, and one of "economy", "wickets", "workload" or
+  "maidens", is read as the bowler, not the batter. "wicket", "bowling" and "bowled" are left
+  out: a batter loses his wicket and faces pace bowling.
+- Why: found by the build's practice run: "Bumrah's economy in T20s?" was sent to the Batting
+  Analyst, about Bumrah's batting.
+- Alternatives considered: the first version also used "wicket" and "bowling"; on the
+  practice wordings it turned two batters into bowlers, so it was narrowed before it was kept.
+- Status: built and tested (2026-11-30). On the practice wordings (N-050) four readings went
+  from wrong to right and none from right to wrong. N-044 and N-045 were measured before it;
+  the exam's run (Day 223) uses the rules as they are then.
+- Paper section: Implementation (N3's reader)

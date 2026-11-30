@@ -95,6 +95,90 @@
         "title": "Body_upload_api_clips_post",
         "type": "object"
       },
+      "BriefItemOut": {
+        "properties": {
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "receipts": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptOut"
+            },
+            "title": "Receipts",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "shown",
+              "held"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "status",
+          "text",
+          "receipts"
+        ],
+        "title": "BriefItemOut",
+        "type": "object"
+      },
+      "BriefOut": {
+        "description": "One snapshot's brief (Day 132): the watchlist's answers on that data.",
+        "properties": {
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "finished": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BriefItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "snapshot": {
+            "title": "Snapshot",
+            "type": "string"
+          },
+          "started": {
+            "title": "Started",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot",
+          "data",
+          "started",
+          "finished",
+          "items"
+        ],
+        "title": "BriefOut",
+        "type": "object"
+      },
       "ClipOut": {
         "properties": {
           "bytes": {
@@ -254,6 +338,17 @@
           "question": {
             "title": "Question",
             "type": "string"
+          },
+          "release": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release"
           },
           "run": {
             "anyOf": [
@@ -563,6 +658,92 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/briefs": {
+      "get": {
+        "description": "Day 132: the latest finished briefs, newest first.",
+        "operationId": "briefs_api_briefs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BriefOut"
+                  },
+                  "title": "Response Briefs Api Briefs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Briefs"
+      }
+    },
+    "/api/briefs/{snapshot}": {
+      "get": {
+        "operationId": "brief_api_briefs__snapshot__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot",
+            "required": true,
+            "schema": {
+              "title": "Snapshot",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Brief"
+      }
+    },
     "/api/clips": {
       "post": {
         "description": "Day 121: only a video, and never more than the limit: read in pieces, so a\nhuge file is refused before it is all in memory.",

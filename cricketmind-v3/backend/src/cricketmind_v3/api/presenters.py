@@ -9,25 +9,13 @@ from cricketmind_v3.api.schemas import (
     StepOut,
     SubTaskOut,
 )
+from cricketmind_v3.application.newsroom.parts import parts_of
 from cricketmind_v3.domain.answer import (
-    NewsroomParts,
     newsroom_answer,
     newsroom_sections,
     specialist_name,
 )
 from cricketmind_v3.domain.audiences import audience_name
-
-
-def parts_of(state: dict) -> NewsroomParts:
-    return NewsroomParts(
-        reading=state["reading"],
-        report=state.get("report"),
-        verified=state.get("verified", ()),
-        withheld=state.get("withheld", ()),
-        receipts=state.get("receipts", {}),
-        found_nothing=state.get("found_nothing", ()),
-        unfinished=state.get("unfinished", ()),
-    )
 
 
 def answer_out(state: dict) -> AnswerOut:

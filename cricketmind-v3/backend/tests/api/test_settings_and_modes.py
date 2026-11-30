@@ -1,6 +1,7 @@
 """Days 115, 116, 125: settings from .env and the environment; the composition root on
 the real data (the model is never called); and the server in fake mode, end to end."""
 
+import dataclasses
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ from cricketmind_v3.api.fake_mode import DemoModel, fake_container
 from cricketmind_v3.api.main import create_app
 from cricketmind_v3.api.settings import load_settings, read_env_file
 from cricketmind_v3.domain.subject import CricketSubject
+from cricketmind_v3.infrastructure.automation import scheduler_for
 
 DATABASE = Path(__file__).resolve().parents[3] / "data" / "cricket.duckdb"
 
@@ -41,8 +43,48 @@ def test_the_example_settings_file_names_every_setting():
         "CLIPS",
         "MAX_CLIP_BYTES",
         "ORIGINS",
+        "SCHEDULE",
+        "TIMEZONE",
+        "REFRESH_AT",
+        "JOBS",
+        "SNAPSHOTS",
+        "PLAYER_META",
+        "HAND_LABELS",
+        "RELEASES",
+        "TRACES",
+        "MONITOR",
+        "WATCHLIST",
+        "BRIEFS",
     ):
         assert f"CRICKETMIND_{key}" in keys
+
+
+def test_the_scheduler_is_off_unless_switched_on(tmp_path, monkeypatch):
+    for key in ("CRICKETMIND_SCHEDULE", "CRICKETMIND_REFRESH_AT"):
+        monkeypatch.delenv(key, raising=False)
+    missing = tmp_path / "missing.env"
+    assert load_settings(missing).schedule is False
+    monkeypatch.setenv("CRICKETMIND_SCHEDULE", "on")
+    monkeypatch.setenv("CRICKETMIND_REFRESH_AT", "05:30")
+    settings = load_settings(missing)
+    assert settings.schedule is True and settings.refresh_at == "05:30"
+
+
+def test_the_scheduler_gets_every_job(tmp_path):
+    settings = dataclasses.replace(
+        load_settings(tmp_path / "missing.env"),
+        jobs=tmp_path / "jobs.db",
+        snapshots=tmp_path / "snapshots",
+        traces=tmp_path / "traces",
+        monitor=tmp_path / "monitor",
+        briefs=tmp_path / "briefs",
+    )
+    scheduler = scheduler_for(settings, fake_container(tmp_path / "fake"))
+    names = []
+    for job in scheduler.get_jobs():
+        names.append(job.id)
+    assert sorted(names) == ["monitor", "refresh"]
+    assert not scheduler.running  # the app starts it (Day 126)
 
 
 @pytest.mark.skipif(not DATABASE.exists(), reason="the local database is not here")

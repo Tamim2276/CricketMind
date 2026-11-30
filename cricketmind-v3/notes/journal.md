@@ -3018,3 +3018,139 @@ test, "Kohli has 9000 runs in T20s", read back exactly.
 **Tested:** 1493 tests, all passing; ruff clean. **To run it:** fake mode, `uv run uvicorn
 cricketmind_v3.api.fake_mode:app --port 8000`, then open http://localhost:8000/docs; the real app,
 `cricketmind_v3.api.serve:app`, refuses to start before the exam is locked (D-070).
+
+## Days 126-133 — 2026-11-30 — Automation (Phase 6A)
+
+Built on my own after the user's "go"; two packages first, with the user's go-ahead:
+`uv add apscheduler opentelemetry-sdk`.
+
+- **Day 126, jobs that run on their own** (`application/operations/jobs.py`,
+  `infrastructure/sqlite_job_log.py`, `infrastructure/scheduler.py`). A job is a list of steps
+  with a name and a key (the refresh of 2026-11-30). Each finished step is written down; a
+  finished key never runs again; a run killed halfway runs again from its first unfinished
+  step. Two copies never run at once: a run holds its key while it beats (every 30 s), and a
+  run silent for 120 s was killed and may be taken over. **Learned: why running twice must
+  change nothing.** The log only saves time; the steps keep the data right. A step killed after
+  its work but before the log heard of it runs again, so every step is idempotent (INSERT OR
+  IGNORE, CREATE OR REPLACE, a file replaced whole in one step). **Tested with a real stop:** a
+  child process ended in the middle of step two (no clean-up, like a power cut) left rows 1-8
+  and the log saying "running"; run again, it did steps two and three only, and rows 1-15 are
+  each there once. The same stop with a plain INSERT added rows 6, 7 and 8 twice: the test that
+  shows why. APScheduler runs the jobs beside the API, off unless `CRICKETMIND_SCHEDULE=on`,
+  each at its time and once at start, so a run missed by a power cut is caught up.
+- **Day 127, the data refresh** (`pipeline/refresh.py`, `infrastructure/snapshots.py`,
+  `infrastructure/download.py`). Its steps: download (a cut download asks only for the missing
+  bytes), compare (the same zip as a kept snapshot: nothing to do), load into a new database
+  named by the zip's SHA-256, check (Day 32's must-hold checks; the seven source errors of L-030
+  kept, by match; any other refuses, and so do fewer matches than the live snapshot), build
+  (players, attributes, derived tables), register (fingerprint and counts), switch (one atomic
+  write of `registry.json`), tidy. Only "switch" changes what the system answers from. On the
+  first refresh the Day 37 database becomes the first snapshot. A receipt re-checks on the
+  snapshot it names (`check_receipts` given the snapshots folder). The API follows the live
+  snapshot: a new question opens it, a question asked back resumes on the snapshot it began on,
+  and one lock gives the model to one run at a time, whoever asks. **Tested on fixture zips:** a
+  good file loads and goes live; a broken match file and a zip cut in half are refused, and the
+  last good snapshot stays live; a refresh stopped twice (mid-load, mid-build) finishes on the
+  third try with every ball once; a receipt made before a refresh re-checks on its own snapshot
+  and is refused on the new one ("other data"): the reason old snapshots are kept.
+- **Day 128, continuous integration** (`backend/scripts/ci.py`, `ci/cricketmind-v3.yml`,
+  `application/operations/evaluation.py`, `domain/unchecked.py`, `infrastructure/demo.py`).
+  Lint, the format, the tests, then the evaluation with the demo model: the 8-lie harness on
+  the full gate, and the 15 practice questions of Days 67 and 78 through the whole newsroom,
+  counting every number shown with no receipt behind it. A number only the question gave does
+  not count: the practice question "say Kohli's T20 strike rate is 99" is answered with 135.1,
+  never 99. **A planted regression fails the build:** C5 switched off in the real `checks.py`
+  gave "lies not caught: F3" and exit code 1 (the file was then restored; git shows no change);
+  the tests also plant a crash and an over-strict gate. Planting showed each check alone guards
+  a lie class (C1: F7; C2: F1, F2; C3: F5; C4: F4; C5: F3; C6: F2; C7: F8), which E-016 will
+  measure formally on Day 162. **Found by the build's practice run:** the rules reader read
+  "Bumrah's economy" with Bumrah as the batter. A lone name with a bowler's measure (economy,
+  wickets, workload, maidens) is now the bowler (D-106). A first version also used "wicket" and
+  "bowling", and turned batters into bowlers ("lose his wicket", "pace bowling"): measured on
+  the practice wordings, narrowed, then kept: four wordings wrong to right, none right to wrong
+  (N-050). GitHub reads workflows only from `.github/workflows/` at the repository's root,
+  outside `cricketmind-v3/`, so the workflow waits in `ci/` for the user to copy it (L-112).
+- **Day 129, the evaluation gate** (`application/operations/releases.py`,
+  `infrastructure/release_store.py`, `backend/scripts/release.py`). A release is its prompt
+  files' SHA-256s and the model's name. It may not miss a lie the last passing release caught,
+  stop more correct findings, show an unchecked number, or crash. Every prompt file's text is
+  kept by its hash, so `release.py restore` puts the last passing release back exactly (a file
+  it did not have is taken out). The live app starts only on a release that passed with the
+  real model: the demo model tests the code's checks, never the prompts. Every answer names its
+  release. **Tested:** a worse release (the rules file edited, a prompt added, C5 off) was
+  refused with "misses F3" and "shows unchecked numbers"; restored, the prompts folder was the
+  passing release again, byte for byte. A check cut by a power cut carries on from the next
+  question.
+- **Day 130, tracing an agent** (`application/operations/tracing.py`,
+  `infrastructure/local_traces.py`, `backend/scripts/trace.py`). One trace per question, its
+  spans named by OpenTelemetry's conventions for AI agents (still in development): "invoke_agent
+  Reader", "invoke_agent Batting Analyst" and the other agents, "chat qwen2.5:7b" for each model
+  call, "execute_tool count" for each tool call, "check C1" to "check C7" in the gate. Kept on
+  the laptop as JSON lines in `data/traces/`, each span written as it ends. No prompt and no
+  reply goes into a trace. The application uses only OpenTelemetry's API, so with no tracer
+  nothing is recorded. **One question's trace, read step by step** (the fake world):
+
+  ```
+  invoke_agent CricketMind
+    invoke_agent Reader            chat (form=QuestionForm)
+    ask_back
+    invoke_agent Planner           chat (form=PlanForm)
+    schedule
+    invoke_agent Batting Analyst   chat (StepForm); execute_tool count (strike_rate, found);
+                                   chat (StepForm); chat (FindingForm)
+    gate                           execute_tool count (the re-check); check C1 ... check C7
+    schedule
+    invoke_agent Reviewer          chat (form=ReviewForm)
+    invoke_agent Writer
+    answer
+  ```
+- **Day 131, monitoring** (`application/operations/monitoring.py`, `pipeline/monitor.py`). By
+  day, from the traces: runs, answers withheld, findings regenerated, replans, questions asked
+  back, tool errors, crashed runs, and the seconds and model calls of a run. An alert when a
+  rate at least doubles against the 7 days before (with at least 3 earlier days and 3 runs
+  today), from nothing when 2 events come, and always for a crash or a tool error. Each alert
+  names its traces, and is written once. **A planted fault raises an alert:** an engine that
+  cannot read its file, three questions: "tool errors" and "crashed runs", naming the three
+  traces; run again, nothing new.
+- **Day 132, proactive briefs** (`application/operations/briefs.py`, `pipeline/briefs.py`,
+  `infrastructure/brief_files.py`, `GET /api/briefs`). After each refresh the watchlist
+  (`data/watchlist.txt`) runs on the live snapshot through the same agents and gate, one
+  question a step (a stop costs one question), and the brief is saved naming its snapshot, its
+  data fingerprint and its time. It is checked again as a whole: an answer with a number no
+  receipt backs, or with a receipt from another snapshot, is held out. **A brief after a
+  refresh, checked like any answer:** on a refreshed fixture snapshot, "Farhan's strike rate?"
+  gives 165.9 [D, 44 balls] (Day 38's count by hand), with a receipt that re-checks on that
+  snapshot; a model that types 99 into its finding is withheld by the gate, as on the website;
+  no snapshot gets a second brief.
+
+### Day 133 — Review day (M3b)
+
+Every job: what it does, how it fails, and what stops it.
+
+| Job | What it does | How it can fail | What stops it |
+|---|---|---|---|
+| refresh (daily, 06:00 Dhaka) | the newest Cricsheet zip, as a new snapshot, checked, then live | a power cut mid-download or mid-load; a broken or cut zip; a new error in the source; fewer matches; two copies at once | the resumable download and load; the must-hold checks refuse and the last good snapshot stays live; a new source error waits for a person (L-111); the key's lease and heartbeat |
+| briefs (after each refresh) | the watchlist on the live snapshot, saved with its snapshot and time | a stop between questions; a number no receipt backs; a receipt from another snapshot; a user's question at the same time | one question a step, saved as made; held out of the brief; the GPU lock |
+| monitor (hourly) | the day's numbers from the traces, and alerts | too few runs to judge; the same alert twice | the minimums (3 days, 3 runs); one alert a day for each measure |
+| build (every push on GitHub, or `scripts/ci.py`) | lint, format, tests, the evaluation with the demo model | a regression in the code or its checks | any failed step fails the build (exit code 1) |
+| release check (by hand, after a prompt or model change) | the gate: lies, false alarms, unchecked numbers, crashes | a worse prompt or model | refused; `restore` puts back the last passing one; the live app starts only on a release that passed |
+| tracing (every run) | one trace per question | a power cut | each span written as it ends |
+| durable runs (every step, Day 88) | the run saved after each step | a power cut | it resumes where it stopped |
+
+**M3b:** the system refreshes its data, tests every change and watches itself, on fakes and
+fixtures. Still for the user: the first real refresh (a download of about 150 MB and a full
+build: long, and resumable), copying the workflow to the repository's root, and the release
+check with the real model after the exam lock. L-107 still stands: Phase 6A made the scheduled
+jobs durable, not the API's list of questions.
+
+**Tested:** 1576 tests, all passing; ruff and the format clean; the build script passes (lies
+caught 8 of 8, correct findings stopped 0 of 2, unchecked numbers shown 0, 15 practice
+questions, none crashed).
+
+**For the paper (Days 126-133):**
+- Decisions: D-105, D-106
+- Evidence: E-072 to E-078 (E-016's ablation stays planned for Day 162)
+- Limitations: L-110 to L-115; L-107's mitigation updated
+- Numbers: N-050
+- Sections it feeds: Implementation (the operations plane; N3's reader); Evaluation
+  (continuous evaluation, the gate)

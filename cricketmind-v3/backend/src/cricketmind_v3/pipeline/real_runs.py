@@ -21,6 +21,12 @@ from cricketmind_v3.application.fixed_workflow.build import build_graph
 from cricketmind_v3.application.fixed_workflow.context import GraphContext
 from cricketmind_v3.application.newsroom.build import build_newsroom, run_config
 from cricketmind_v3.application.newsroom.context import NewsroomContext
+from cricketmind_v3.application.operations.tracing import (
+    TracedLLM,
+    TracedSource,
+    Tracing,
+    record_outcome,
+)
 from cricketmind_v3.domain.faith.gate import MAX_REGENERATIONS, Context
 from cricketmind_v3.domain.faith.gazetteer import cricket_gazetteer, gate_gazetteer
 from cricketmind_v3.domain.names import name_list
@@ -78,6 +84,18 @@ def read_questions(path: Path) -> list[str]:
         line = line.strip()
         if line and not line.startswith("#"):
             questions.append(line)
+    return questions
+
+
+# the practice questions the build and the evaluation gate run (Days 128-129)
+PRACTICE = Path(__file__).resolve().parents[4] / "thesis" / "practice"
+PRACTICE_FILES = ("day67_questions.txt", "day78_questions.txt")
+
+
+def practice_questions() -> list[str]:
+    questions = []
+    for name in PRACTICE_FILES:
+        questions.extend(read_questions(PRACTICE / name))
     return questions
 
 
@@ -210,18 +228,24 @@ def whole_graph(question: str, context: GraphContext, say=print) -> dict:
 # Architecture v5 (Days 96, 97): the newsroom on the real data
 
 
-def newsroom_context(db, llm) -> NewsroomContext:
+def newsroom_context(db, llm, tracer=None, model: str = "") -> NewsroomContext:
     """Everything the newsroom needs, on the real database: the same registers and
     names as Version 4's, the engines as its tools, the specialists' and the audiences'
-    voices."""
+    voices. Given a tracer, every step is kept as a span (Day 130)."""
     fixed = live_context(db, llm)
     audiences = {}
     for agent, spec in fixed.specs.items():
         if spec.allowed:  # the Explainer is not an audience (Day 90)
             audiences[agent] = spec.voice
+    tracing = None
+    engines = fixed.engines
+    if tracer is not None:
+        tracing = Tracing(tracer, model)
+        llm = TracedLLM(llm, tracing, model)
+        engines = TracedSource(engines, tracing)
     return NewsroomContext(
         llm=llm,
-        engines=fixed.engines,
+        engines=engines,
         names=fixed.names,
         gate_names=fixed.gate_names,
         players=fixed.players,
@@ -230,6 +254,7 @@ def newsroom_context(db, llm) -> NewsroomContext:
         voices=read_specialist_voices(),
         audiences=audiences,
         rules=fixed.rules,
+        tracing=tracing,
     )
 
 
@@ -247,16 +272,21 @@ def newsroom_run(
     saver = make_checkpointer(saved)
     graph = build_newsroom(checkpointer=saver, voices=context.voices)
     config = run_config(thread_of(question))
+    tracing = context.tracing
+    if tracing is None:
+        tracing = Tracing()  # records nothing
     try:
-        if graph.get_state(config).next:
-            state = graph.invoke(None, config, context=context, durability="sync")
-        else:
-            state = graph.invoke(
-                {"question": question, "clip": None},
-                config,
-                context=context,
-                durability="sync",
-            )
+        with tracing.question(thread_of(question), question) as root:
+            if graph.get_state(config).next:
+                state = graph.invoke(None, config, context=context, durability="sync")
+            else:
+                state = graph.invoke(
+                    {"question": question, "clip": None},
+                    config,
+                    context=context,
+                    durability="sync",
+                )
+            record_outcome(root, state, "__interrupt__" in state)
     finally:
         close_checkpointer(saver)
     say(f"\n{question}\n{state['answer']}")

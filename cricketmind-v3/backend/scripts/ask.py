@@ -13,6 +13,7 @@ import duckdb
 
 from cricketmind_v3.application.fixed_workflow.build import build_graph
 from cricketmind_v3.infrastructure.langchain_llm import LangChainLLM
+from cricketmind_v3.infrastructure.local_traces import local_tracer
 from cricketmind_v3.pipeline.lock_exam import require_locked_exam
 from cricketmind_v3.pipeline.real_runs import (
     live_context,
@@ -33,7 +34,9 @@ def main(database: str, model: str, question: str, *flags: str) -> None:
         )
         print(state["answer"])
     else:
-        newsroom_run(question, newsroom_context(db, llm), SAVED)
+        tracer, provider = local_tracer(SAVED.parent / "traces")  # Day 130
+        newsroom_run(question, newsroom_context(db, llm, tracer, model), SAVED)
+        provider.shutdown()
     db.close()
 
 

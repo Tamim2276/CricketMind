@@ -33,18 +33,31 @@ def receipts_of(
 
 
 def check_with_receipts(
-    finding: Finding, source: FactSource | None, context: Context
+    finding: Finding,
+    source: FactSource | None,
+    context: Context,
+    tracing=None,
 ) -> tuple[list[Failure], dict[tuple[str, str], Receipt]]:
     """What the gate does with one finding (Day 74): ask the engines again once, keep the
     receipts, run the seven checks. With no engines nothing is re-checked, so C2 stops
-    every number: fail closed."""
+    every number: fail closed. Traced (Day 130), each check is its own span."""
     facts = {}
     receipts = {}
     if source is not None:
         facts = recompute(finding, source)
         receipts = receipts_of(finding, facts)
     checked = dataclasses.replace(context, facts=facts)
-    return run_checks(finding, checked, ALL_CHECKS), receipts
+    if tracing is None:
+        return run_checks(finding, checked, ALL_CHECKS), receipts
+    failures = []
+    for check in ALL_CHECKS:
+        name = check.__name__.removeprefix("check_").upper()  # check_c4 -> C4
+        attributes = {"cricketmind.check": name, "gen_ai.agent.name": finding.agent}
+        with tracing.span(f"check {name}", attributes) as span:
+            found = run_checks(finding, checked, (check,))
+            span.set_attribute("cricketmind.check.passed", not found)
+        failures.extend(found)
+    return failures, receipts
 
 
 def faith_check(

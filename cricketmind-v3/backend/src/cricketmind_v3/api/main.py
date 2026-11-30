@@ -8,6 +8,8 @@
     GET  /api/reports/{id}            one saved answer, exactly as it was shown
     POST /api/clips                   a video clip, checked for its type and size
     GET  /api/players?q=koh           names for the question box's autocomplete
+    GET  /api/briefs                  the latest checked briefs (Day 132)
+    GET  /api/briefs/{snapshot}       one snapshot's brief
     GET  /api/health                  is it up?
 
 The app is made by a factory, so a test can hand it a Container of fakes (Day 116).
@@ -16,6 +18,7 @@ The app is made by a factory, so a test can hand it a Container of fakes (Day 11
 import logging
 import re
 import uuid
+from contextlib import asynccontextmanager
 from importlib.metadata import PackageNotFoundError, version
 from typing import Annotated
 
@@ -27,6 +30,7 @@ from starlette.exceptions import HTTPException
 
 from cricketmind_v3.api.jobs import JobError, JobStore, out_of
 from cricketmind_v3.api.schemas import (
+    BriefOut,
     ClipOut,
     ErrorBody,
     ErrorOut,
@@ -49,6 +53,7 @@ CLIP_KINDS = {  # what a clip may be: its type, and the ending it is saved with
     "video/x-matroska": ".mkv",
 }
 CLIP_ID = re.compile(r"^[0-9a-f]{12}\.(mp4|mov|avi|mkv)$")
+SNAPSHOT_ID = re.compile(r"^[0-9a-f]{12}$")  # a snapshot is named by its zip's SHA-256
 CHUNK = 1024 * 1024
 CODES = {
     400: "bad_request",
@@ -91,6 +96,22 @@ def error(status: int, message: str, detail: list[str] | None = None) -> JSONRes
     return JSONResponse(status_code=status, content=body.model_dump())
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """The scheduler starts with the app and stops with it (Day 126); at the end the
+    worker stops and every file is closed (on Windows an open file stays locked)."""
+    scheduler = app.state.container.scheduler
+    if scheduler is not None:
+        scheduler.start()
+    try:
+        yield
+    finally:
+        if scheduler is not None:
+            scheduler.shutdown(wait=False)
+        app.state.jobs.shut()
+        app.state.container.close()
+
+
 def create_app(container: Container | None = None) -> FastAPI:
     if container is None:
         from cricketmind_v3.api.settings import load_settings
@@ -103,6 +124,7 @@ def create_app(container: Container | None = None) -> FastAPI:
         title="CricketMind",
         version=app_version(),
         description="Checked cricket answers: every number from code, with its receipt.",
+        lifespan=lifespan,
     )
     app.state.container = container
     app.state.jobs = JobStore(container)
@@ -281,3 +303,41 @@ def _routes(app: FastAPI) -> None:
                 )
             )
         return found
+
+    @app.get("/api/briefs", response_model=list[BriefOut])
+    def briefs(
+        container: Wiring,
+        limit: int = Query(default=10, ge=1, le=50),
+    ) -> list[BriefOut]:
+        """Day 132: the latest finished briefs, newest first."""
+        if container.briefs is None:
+            return []
+        found = []
+        for brief in container.briefs.all()[:limit]:
+            found.append(brief_out(brief))
+        return found
+
+    @app.get("/api/briefs/{snapshot}", response_model=BriefOut)
+    def brief(snapshot: str, container: Wiring) -> BriefOut:
+        found = None
+        if container.briefs is not None and SNAPSHOT_ID.match(snapshot):
+            found = container.briefs.get(snapshot)
+        if found is None:
+            raise HTTPException(404, f"no brief for snapshot {snapshot}")
+        return brief_out(found)
+
+
+def brief_out(brief: dict) -> BriefOut:
+    """A saved brief as the API shows it: its answers in the watchlist's order."""
+    items = []
+    for number in range(1, len(brief["questions"]) + 1):
+        item = brief["items"].get(str(number))
+        if item is not None:
+            items.append(item)
+    return BriefOut(
+        snapshot=brief["snapshot"],
+        data=brief["data"],
+        started=brief["started"],
+        finished=brief["finished"],
+        items=items,
+    )

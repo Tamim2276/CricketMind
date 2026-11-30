@@ -28,3 +28,4 @@ class NewsroomContext:
     shortlist: Shortlist | None = None
     data_begins: str = "2003"
     cards: CardReader | None = None  # reads a stat card (Day 111)
+    tracing: object | None = None  # this run's spans (Day 130); None: nothing recorded

@@ -30,6 +30,10 @@ BALLS = ("ball", "balls", "delivery", "deliveries")
 AGAINST = ("against", "vs", "v", "versus", "facing")  # the name after it bowls
 SAME_SIDE = ("or", "and")  # "against Bumrah or Starc": Starc bowls too
 WOMEN = ("women", "womens")
+# a measure only a bowler has: one name and one of these, and the name is the bowler
+# ("Bumrah's economy"; found by the build's practice run, Day 128). Not "wicket",
+# "bowling" or "bowled": a batter loses his wicket, and faces pace bowling.
+BOWLING = ("economy", "wickets", "workload", "maidens")
 
 
 def read_by_rules(question: str, names: dict[str, list[Entry]]) -> CricketSubject:
@@ -71,7 +75,16 @@ def read_by_rules(question: str, names: dict[str, list[Entry]]) -> CricketSubjec
     for word in words:
         if word in WOMEN:
             fields["gender"] = "female"
+    if "player" in fields and "bowler" not in fields and _says_bowling(words):
+        fields["bowler"] = fields.pop("player")
     return CricketSubject(**fields)
+
+
+def _says_bowling(words: list[str]) -> bool:
+    for word in words:
+        if word in BOWLING:
+            return True
+    return False
 
 
 def _fill(fields: dict, names: tuple[str, ...], value: str) -> None:

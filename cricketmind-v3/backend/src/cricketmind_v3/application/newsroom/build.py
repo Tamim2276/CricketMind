@@ -7,7 +7,10 @@ Every loop is bounded: questions asked back, plans, rounds, tool calls, tries, a
 of model calls (I6). The tools and the specialists are checked when it is built (I2).
 """
 
+import inspect
+
 from langgraph.graph import END, START, StateGraph
+from langgraph.runtime import Runtime
 
 from cricketmind_v3.application.control.planner import MAX_PLANS
 from cricketmind_v3.application.evidence.engine_source import ENGINE_VERSIONS
@@ -16,7 +19,7 @@ from cricketmind_v3.application.newsroom.context import NewsroomContext
 from cricketmind_v3.application.newsroom.state import NewsroomState
 from cricketmind_v3.domain.registry import RegistryError
 from cricketmind_v3.domain.render import METRICS
-from cricketmind_v3.domain.specialists import check_specialists
+from cricketmind_v3.domain.specialists import SPECIALISTS, check_specialists
 from cricketmind_v3.domain.tools import check_tools
 
 
@@ -59,18 +62,60 @@ def check_the_newsroom(voices: dict[str, str] | None = None) -> None:
         raise RegistryError("; ".join(problems))
 
 
+# each step's span (Day 130): the agents by OpenTelemetry's "invoke_agent" convention
+AGENTS = {
+    "read": "Reader",
+    "plan": "Planner",
+    "reviewer": "Reviewer",
+    "write": "Writer",
+}
+
+
+def span_of(name: str, given) -> tuple[str, dict]:
+    """A step's span name and attributes: an agent's turn, or a step done by code."""
+    agent = AGENTS.get(name)
+    if name == "specialist":
+        agent = SPECIALISTS[given["job"].task.specialist].name
+    if agent is None:
+        return name, {"cricketmind.step": name}
+    attributes = {"gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": agent}
+    return f"invoke_agent {agent}", attributes
+
+
+def traced(name: str, node):
+    """The node, inside a span when the run is traced."""
+    takes_runtime = "runtime" in inspect.signature(node).parameters
+
+    def run(given, runtime: Runtime[NewsroomContext]):
+        tracing = None
+        if runtime.context is not None:
+            tracing = runtime.context.tracing
+        if tracing is None:
+            if takes_runtime:
+                return node(given, runtime)
+            return node(given)
+        span_name, attributes = span_of(name, given)
+        with tracing.node(span_name, attributes):
+            if takes_runtime:
+                return node(given, runtime)
+            return node(given)
+
+    run.__name__ = name
+    return run
+
+
 def build_newsroom(checkpointer=None, voices: dict[str, str] | None = None):
     check_the_newsroom(voices)
     graph = StateGraph(NewsroomState, context_schema=NewsroomContext)
-    graph.add_node("read", nodes.read)
-    graph.add_node("ask_back", nodes.ask_back)
-    graph.add_node("plan", nodes.plan)
-    graph.add_node("schedule", nodes.schedule)
-    graph.add_node("specialist", nodes.specialist)
-    graph.add_node("gate", nodes.gate)
-    graph.add_node("reviewer", nodes.reviewer)
-    graph.add_node("write", nodes.write)
-    graph.add_node("answer", nodes.answer)
+    graph.add_node("read", traced("read", nodes.read))
+    graph.add_node("ask_back", traced("ask_back", nodes.ask_back))
+    graph.add_node("plan", traced("plan", nodes.plan))
+    graph.add_node("schedule", traced("schedule", nodes.schedule))
+    graph.add_node("specialist", traced("specialist", nodes.specialist))
+    graph.add_node("gate", traced("gate", nodes.gate))
+    graph.add_node("reviewer", traced("reviewer", nodes.reviewer))
+    graph.add_node("write", traced("write", nodes.write))
+    graph.add_node("answer", traced("answer", nodes.answer))
 
     graph.add_edge(START, "read")
     graph.add_edge("read", "ask_back")
