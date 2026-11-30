@@ -28,7 +28,10 @@ from cricketmind_v3.domain.readback import read_back
 from cricketmind_v3.domain.render import render
 from cricketmind_v3.domain.roster import ROSTER
 from cricketmind_v3.domain.shot_dna import stub_shot_dna
-from cricketmind_v3.infrastructure.checkpoints import make_checkpointer
+from cricketmind_v3.infrastructure.checkpoints import (
+    close_checkpointer,
+    make_checkpointer,
+)
 from cricketmind_v3.infrastructure.duckdb_engines import engines_on
 from cricketmind_v3.infrastructure.duckdb_repo import DuckDBDeliveryRepository
 from cricketmind_v3.infrastructure.prompt_files import (
@@ -241,17 +244,21 @@ def newsroom_run(
     """Day 96: the newsroom on one question, saved after every step, and what each part
     did: the plan, every tool call, every try, the checks, the cost."""
     started = time.time()
-    graph = build_newsroom(checkpointer=make_checkpointer(saved), voices=context.voices)
+    saver = make_checkpointer(saved)
+    graph = build_newsroom(checkpointer=saver, voices=context.voices)
     config = run_config(thread_of(question))
-    if graph.get_state(config).next:
-        state = graph.invoke(None, config, context=context, durability="sync")
-    else:
-        state = graph.invoke(
-            {"question": question, "clip": None},
-            config,
-            context=context,
-            durability="sync",
-        )
+    try:
+        if graph.get_state(config).next:
+            state = graph.invoke(None, config, context=context, durability="sync")
+        else:
+            state = graph.invoke(
+                {"question": question, "clip": None},
+                config,
+                context=context,
+                durability="sync",
+            )
+    finally:
+        close_checkpointer(saver)
     say(f"\n{question}\n{state['answer']}")
     task = state.get("task")
     turns = []

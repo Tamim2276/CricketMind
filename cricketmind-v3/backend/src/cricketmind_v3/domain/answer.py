@@ -143,17 +143,24 @@ def _held_back(withheld: tuple[Withheld, ...]) -> list[str]:
     return lines
 
 
-def receipt_lines(findings: tuple[Finding, ...], receipts: dict) -> list[str]:
-    """How to make each number shown again (D-052). One number said twice, one receipt."""
+def receipts_shown(findings: tuple[Finding, ...], receipts: dict) -> list[Receipt]:
+    """The receipt of each number shown (D-052), in order. One number said twice, one
+    receipt. The web API sends these as data (Day 114)."""
     seen = []
-    lines = []
     for finding in findings:
         for claim in finding.claims:
             receipt = receipts.get((finding.agent, claim.id))
             if receipt is None or receipt in seen:
                 continue
             seen.append(receipt)
-            lines.append(_receipt_line(receipt))
+    return seen
+
+
+def receipt_lines(findings: tuple[Finding, ...], receipts: dict) -> list[str]:
+    """How to make each number shown again, one line each."""
+    lines = []
+    for receipt in receipts_shown(findings, receipts):
+        lines.append(_receipt_line(receipt))
     if lines:
         lines.insert(0, "Receipts:")
     return lines
@@ -186,31 +193,81 @@ class NewsroomParts:
     unfinished: tuple[str, ...] = ()  # what a budget stopped (I9)
 
 
-def newsroom_answer(parts: NewsroomParts) -> str:
-    """The read-back first; the test of a judgment; the report; who found nothing; what
-    was withheld; what a budget stopped; and a receipt for every number shown."""
-    lines = [read_back(parts.reading)]
-    if parts.reading.kind == "cant_check":
-        lines.append(cant_check_answer(parts.reading))
-        return "\n".join(lines)
-    lines.extend(_the_judgment(Parts(reading=parts.reading, verified=parts.verified)))
+@dataclass(frozen=True, kw_only=True)
+class Sections:
+    """The answer's parts, kept apart: the text answer joins them, and the web API sends
+    them as data (Day 114), so the two can never say different things."""
+
+    read_back: str
+    judgment: str | None  # the test of a judgment the question held
+    body: str  # the report, or why nothing is shown
+    found_nothing: tuple[str, ...]  # one line for each specialist that found no fact
+    withheld: tuple[str, ...]  # one line for each finding held back
+    unfinished: tuple[str, ...]  # what a budget stopped
+    receipts: tuple[Receipt, ...]
+
+
+def newsroom_sections(parts: NewsroomParts) -> Sections:
+    reading = parts.reading
+    if reading.kind == "cant_check":
+        return Sections(
+            read_back=read_back(reading),
+            judgment=None,
+            body=cant_check_answer(reading),
+            found_nothing=(),
+            withheld=(),
+            unfinished=(),
+            receipts=(),
+        )
+    judged = _the_judgment(Parts(reading=reading, verified=parts.verified))
     if parts.report is not None and parts.report.text:
-        lines.append(parts.report.text)
+        body = parts.report.text
     elif parts.found_nothing and not parts.withheld:
-        lines.append(NOBODY_FOUND)
+        body = NOBODY_FOUND
     else:
-        lines.append(NOTHING_PASSED)
+        body = NOTHING_PASSED
+    nothing = []
     for who in parts.found_nothing:
-        lines.append(f"{specialist_name(who)}: no fact for this question was found.")
+        nothing.append(f"{specialist_name(who)}: no fact for this question was found.")
+    held = []
     for each in parts.withheld:
         if each.agent == PREMISE_AGENT:
             continue  # the test of a judgment has its own line
         checks = ", ".join(each.checks)
         name = specialist_name(each.agent)
-        lines.append(f"Withheld: {name}: its words did not pass {checks}.")
+        held.append(f"Withheld: {name}: its words did not pass {checks}.")
+    stopped = []
     for what in parts.unfinished:
-        lines.append(f"Not finished: {what}.")
-    lines.extend(receipt_lines(parts.verified, parts.receipts or {}))
+        stopped.append(f"Not finished: {what}.")
+    judgment = None
+    if judged:
+        judgment = judged[0]
+    return Sections(
+        read_back=read_back(reading),
+        judgment=judgment,
+        body=body,
+        found_nothing=tuple(nothing),
+        withheld=tuple(held),
+        unfinished=tuple(stopped),
+        receipts=tuple(receipts_shown(parts.verified, parts.receipts or {})),
+    )
+
+
+def newsroom_answer(parts: NewsroomParts) -> str:
+    """The read-back first; the test of a judgment; the report; who found nothing; what
+    was withheld; what a budget stopped; and a receipt for every number shown."""
+    sections = newsroom_sections(parts)
+    lines = [sections.read_back]
+    if sections.judgment is not None:
+        lines.append(sections.judgment)
+    lines.append(sections.body)
+    lines.extend(sections.found_nothing)
+    lines.extend(sections.withheld)
+    lines.extend(sections.unfinished)
+    if sections.receipts:
+        lines.append("Receipts:")
+        for receipt in sections.receipts:
+            lines.append(_receipt_line(receipt))
     return "\n".join(lines)
 
 

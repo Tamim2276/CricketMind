@@ -2,6 +2,7 @@
 the practice sets the plan asks for. Every claim is made up."""
 
 import json
+from pathlib import Path
 
 import pytest
 from langgraph.types import Command
@@ -85,9 +86,20 @@ def test_a_misread_card_is_corrected_at_the_confirmation(tmp_path):
 
 
 def test_tesseract_refuses_when_it_is_not_installed(monkeypatch):
-    monkeypatch.setattr(tesseract_cards.shutil, "which", lambda name: None)
+    monkeypatch.setattr(tesseract_cards, "find_tesseract", lambda: None)
     with pytest.raises(CardError, match="not installed"):
         TesseractCardReader().read("card.png")
+
+
+CARD = Path(__file__).resolve().parents[1] / "fixtures" / "cards" / "kohli_card.png"
+
+
+@pytest.mark.skipif(
+    tesseract_cards.find_tesseract() is None, reason="Tesseract is not installed"
+)
+def test_tesseract_reads_a_real_card():
+    # a card drawn by Windows for this test: the text below, in Arial
+    assert TesseractCardReader().read(str(CARD)) == "Kohli has 9000 runs in T20s"
 
 
 def test_the_practice_sets_are_the_size_the_plan_asks():

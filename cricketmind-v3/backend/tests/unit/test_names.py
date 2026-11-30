@@ -271,3 +271,21 @@ def test_a_shared_name_is_listed_by_register_id_for_c6():
         "b2b2b2b2": ("Imran Khan", "Khan"),
         "V Kohli": ("Kohli",),
     }
+
+
+# Day 122: autocomplete, on half-typed names
+
+
+def test_names_starting_finds_half_typed_names_most_played_first():
+    from cricketmind_v3.domain.names import names_starting
+
+    players = [
+        Player(person_id="1", name="V Kohli", aliases=("Virat Kohli",), matches=600),
+        Player(person_id="2", name="K Kohli", matches=5),
+        Player(person_id="3", name="RG Sharma", aliases=("Rohit Sharma",), matches=550),
+    ]
+    found = names_starting("koh", players)
+    assert [player.name for player in found] == ["V Kohli", "K Kohli"]
+    assert [player.name for player in names_starting("vir", players)] == ["V Kohli"]
+    assert names_starting("k", players) == []  # one letter is too few
+    assert len(names_starting("koh", players, limit=1)) == 1

@@ -2968,3 +2968,53 @@ run (the exam and CricClaims are not locked).
 maidens a batter played out, and that measure is not on the menu: Stat Review says Can't review for
 it today (L-104). The gap is for the Day 220 rule (each new measure: a registry row, an engine, a
 hand-checked test). **Tested:** 1467 tests, all passing; ruff clean.
+
+## The installs — 2026-11-30
+
+Asked to do them myself. **Python:** `uv add fastapi uvicorn langgraph-checkpoint-sqlite sqlmodel
+python-multipart` (the last two for Days 120 and 121). FastAPI had not reached the project's own
+environment before, so it went in here. With the SQLite package in, saved runs switch to SQLite by
+themselves (Day 88); every durability test passed on it, the power cut included; each run now
+closes its connection, or Windows keeps the file locked. **Tesseract 5.4** by winget (UB Mannheim's
+build). Its install folder holds English only and needs an administrator to add a language, so the
+Bengali model (tesseract-ocr/tessdata_fast) and a copy of the English one sit in `models/tessdata/`
+(git-ignored), and the adapter points Tesseract there. **Checked:** a card drawn by Windows for the
+test, "Kohli has 9000 runs in T20s", read back exactly.
+
+## Days 114-125 — 2026-11-30 — The web API (Phase 6)
+
+- **Day 114, the contract** (`api/schemas.py`): an answer goes out as its parts (the read-back, the
+  test of a judgment, the report, what was not found, withheld or unfinished, and every receipt as
+  data) and the run as its plan and steps. To make sure the text answer and the API can never say
+  different things, `domain/answer.py` now builds the answer's sections once, and both use them.
+- **Day 115, the app factory and settings** (`api/main.py`, `api/settings.py`): settings from the
+  environment or `backend/.env`, never committed (`.env.example` lists them); `GET /api/health`.
+- **Day 116, the composition root** (`infrastructure/container.py`): the registers load once; each
+  run gets a fresh context with its own cursors (D-082); tests hand the app a container of fakes.
+  **Checked on the real data:** 13,741 players, and Kohli's T20I strike rate with its receipt.
+- **Days 117-118, questions as jobs** (`api/jobs.py`): POST gives a job id at once (`?wait=true`
+  answers while you wait); one worker, so one model run at a time (one GPU); a question asked back
+  pauses the job, and `POST /api/queries/{id}/reply` resumes it from its saved state.
+- **Day 119, the run live** (Server-Sent Events): the reading, the plan, each round, each
+  specialist's tool calls, the checks, the review, the report; a dropped stream picks up from its
+  last event (`Last-Event-ID`).
+- **Day 120, saved reports** (`infrastructure/sqlite_reports.py`, SQLModel): every answer saved
+  whole, `GET /api/history`, `GET /api/reports/{id}`.
+- **Day 121, uploads**: a video type and a matching name, read in pieces, refused past the size
+  limit with nothing half-written kept; a clip id cannot reach outside the clips folder.
+- **Day 122, autocomplete**: `GET /api/players?q=koh`.
+- **Day 123, one error format** for 404, 409, 413, 415, 422 and 500; a crash says nothing of its
+  insides.
+- **Day 124, security**: CORS for the dev site only; a question is 1 to 500 characters, and **found
+  by a test:** a question of spaces alone was let in (now refused); `.env` never committed.
+- **Day 125, the review**: `docs/api/openapi.json` exported from the code; a **fake mode**
+  (`api/fake_mode.py`: made-up engines and a demo model that is not a model) so the website can be
+  built with no database or Ollama (Phase 7 tests against it). Then **every endpoint tried by hand on a
+  real server** (uvicorn, real HTTP): all as planned but one. **Found by trying, not by the tests:**
+  autocomplete for "koh" found nobody, because it used the question reader's name search, which
+  matches whole names. A search for half-typed names now (`names_starting`): "koh" gives V Kohli first,
+  "shak" Shakib Al Hasan, "mustaf" Mustafizur Rahman, in 42 ms over 13,741 players.
+
+**Tested:** 1493 tests, all passing; ruff clean. **To run it:** fake mode, `uv run uvicorn
+cricketmind_v3.api.fake_mode:app --port 8000`, then open http://localhost:8000/docs; the real app,
+`cricketmind_v3.api.serve:app`, refuses to start before the exam is locked (D-070).

@@ -99,6 +99,14 @@ def sqlite_available() -> bool:
     return True
 
 
+def close_checkpointer(saver) -> None:
+    """Close what a saver holds open: SQLite's connection keeps its file locked on
+    Windows until it is closed. A file saver holds nothing open."""
+    connection = getattr(saver, "conn", None)
+    if connection is not None:
+        connection.close()
+
+
 def make_checkpointer(path: Path):
     """SQLite when its package is installed (`uv add langgraph-checkpoint-sqlite`); one
     file written after every step otherwise. Both survive a power cut."""

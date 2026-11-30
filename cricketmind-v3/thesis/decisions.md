@@ -2215,3 +2215,21 @@ Template:
   verdict rule, which is built and tested); a line of 0.75 (to be compared on the practice claims).
 - Status: built and tested with fakes (2026-11-28)
 - Paper section: Method (Stat Review)
+
+## D-104 — The web API (Days 114-125)
+- Date: 2026-11-30
+- Decision: (1) The answer goes out as its sections, built once in the domain and used by both the
+  text answer and the API. (2) A question is a background job; one worker runs one question at a
+  time (one GPU); `?wait=true` runs it inside the request. (3) A question asked back pauses the job;
+  the reply resumes it from its saved state (LangGraph's checkpointer, SQLite). (4) The run is sent
+  live as Server-Sent Events, numbered, so a dropped stream can pick up. (5) Every answer is saved
+  whole as JSON (SQLModel, SQLite). (6) Uploads are typed, named to match, read in pieces and capped.
+  (7) One error format; a crash shows no internals. (8) CORS for the dev site only. (9) A fake mode
+  with made-up engines and a demo model, so the website is built and tested with no database or
+  model. (10) Tesseract's languages are read from `models/tessdata/`, which needs no administrator.
+- Why: the website needs each part of an answer, and the run's steps, as data; a local model takes
+  minutes, so no request may wait for it; one GPU allows one run at a time.
+- Alternatives considered: one answer string (the website would have to parse it); WebSockets
+  (two-way is not needed: the reply is a plain POST); a queue with several workers (one GPU).
+- Status: built and tested (2026-11-30)
+- Paper section: Implementation

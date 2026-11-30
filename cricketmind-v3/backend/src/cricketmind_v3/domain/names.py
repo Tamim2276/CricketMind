@@ -143,6 +143,28 @@ def _starts_with_first_name(names: list[str], wanted: str) -> bool:
     return False
 
 
+def names_starting(typed: str, players: list[Player], limit: int = 10) -> list[Player]:
+    """Day 122, autocomplete: the players a half-typed name could be, most-played first.
+    "koh" finds V Kohli: a word of the name, or of another name he played under, starts
+    with what was typed. Unlike find_players, it never has to be a whole name."""
+    wanted = simplify(typed)
+    if len(wanted) < 2:
+        return []
+    found = []
+    for player in players:
+        for name in (player.name, *player.aliases):
+            said = simplify(name)
+            starts = said.startswith(wanted)
+            for word in said.split():
+                if word.startswith(wanted):
+                    starts = True
+            if starts:
+                found.append(player)
+                break
+    found.sort(key=_most_played_first)
+    return found[:limit]
+
+
 def _most_played_first(player: Player) -> tuple[int, str]:
     return (-player.matches, player.name)
 
