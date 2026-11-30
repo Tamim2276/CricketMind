@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from cricketmind_v3.application.assurance import faith_check as faith_check_module
 from cricketmind_v3.application.assurance import harness
 from cricketmind_v3.pipeline.real_runs import practice_questions
@@ -41,6 +43,20 @@ def test_a_failed_step_fails_the_build(monkeypatch, capsys):
 
 def test_the_practice_set_is_there():
     assert len(practice_questions()) == 15
+
+
+LIVE_WORKFLOW = (
+    Path(__file__).resolve().parents[4] / ".github" / "workflows" / "cricketmind-v3.yml"
+)
+
+
+@pytest.mark.skipif(not LIVE_WORKFLOW.exists(), reason="not copied to the root here")
+def test_the_copy_github_reads_is_the_same_as_its_source():
+    """GitHub reads the root's copy; the project changes ci/'s. They must not drift."""
+    source = WORKFLOW.read_text(encoding="utf-8")
+    assert LIVE_WORKFLOW.read_text(encoding="utf-8") == source, (
+        "copy ci/cricketmind-v3.yml to .github/workflows/ again"
+    )
 
 
 def test_the_workflow_runs_the_build_on_the_locked_versions():

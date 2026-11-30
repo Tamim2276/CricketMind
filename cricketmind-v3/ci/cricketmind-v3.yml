@@ -1,10 +1,12 @@
 # CricketMind v3's build (Day 128): lint, the tests, and the evaluation with the demo
 # model, on every push that touches cricketmind-v3/. Any problem fails the build.
 #
-# GitHub reads workflows only from .github/workflows/ at the repository's root, which is
-# outside cricketmind-v3/, so this copy lives here. To switch it on, from the worktree root:
-#   mkdir -p .github/workflows
+# Kept in two places, word for word: cricketmind-v3/ci/cricketmind-v3.yml is the source,
+# changed with the project; .github/workflows/cricketmind-v3.yml at the repository's root
+# is where GitHub reads it (copied there with the user's approval, 2026-11-30). After
+# changing the source, from the worktree root:
 #   cp cricketmind-v3/ci/cricketmind-v3.yml .github/workflows/cricketmind-v3.yml
+# The build checks that the two are the same.
 
 name: cricketmind-v3
 

@@ -3147,6 +3147,12 @@ jobs durable, not the API's list of questions.
 caught 8 of 8, correct findings stopped 0 of 2, unchecked numbers shown 0, 15 practice
 questions, none crashed).
 
+**Later the same day:** with the user's approval, the workflow was copied to
+`.github/workflows/` at the repository's root: the one file outside `cricketmind-v3/`, an
+exception to CLAUDE.md's rule for this file only, because GitHub reads workflows from no
+other folder. A test now fails the build if the two copies differ (checked by planting a
+difference). It runs on GitHub from the next push.
+
 **For the paper (Days 126-133):**
 - Decisions: D-105, D-106
 - Evidence: E-072 to E-078 (E-016's ablation stays planned for Day 162)
