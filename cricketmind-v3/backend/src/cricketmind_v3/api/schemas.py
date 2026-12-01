@@ -6,7 +6,9 @@ and a receipt for every number (D-093); and the run itself: its plan and every s
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, field_validator
+
+from cricketmind_v3.domain.claim_review import is_day
 
 MAX_QUESTION = 500  # characters: a question, not an essay (Day 124)
 # words with something in them: spaces alone are not a question
@@ -117,6 +119,157 @@ class BriefOut(BaseModel):
     started: str
     finished: str | None
     items: list[BriefItemOut]
+
+
+MAX_POST = 2000  # characters: a post or a paragraph with its stats (Day 134)
+Post = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_POST)
+]
+
+
+class ReviewIn(BaseModel):
+    """A stat to review, and the day it was said, if known (Stat Review, Day 134)."""
+
+    text: Post
+    said_on: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+    @field_validator("said_on")
+    @classmethod
+    def a_real_day(cls, value: str | None) -> str | None:
+        # the pattern lets "2025-02-30" through: the calendar does not
+        if value is not None and not is_day(value):
+            raise ValueError("said_on is not a day on the calendar")
+        return value
+
+
+class NoticeOut(BaseModel):
+    was: str  # the verdict before: "Stands"
+    now: str  # the verdict now: "Overturned"
+    since: str | None  # the match since which it changed, in words
+    data: str  # the data it was reviewed on
+    text: str
+
+
+class WatchedClaimOut(BaseModel):
+    """One claim of a review, as it stands on the newest data (claim watch)."""
+
+    id: str
+    words: str
+    verdict: str  # "Stands", "Overturned", "Umpire's call", "Can't review"
+    value: float | None  # what its own cut counts now
+    data: str
+    until: str | None  # the latest match day in that data
+    notices: list[NoticeOut]
+
+
+class ReviewOut(BaseModel):
+    id: str
+    text: str
+    made: str
+    answer: str  # the review as it was written that day, receipts and all
+    claims: list[WatchedClaimOut]
+
+
+Name = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+]
+
+
+class FixtureIn(BaseModel):
+    """A match to prepare for (Day 137): typed in, because the data holds only matches
+    already played. Leave `mine` empty to study both sides as a fan."""
+
+    mine: str = Field(default="", max_length=120)
+    other: Name
+    ground: Name
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    competition: Name
+    gender: Literal["male", "female"] = "male"
+    scope: Literal["all", "league"] = (
+        "all"  # records from all T20 matches, or the league
+    )
+    squads: dict[str, list[Name]] = Field(default_factory=dict, max_length=2)
+
+
+class FixtureOut(BaseModel):
+    id: str
+    mine: str
+    other: str
+    ground: str
+    date: str
+    competition: str
+    gender: str
+    scope: str
+    dossiers: int  # how many have been made for it
+    status: Literal["building", "ready", "waiting", "failed"]
+    error: str | None = None
+
+
+class DossierFactOut(BaseModel):
+    label: str  # "against spin"
+    metric: str
+    status: Literal["printed", "warned"]  # warned: an Umpire's call, with its warning
+    verdict: str  # "Stands" or "Umpire's call"
+    text: str  # every number in it with its tag
+    warning: str
+    judgment: str  # "a weakness", "strong here", or ""
+    receipts: list[ReceiptOut]
+
+
+class PlayerPageOut(BaseModel):
+    player: str
+    picked_by: Literal["model", "rules"]
+    facts: list[DossierFactOut]
+    left_out: list[str]  # checked and not printed, with why
+
+
+class GroundOut(BaseModel):
+    text: str
+    receipts: list[ReceiptOut]
+    why: str
+
+
+class DossierOut(BaseModel):
+    """A dossier (Days 135-137): each player of the other side, the ground, the
+    coach's plan, and what changed since the last one."""
+
+    fixture: str  # the fixture's id
+    season: str | None
+    squad: list[str]
+    players: list[PlayerPageOut]
+    ground: GroundOut
+    suggestions: list[str]
+    data: str
+    made: str
+    changed: list[str]
+
+
+class ReportLineOut(BaseModel):
+    kind: str  # "result", "milestone", "figures", "collapse"...
+    text: str  # every number in it with its tag
+    receipts: list[ReceiptOut]
+    written_by: Literal["model", "rules"]
+
+
+class MatchReportOut(BaseModel):
+    """A match report (Days 138-140): checked lines, and what was refused and why."""
+
+    match_id: str
+    date: str
+    teams: list[str]
+    competition: str | None
+    venue: str
+    lines: list[ReportLineOut]
+    refused: list[str]  # records that did not Stand, lines that did not pass
+    data: str
+    made: str
+
+
+class PreviewOut(BaseModel):
+    """A preview for fans, from a fixture's dossier (Day 139)."""
+
+    fixture: str
+    lines: list[ReportLineOut]
 
 
 class HealthOut(BaseModel):

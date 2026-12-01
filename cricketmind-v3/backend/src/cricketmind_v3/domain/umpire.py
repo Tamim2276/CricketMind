@@ -105,13 +105,17 @@ def _year(text: str | None) -> int | None:
     return int(text[:4])
 
 
-def nearby_cuts(claim: ClaimToReview, qualify: int | None = None) -> list[Cut]:
-    """The cuts a careful reader would also try, each different from the claim's own."""
+def nearby_cuts(
+    claim: ClaimToReview, qualify: int | None = None, keep: tuple[str, ...] = ()
+) -> list[Cut]:
+    """The cuts a careful reader would also try, each different from the claim's own.
+    A field in `keep` is what the claim is about, and is never moved or dropped: "a
+    strike rate against spin" without "against spin" is only the usual (Day 136)."""
     subject = claim.subject
     cuts = []
     for field, word in (("since", "from"), ("before", "up to")):
         year = _year(getattr(subject, field))
-        if year is None:
+        if year is None or field in keep:
             continue
         for step, weight in ((-1, NEAR), (1, NEAR), (-2, FAR), (2, FAR)):
             moved = dataclasses.replace(subject, **{field: str(year + step)})
@@ -123,6 +127,8 @@ def nearby_cuts(claim: ClaimToReview, qualify: int | None = None) -> list[Cut]:
     row = lookup(claim.metric)
     for field in DROPPABLE:
         if getattr(subject, field) is None or field in row.required_keys:
+            continue
+        if field in keep:
             continue
         dropped = dataclasses.replace(subject, **{field: None})
         if missing_keys(row, dropped):
@@ -242,6 +248,28 @@ def fairer_place(values: list[tuple[float, int]]) -> int | None:
     return places[-1]
 
 
+def first_day(text: str) -> str:
+    """The first day a date names: "2020" -> "2020-01-01", "2020-06" -> "2020-06-01"."""
+    if len(text) == 4:
+        return text + "-01-01"
+    if len(text) == 7:
+        return text + "-01"
+    return text
+
+
 def as_of(subject: CricketSubject, day: str) -> CricketSubject:
-    """The claim's cut as it stood on the day it was said: nothing from that day on."""
+    """The claim's cut as it stood on a day: nothing from that day on. A cut that ends
+    earlier keeps its own end: "in 2019" said in 2023 is still about 2019."""
+    if subject.before is not None and first_day(subject.before) <= first_day(day):
+        return subject
     return dataclasses.replace(subject, before=day)
+
+
+def counts_on(subject: CricketSubject, day: str) -> bool:
+    """Would a match on this day be counted in the cut? Its own dates say."""
+    if subject.date is not None and subject.date != day:
+        return False
+    if subject.since is not None and first_day(day) < first_day(subject.since):
+        return False
+    ended = subject.before is not None and first_day(day) >= first_day(subject.before)
+    return not ended

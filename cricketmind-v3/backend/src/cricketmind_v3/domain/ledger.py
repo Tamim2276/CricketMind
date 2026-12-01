@@ -9,8 +9,10 @@ receipt (I1, I8): nothing an agent writes can become a fact.
 import hashlib
 from dataclasses import dataclass
 
+from cricketmind_v3.domain.claims import Claim, ClaimError
 from cricketmind_v3.domain.facts import Fact
 from cricketmind_v3.domain.receipts import query_text
+from cricketmind_v3.domain.registry import lookup
 from cricketmind_v3.domain.subject import Subject
 
 
@@ -71,6 +73,28 @@ def file_fact(
         by=by,
         clip=clip,
     )
+
+
+def claim_from_entry(claim_id: str, entry: LedgerFact) -> Claim | None:
+    """A claim made from a ledger fact, pointing to it. The model never fills these."""
+    row = lookup(entry.metric)
+    if row is None:
+        return None
+    try:
+        return Claim(
+            id=claim_id,
+            kind=row.provenance,
+            metric=entry.metric,
+            subject=entry.subject,
+            value=entry.fact.value,
+            n=entry.fact.n,
+            interval=entry.fact.interval,
+            clip_id=entry.clip,
+            source=row.source,
+            fact_id=entry.id,
+        )
+    except ClaimError:
+        return None  # a count with no sample, or a chance with no range, cannot be said
 
 
 def join_facts(old: list[LedgerFact], new: list[LedgerFact]) -> list[LedgerFact]:

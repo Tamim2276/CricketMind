@@ -6,6 +6,8 @@ from pydantic import BaseModel, ValidationError
 from cricketmind_v3.domain.balls import Ball
 from cricketmind_v3.domain.calibration import Moment
 from cricketmind_v3.domain.facts import Fact
+from cricketmind_v3.domain.match_story import MatchStoryData
+from cricketmind_v3.domain.matches import MatchInfo
 from cricketmind_v3.domain.matchups import Pair
 from cricketmind_v3.domain.results import Result
 from cricketmind_v3.domain.stages import Record
@@ -394,3 +396,109 @@ class FakeLLMByWho:
                     raise reply
                 return read_reply(reply, shape)
         raise LLMError("the fake has no replies for this prompt")
+
+
+# Claim watch (Day 134): which matches came in since a claim was last reviewed
+
+
+class MatchIndex(Protocol):
+    """The matches in the data, by day."""
+
+    def latest_day(self) -> str | None:
+        """The day of the latest match in the data."""
+
+    def days_after(self, day: str) -> list[str]:
+        """Every day after this one with a match, in order."""
+
+    def matches_on(
+        self, day: str, player: str | None = None, team: str | None = None
+    ) -> list[MatchInfo]:
+        """That day's matches; with a player or a team, only the ones they played."""
+
+
+class FakeMatchIndex:
+    """Matches written in by hand, for tests: (match, the people who played in it)."""
+
+    def __init__(self) -> None:
+        self.rows: list[tuple[MatchInfo, tuple[str, ...]]] = []
+
+    def add(self, match: MatchInfo, played: tuple[str, ...] = ()) -> None:
+        self.rows.append((match, played))
+
+    def latest_day(self) -> str | None:
+        latest = None
+        for match, _ in self.rows:
+            if latest is None or match.date > latest:
+                latest = match.date
+        return latest
+
+    def days_after(self, day: str) -> list[str]:
+        days = set()
+        for match, _ in self.rows:
+            if match.date > day:
+                days.add(match.date)
+        return sorted(days)
+
+    def matches_on(
+        self, day: str, player: str | None = None, team: str | None = None
+    ) -> list[MatchInfo]:
+        found = []
+        for match, played in self.rows:
+            if match.date != day:
+                continue
+            if player is not None and player not in played:
+                continue
+            if team is not None and team not in (match.team1, match.team2):
+                continue
+            found.append(match)
+        return found
+
+
+# The Dossier (Day 135): who plays for a side
+
+
+class SquadSource(Protocol):
+    def latest_squad(
+        self, team: str, competition: str, gender: str
+    ) -> tuple[str | None, list[str]]:
+        """The side's players in its latest season of this competition: (the season,
+        their names, as the register writes them; a name other players share is given
+        as the player's register id, as N3 does)."""
+
+
+class FakeSquadSource:
+    def __init__(self) -> None:
+        self.squads: dict[str, tuple[str, list[str]]] = {}
+
+    def add(self, team: str, season: str, players: list[str]) -> None:
+        self.squads[team] = (season, list(players))
+
+    def latest_squad(
+        self, team: str, competition: str, gender: str
+    ) -> tuple[str | None, list[str]]:
+        if team not in self.squads:
+            return None, []
+        return self.squads[team]
+
+
+# The Match Report (Day 138): one match's balls, and what a player did before it
+
+
+class MatchStorySource(Protocol):
+    def match(self, match_id: str) -> MatchStoryData | None:
+        """The match and its balls, super overs left out."""
+
+    def best_innings(
+        self, player: str, before: str, match_type: str, gender: str
+    ) -> tuple[int, int] | None:
+        """(the best score, how many innings) before that day, in that format."""
+
+    def best_spell(
+        self, bowler: str, before: str, match_type: str, gender: str
+    ) -> tuple[int, int] | None:
+        """(the most wickets in one match, how many matches bowled in) before."""
+
+    def recent_matches(
+        self, competitions: tuple[str, ...], since: str
+    ) -> list[MatchInfo]:
+        """The matches of these competitions on or after that day, oldest first."""

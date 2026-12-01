@@ -37,6 +37,10 @@ class Container:
     scheduler: object | None = None  # started and stopped with the app (Day 126)
     release: str = ""  # the prompt files and model in use, by id (Day 129)
     briefs: object | None = None  # the checked briefs (Day 132)
+    claims: object | None = None  # saved reviews, watched after each refresh (Day 134)
+    dossiers: object | None = None  # fixtures and their dossiers (Day 137)
+    jobs: object | None = None  # the job log, for the products' jobs (Day 126)
+    match_reports: object | None = None  # one report for each match (Day 140)
 
     def close(self) -> None:
         for closer in self.closers:
@@ -62,10 +66,16 @@ def live_container(settings) -> Container:
         close_checkpointer,
         make_checkpointer,
     )
+    from cricketmind_v3.infrastructure.claim_store import ClaimStore
+    from cricketmind_v3.infrastructure.dossier_files import DossierFiles
     from cricketmind_v3.infrastructure.duckdb_engines import engines_on
+    from cricketmind_v3.infrastructure.duckdb_match_stories import DuckDBMatchStories
+    from cricketmind_v3.infrastructure.duckdb_matches import DuckDBMatchIndex
     from cricketmind_v3.infrastructure.duckdb_ranks import (
         DuckDBShortlist,
     )
+    from cricketmind_v3.infrastructure.duckdb_repo import DuckDBDeliveryRepository
+    from cricketmind_v3.infrastructure.duckdb_squads import DuckDBSquads
     from cricketmind_v3.infrastructure.langchain_llm import LangChainLLM
     from cricketmind_v3.infrastructure.local_traces import local_tracer
     from cricketmind_v3.infrastructure.prompt_files import (
@@ -75,7 +85,9 @@ def live_container(settings) -> Container:
         read_specs,
     )
     from cricketmind_v3.infrastructure.release_store import current_release
+    from cricketmind_v3.infrastructure.report_files import ReportFiles
     from cricketmind_v3.infrastructure.snapshots import Snapshots
+    from cricketmind_v3.infrastructure.sqlite_job_log import SqliteJobLog
     from cricketmind_v3.infrastructure.sqlite_reports import (
         ReportStore,
     )
@@ -168,6 +180,10 @@ def live_container(settings) -> Container:
             shortlist=DuckDBShortlist(db.cursor()),
             cards=cards,
             tracing=tracing,
+            matches=DuckDBMatchIndex(db.cursor()),
+            deliveries=DuckDBDeliveryRepository(db.cursor()),
+            squads=DuckDBSquads(db.cursor()),
+            match_stories=DuckDBMatchStories(db.cursor()),
         )
 
     settings.runs.parent.mkdir(parents=True, exist_ok=True)
@@ -196,6 +212,10 @@ def live_container(settings) -> Container:
         live_snapshot=live_snapshot,
         release=current_release(PROMPTS, settings.model)[0],
         briefs=BriefFiles(settings.briefs),
+        claims=ClaimStore(settings.claims),
+        dossiers=DossierFiles(settings.dossiers),
+        jobs=SqliteJobLog(settings.jobs),
+        match_reports=ReportFiles(settings.match_reports),
     )
     data_for("")  # the live snapshot, opened now: autocomplete needs its players
     if settings.schedule:

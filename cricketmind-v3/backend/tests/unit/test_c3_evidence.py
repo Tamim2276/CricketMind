@@ -177,3 +177,37 @@ def test_one_matchs_margin_needs_no_small_sample_warning():
             "say so, e.g. 'on only a few matches'"
         ),
     ]
+
+
+# Day 139: one match, counted whole, is what happened, not a sample
+
+
+def test_one_matchs_numbers_need_no_warning():
+    from cricketmind_v3.domain.claims import Claim
+    from cricketmind_v3.domain.faith.c3_evidence import check_c3, one_match
+    from cricketmind_v3.domain.faith.gate import Context
+    from cricketmind_v3.domain.findings import Finding
+    from cricketmind_v3.domain.provenance import Provenance
+    from cricketmind_v3.domain.subject import CricketSubject
+
+    match = CricketSubject(bowler="B Fernando", since="2026-01-23", before="2026-01-24")
+    season = CricketSubject(
+        bowler="B Fernando", since="2026-01-01", before="2026-02-01"
+    )
+    assert one_match(match) and not one_match(season)
+    assert not one_match(CricketSubject(bowler="B Fernando", since="2026"))
+
+    def finding(subject):
+        claim = Claim(
+            id="c1",
+            kind=Provenance.DESCRIPTIVE,
+            metric="wickets",
+            subject=subject,
+            value=4.0,
+            n=18,
+            source="N8.M1",
+        )
+        return Finding(agent="bowling", claims=(claim,), template="Fernando took {c1}.")
+
+    assert check_c3(finding(match), Context()) == []
+    assert check_c3(finding(season), Context())[0].check == "C3"  # a month: a sample

@@ -10,6 +10,7 @@ from cricketmind_v3.domain.facts import Fact
 from cricketmind_v3.domain.ranks import (
     at_place,
     how_many_reach,
+    leads_alone,
     place_of,
     who_of,
 )
@@ -94,3 +95,38 @@ def test_the_first_to_a_total():
     reached = first_to("runs", runs_of("A"), 8000.0, shortlist)
     assert reached[0][1] == "A"
     assert first_to("strike_rate", runs_of("A"), 150.0, shortlist) == []
+
+
+# Found by the Phase 6B review (2026-12-01)
+
+
+def test_a_player_asked_by_name_is_ranked_once():
+    """The shortlist keys rows by register id; a subject naming the player by name is
+    the same row, never a second one."""
+    shortlist = FakeShortlist()
+    shortlist.add("runs", "player", [("ba607b88", "V Kohli"), ("b2", "B")])
+    source = engines(
+        ("runs", runs_of("ba607b88"), Fact(value=4000.0, n=3000)),
+        ("runs", runs_of("V Kohli"), Fact(value=4000.0, n=3000)),
+        ("runs", runs_of("b2"), Fact(value=3000.0, n=2000)),
+    )
+    found = ranking("runs", runs_of("V Kohli"), shortlist, source)
+    assert [row.name for row in found.rows] == ["V Kohli", "B"]
+    assert found.receipt.n == 2 and place_of(found, "V Kohli") == 1
+
+
+def test_leads_only_when_nobody_is_level():
+    shortlist, source = world()
+    found = ranking("runs", runs_of("B"), shortlist, source)
+    assert leads_alone(found, "B")
+    level = FakeShortlist()
+    level.add("runs", "player", [("A", "A"), ("C", "C")])
+    tied = ranking("runs", runs_of("A"), level, source)
+    assert place_of(tied, "A") == 1 and not leads_alone(tied, "A")  # joint first
+
+
+def test_the_rankings_receipt_names_the_data_its_rows_were_counted_on():
+    shortlist, source = world()
+    found = ranking("runs", runs_of("A"), shortlist, source)
+    assert found.receipt.data == found.rows[0].fact.receipt.data
+    assert found.receipt.data == "a1b2c3d4e5f6a7b8"

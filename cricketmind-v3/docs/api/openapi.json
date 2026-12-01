@@ -202,6 +202,307 @@
         "title": "ClipOut",
         "type": "object"
       },
+      "DossierFactOut": {
+        "properties": {
+          "judgment": {
+            "title": "Judgment",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "receipts": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptOut"
+            },
+            "title": "Receipts",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "printed",
+              "warned"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "verdict": {
+            "title": "Verdict",
+            "type": "string"
+          },
+          "warning": {
+            "title": "Warning",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "metric",
+          "status",
+          "verdict",
+          "text",
+          "warning",
+          "judgment",
+          "receipts"
+        ],
+        "title": "DossierFactOut",
+        "type": "object"
+      },
+      "DossierOut": {
+        "description": "A dossier (Days 135-137): each player of the other side, the ground, the\ncoach's plan, and what changed since the last one.",
+        "properties": {
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "fixture": {
+            "title": "Fixture",
+            "type": "string"
+          },
+          "ground": {
+            "$ref": "#/components/schemas/GroundOut"
+          },
+          "made": {
+            "title": "Made",
+            "type": "string"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerPageOut"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season"
+          },
+          "squad": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Squad",
+            "type": "array"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fixture",
+          "season",
+          "squad",
+          "players",
+          "ground",
+          "suggestions",
+          "data",
+          "made",
+          "changed"
+        ],
+        "title": "DossierOut",
+        "type": "object"
+      },
+      "FixtureIn": {
+        "description": "A match to prepare for (Day 137): typed in, because the data holds only matches\nalready played. Leave `mine` empty to study both sides as a fan.",
+        "properties": {
+          "competition": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Competition",
+            "type": "string"
+          },
+          "date": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Date",
+            "type": "string"
+          },
+          "gender": {
+            "default": "male",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "title": "Gender",
+            "type": "string"
+          },
+          "ground": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Ground",
+            "type": "string"
+          },
+          "mine": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Mine",
+            "type": "string"
+          },
+          "other": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Other",
+            "type": "string"
+          },
+          "scope": {
+            "default": "all",
+            "enum": [
+              "all",
+              "league"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "squads": {
+            "additionalProperties": {
+              "items": {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "maxProperties": 2,
+            "title": "Squads",
+            "type": "object"
+          }
+        },
+        "required": [
+          "other",
+          "ground",
+          "date",
+          "competition"
+        ],
+        "title": "FixtureIn",
+        "type": "object"
+      },
+      "FixtureOut": {
+        "properties": {
+          "competition": {
+            "title": "Competition",
+            "type": "string"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "dossiers": {
+            "title": "Dossiers",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "gender": {
+            "title": "Gender",
+            "type": "string"
+          },
+          "ground": {
+            "title": "Ground",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "string"
+          },
+          "other": {
+            "title": "Other",
+            "type": "string"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "building",
+              "ready",
+              "waiting",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "mine",
+          "other",
+          "ground",
+          "date",
+          "competition",
+          "gender",
+          "scope",
+          "dossiers",
+          "status"
+        ],
+        "title": "FixtureOut",
+        "type": "object"
+      },
+      "GroundOut": {
+        "properties": {
+          "receipts": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptOut"
+            },
+            "title": "Receipts",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "receipts",
+          "why"
+        ],
+        "title": "GroundOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -232,6 +533,116 @@
           "version"
         ],
         "title": "HealthOut",
+        "type": "object"
+      },
+      "MatchReportOut": {
+        "description": "A match report (Days 138-140): checked lines, and what was refused and why.",
+        "properties": {
+          "competition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competition"
+          },
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ReportLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "made": {
+            "title": "Made",
+            "type": "string"
+          },
+          "match_id": {
+            "title": "Match Id",
+            "type": "string"
+          },
+          "refused": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refused",
+            "type": "array"
+          },
+          "teams": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Teams",
+            "type": "array"
+          },
+          "venue": {
+            "title": "Venue",
+            "type": "string"
+          }
+        },
+        "required": [
+          "match_id",
+          "date",
+          "teams",
+          "competition",
+          "venue",
+          "lines",
+          "refused",
+          "data",
+          "made"
+        ],
+        "title": "MatchReportOut",
+        "type": "object"
+      },
+      "NoticeOut": {
+        "properties": {
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "now": {
+            "title": "Now",
+            "type": "string"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "was": {
+            "title": "Was",
+            "type": "string"
+          }
+        },
+        "required": [
+          "was",
+          "now",
+          "since",
+          "data",
+          "text"
+        ],
+        "title": "NoticeOut",
         "type": "object"
       },
       "PlayerOut": {
@@ -267,6 +678,66 @@
           "years"
         ],
         "title": "PlayerOut",
+        "type": "object"
+      },
+      "PlayerPageOut": {
+        "properties": {
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/DossierFactOut"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Left Out",
+            "type": "array"
+          },
+          "picked_by": {
+            "enum": [
+              "model",
+              "rules"
+            ],
+            "title": "Picked By",
+            "type": "string"
+          },
+          "player": {
+            "title": "Player",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player",
+          "picked_by",
+          "facts",
+          "left_out"
+        ],
+        "title": "PlayerPageOut",
+        "type": "object"
+      },
+      "PreviewOut": {
+        "description": "A preview for fans, from a fixture's dossier (Day 139).",
+        "properties": {
+          "fixture": {
+            "title": "Fixture",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ReportLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fixture",
+          "lines"
+        ],
+        "title": "PreviewOut",
         "type": "object"
       },
       "QueryIn": {
@@ -442,6 +913,41 @@
         "title": "ReplyIn",
         "type": "object"
       },
+      "ReportLineOut": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "receipts": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptOut"
+            },
+            "title": "Receipts",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "written_by": {
+            "enum": [
+              "model",
+              "rules"
+            ],
+            "title": "Written By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "receipts",
+          "written_by"
+        ],
+        "title": "ReportLineOut",
+        "type": "object"
+      },
       "ReportSummary": {
         "properties": {
           "created": {
@@ -475,6 +981,70 @@
           "created"
         ],
         "title": "ReportSummary",
+        "type": "object"
+      },
+      "ReviewIn": {
+        "description": "A stat to review, and the day it was said, if known (Stat Review, Day 134).",
+        "properties": {
+          "said_on": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Said On"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ReviewIn",
+        "type": "object"
+      },
+      "ReviewOut": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/WatchedClaimOut"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "made": {
+            "title": "Made",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "made",
+          "answer",
+          "claims"
+        ],
+        "title": "ReviewOut",
         "type": "object"
       },
       "RunOut": {
@@ -648,6 +1218,67 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "WatchedClaimOut": {
+        "description": "One claim of a review, as it stands on the newest data (claim watch).",
+        "properties": {
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeOut"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "verdict": {
+            "title": "Verdict",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "words",
+          "verdict",
+          "value",
+          "data",
+          "until",
+          "notices"
+        ],
+        "title": "WatchedClaimOut",
+        "type": "object"
       }
     }
   },
@@ -783,6 +1414,219 @@
         "summary": "Upload"
       }
     },
+    "/api/fixtures": {
+      "get": {
+        "operationId": "fixtures_api_fixtures_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FixtureOut"
+                  },
+                  "title": "Response Fixtures Api Fixtures Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Fixtures"
+      },
+      "post": {
+        "description": "Day 137: the fixture is saved, and its dossier is built in the background;\nask for it with GET /api/fixtures/{id}/dossier.",
+        "operationId": "save_fixture_api_fixtures_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FixtureIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixtureOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Fixture"
+      }
+    },
+    "/api/fixtures/{fixture_id}/dossier": {
+      "get": {
+        "operationId": "dossier_api_fixtures__fixture_id__dossier_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fixture_id",
+            "required": true,
+            "schema": {
+              "title": "Fixture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DossierOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dossier"
+      }
+    },
+    "/api/fixtures/{fixture_id}/dossier.html": {
+      "get": {
+        "operationId": "dossier_page_api_fixtures__fixture_id__dossier_html_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fixture_id",
+            "required": true,
+            "schema": {
+              "title": "Fixture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dossier Page"
+      }
+    },
+    "/api/fixtures/{fixture_id}/dossier.pdf": {
+      "get": {
+        "operationId": "dossier_file_api_fixtures__fixture_id__dossier_pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fixture_id",
+            "required": true,
+            "schema": {
+              "title": "Fixture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dossier File"
+      }
+    },
+    "/api/fixtures/{fixture_id}/preview": {
+      "get": {
+        "operationId": "preview_api_fixtures__fixture_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fixture_id",
+            "required": true,
+            "schema": {
+              "title": "Fixture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview"
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "health_api_health_get",
@@ -845,6 +1689,107 @@
           }
         },
         "summary": "History"
+      }
+    },
+    "/api/match-reports": {
+      "get": {
+        "operationId": "match_reports_api_match_reports_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MatchReportOut"
+                  },
+                  "title": "Response Match Reports Api Match Reports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Match Reports"
+      }
+    },
+    "/api/match-reports.rss": {
+      "get": {
+        "operationId": "match_reports_feed_api_match_reports_rss_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Match Reports Feed"
+      }
+    },
+    "/api/match-reports/{match_id}": {
+      "get": {
+        "operationId": "match_report_api_match_reports__match_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Match Report"
       }
     },
     "/api/players": {
@@ -1129,6 +2074,84 @@
           }
         },
         "summary": "Report"
+      }
+    },
+    "/api/reviews": {
+      "post": {
+        "description": "Day 134: the Umpire reviews a stat while you wait (one model call to read it;\nthe verdict is code), and every claim is saved, to be reviewed again after each\nrefresh. Nobody is asked back here: the best reading is used.",
+        "operationId": "review_api_reviews_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review"
+      }
+    },
+    "/api/reviews/{review_id}": {
+      "get": {
+        "operationId": "saved_review_api_reviews__review_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Saved Review"
       }
     }
   }

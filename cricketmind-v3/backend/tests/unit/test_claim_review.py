@@ -110,6 +110,16 @@ def test_broken_claims_are_refused():
             rank=1,
             said_on="April",
         )
+    with pytest.raises(ClaimFormError, match="YYYY-MM-DD"):
+        ClaimToReview(  # the right shape, but no such day
+            id="k1",
+            words="w",
+            metric="runs",
+            kind=RANK,
+            subject=X,
+            rank=1,
+            said_on="2025-02-30",
+        )
     with pytest.raises(ClaimFormError, match="'k' plus digits"):
         ClaimToReview(id="c1", words="w", metric="runs", kind=RANK, subject=X, rank=1)
 

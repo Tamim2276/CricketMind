@@ -8,6 +8,7 @@ from cricketmind_v3.domain.subject import CricketSubject, Subject
 
 # the kinds of subject a receipt can name; football's joins it on Day 187
 SUBJECTS = {"CricketSubject": CricketSubject}
+UNNAMED = "unnamed data"  # a receipt whose data was never named (tests, mostly)
 
 
 class ReceiptError(ValueError):

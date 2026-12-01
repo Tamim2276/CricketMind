@@ -29,3 +29,8 @@ class NewsroomContext:
     data_begins: str = "2003"
     cards: CardReader | None = None  # reads a stat card (Day 111)
     tracing: object | None = None  # this run's spans (Day 130); None: nothing recorded
+    matches: object | None = None  # the matches by day (claim watch, Day 134)
+    # the Dossier (Days 135-137): every ball, for ranking cuts; who plays for a side
+    deliveries: object | None = None
+    squads: object | None = None
+    match_stories: object | None = None  # one match's balls (the Match Report, Day 138)

@@ -99,6 +99,13 @@ def place_in(metric: str, rows: tuple[Ranked, ...], who: str) -> int | None:
     return ahead + 1
 
 
+def leads_alone(ranking: Ranking, who: str) -> bool:
+    """First, with nobody level: only then does a report say "leads"."""
+    if place_of(ranking, who) != 1:
+        return False
+    return len(at_place(ranking, 1)) == 1
+
+
 def at_place(ranking: Ranking, place: int) -> list[Ranked]:
     found = []
     for row in ranking.rows:

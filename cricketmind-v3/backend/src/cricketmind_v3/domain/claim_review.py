@@ -7,6 +7,8 @@ and the number as written. A written number keeps its precision: "52" stands for
 for anything within a tenth of it.
 """
 
+import dataclasses
+import datetime
 import re
 from dataclasses import dataclass
 
@@ -27,6 +29,17 @@ NEEDS_A_NUMBER = (VALUE, OVER, UNDER)
 ABOUT_WORDS = ("about", "around", "nearly", "almost", "roughly", "approximately", "~")
 ABOUT = 0.1  # "about 50": within a tenth either way
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def is_day(text: str) -> bool:
+    """A real day, written YYYY-MM-DD: "2025-02-30" is not one."""
+    if not DAY.match(text):
+        return False
+    try:
+        datetime.date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
 
 
 class ClaimFormError(ValueError):
@@ -104,5 +117,63 @@ class ClaimToReview:
             raise ClaimFormError(f"{self.id}: a comparison needs its other side")
         if self.kind == RANK and (self.rank is None or self.rank < 1):
             raise ClaimFormError(f"{self.id}: a rank claim needs its place, 1 or more")
-        if self.said_on is not None and not DAY.match(self.said_on):
+        if self.said_on is not None and not is_day(self.said_on):
             raise ClaimFormError(f"{self.id}: the day it was said is YYYY-MM-DD")
+
+
+# Saving a claim (Day 134): a reviewed claim is kept, to be reviewed again after each
+# refresh (claim watch). Plain data, so it can be written as JSON and read back the same.
+
+
+def subject_as_data(subject: CricketSubject) -> dict:
+    fields = {}
+    for field in dataclasses.fields(subject):
+        value = getattr(subject, field.name)
+        if value is not None:
+            fields[field.name] = value
+    return fields
+
+
+def claim_as_data(claim: ClaimToReview) -> dict:
+    number = None
+    if claim.number is not None:
+        number = {
+            "text": claim.number.text,
+            "value": claim.number.value,
+            "low": claim.number.low,
+            "high": claim.number.high,
+        }
+    other = None
+    if claim.other is not None:
+        other = subject_as_data(claim.other)
+    return {
+        "id": claim.id,
+        "words": claim.words,
+        "metric": claim.metric,
+        "kind": claim.kind,
+        "subject": subject_as_data(claim.subject),
+        "number": number,
+        "other": other,
+        "rank": claim.rank,
+        "said_on": claim.said_on,
+    }
+
+
+def claim_from_data(data: dict) -> ClaimToReview:
+    number = None
+    if data["number"] is not None:
+        number = Written(**data["number"])
+    other = None
+    if data["other"] is not None:
+        other = CricketSubject(**data["other"])
+    return ClaimToReview(
+        id=data["id"],
+        words=data["words"],
+        metric=data["metric"],
+        kind=data["kind"],
+        subject=CricketSubject(**data["subject"]),
+        number=number,
+        other=other,
+        rank=data["rank"],
+        said_on=data["said_on"],
+    )

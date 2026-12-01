@@ -2279,3 +2279,73 @@ Template:
   from wrong to right and none from right to wrong. N-044 and N-045 were measured before it;
   the exam's run (Day 223) uses the rules as they are then.
 - Paper section: Implementation (N3's reader)
+
+## D-107 — The three products, built (Days 134-142)
+- Date: 2026-11-30
+- Decision: (1) Claim watch: every claim Stat Review reviews, and every record a report
+  prints, is saved and reviewed again by the same Umpire after each refresh; a turned verdict
+  names the first match after which it turned. (2) The Dossier ranks each cut of a player's
+  last three seasons by its distance from the player's own usual in standard errors, never
+  under 30 balls; an agent picks up to three, code checks the pick; every fact passes the
+  Umpire's nearby cuts with its defining field kept (the Umpire's new `keep`), and the gate; an
+  Umpire's call is printed only with its warning; a judgment only when the fact Stands and a
+  comparison's whole range backs it (C7); suggestions only from facts that Stand by two
+  standard errors. (3) The Match Report: code finds the stories (ties kept); an agent chooses
+  the angle; the Writer's sentence, every number a slot, must pass the gate or code's plain one
+  is used; a record is printed only if it Stands in Stat Review; what no engine counts is told
+  without numbers. (4) The tipline: Telegram by hand, one message at a time, five a chat in ten
+  minutes, a message only ever a claim, answered at least once. (5) A PDF written by hand, so
+  no package is needed.
+- Why: each product must be as checkable as an answer: no number without its receipt, no
+  judgment without a comparison, no record without Stat Review, so none can cherry-pick (D-098).
+- Alternatives considered: ranking by the raw difference (a tiny sample would rank first);
+  printing an Umpire's call as a plain fact (the cherry-picking the products exist to stop); a
+  PDF package such as reportlab (an install for a page of text); a bot framework
+  (python-telegram-bot: a package for three calls).
+- Status: built and tested (2026-11-30); the dossiers also on the real data, read-only
+- Paper section: Implementation (the three products)
+
+## D-108 — C3: one match, counted whole, is not a sample (Day 139)
+- Date: 2026-11-30
+- Decision: C3's floor does not apply to a cut that is exactly one day (since a day, before
+  the next): one match counted whole. Its numbers are what happened, as a result is (Day 45).
+- Why: found by the first match report: C3 stopped "4 for 9 off 18 balls" and "97 off 29
+  balls", which no reader takes as a measure of form. The floor guards inference from a
+  sample; a match report infers nothing.
+- Alternatives considered: a warning on every line ("on only a few balls"), which would
+  mislead; a new measure for match totals (more menu rows for the same counts).
+- Status: built and tested (2026-11-30); the 8-lie harness still catches all eight; a month's
+  cut on 18 balls still needs its warning
+- Paper section: Method (the Faith Check)
+
+## D-109 — Claim watch names a match only when it can be told (Day 142's review)
+- Date: 2026-12-01
+- Decision: a notice names the match since which a verdict turned only when that match can
+  have turned it: one the claim's own side played (or the other side of a comparison), or,
+  for a claim about a list (a rank, "the only", "the first"), the only match its cut counts
+  that day. A day outside the claim's own dates never counts. If the point had already
+  turned on the old data's last day (a match added late, or one corrected), no new match
+  turned it. Otherwise the notice says "on the newer data". The "as of" cut keeps a claim's
+  own earlier end: "in 2019", said in 2023, is still about 2019.
+- Why: the Phase 6B review found the old fallback, "the first match of that day", blaming a
+  County Championship game for an IPL claim, and a 2026 match for a claim about before 2020.
+  A wrong match in a notice is a false statement; "on the newer data" is true.
+- Alternatives considered: counting each match of the day on its own to find the one
+  (exact, but one more count of every claim for each match; not needed to be honest).
+- Status: built and tested (2026-12-01)
+- Paper section: Implementation (claim watch)
+
+## D-110 — A dossier fact nothing near could test is printed only with a warning
+- Date: 2026-12-01
+- Decision: a fact that Stands only because no nearby cut could be counted ("recently"
+  keeps its dates, so nothing moves it) is printed with the warning "Untested: no nearby
+  cut could be counted, so it may hold only for this cut", like an Umpire's call: never with
+  a judgment word, never as the ground of a suggestion. Stat Review's verdicts are not
+  changed.
+- Why: found by the Phase 6B review: such a fact was printed as plainly as a robust one,
+  though nothing had tested it. The Dossier's promise is that a printed fact survived the
+  nearby cuts.
+- Alternatives considered: dropping such facts (a coach loses recent form entirely); a
+  different nearby cut for recent form (the season before as its own window), not built.
+- Status: built and tested (2026-12-01)
+- Paper section: Implementation (the Dossier)

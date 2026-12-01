@@ -22,7 +22,7 @@ from cricketmind_v3.application.ports import (
     WorkloadRepository,
 )
 from cricketmind_v3.domain.facts import Fact
-from cricketmind_v3.domain.receipts import Receipt, query_text
+from cricketmind_v3.domain.receipts import UNNAMED, Receipt, query_text
 from cricketmind_v3.domain.registry import lookup
 from cricketmind_v3.domain.subject import Subject
 
@@ -53,7 +53,7 @@ class Repositories:
 class EngineFactSource:
     """A menu metric -> the engine function that computes it, with the data it reads."""
 
-    def __init__(self, repos: Repositories, data: str = "unnamed data") -> None:
+    def __init__(self, repos: Repositories, data: str = UNNAMED) -> None:
         self.data = data  # the data snapshot's fingerprint, named by every receipt
         # N8 and N9 run side by side on one connection: a query started in the middle
         # of another swaps their rows (Day 61: Kohli's balls came back as Rohit's)

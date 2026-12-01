@@ -159,11 +159,11 @@ def _fact(source: FactSource, metric: str, subject: CricketSubject) -> Fact | No
 
 def _same_cut(other: CricketSubject, cut: CricketSubject) -> CricketSubject:
     """The other side of a comparison, under the same dates and filters as this cut."""
-    who = {}
+    who = {"player": None, "bowler": None, "team": None}
     for field in ("player", "bowler", "team"):
         if getattr(other, field) is not None:
             who[field] = getattr(other, field)
-    return dataclasses.replace(cut, player=None, bowler=None, team=None, **who)
+    return dataclasses.replace(cut, **who)
 
 
 def _holds(claim: ClaimToReview, measured: Measured) -> bool | None:
@@ -177,9 +177,10 @@ def review_claim(
     source: FactSource,
     shortlist: Shortlist | None,
     data_begins: str = "2003",
+    keep: tuple[str, ...] = (),
 ) -> ClaimVerdict:
     """The whole review of one claim: its own cut, the nearby cuts, the verdict, the
-    fairer version, and the day it was said."""
+    fairer version, and the day it was said. `keep`: fields never moved (Day 136)."""
     problem = coverage_problem(claim, data_begins)
     if problem is not None:
         return _cant(claim, problem)
@@ -189,7 +190,7 @@ def review_claim(
     if right is None:
         return _cant(claim, "nothing to count for this cut")
     judged = []
-    for cut in nearby_cuts(claim, qualify):
+    for cut in nearby_cuts(claim, qualify, keep):
         counted = measure(claim, cut.subject, source, shortlist, cut.qualify or qualify)
         holds = _holds(claim, counted)
         if holds is not None:

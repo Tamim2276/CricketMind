@@ -48,6 +48,21 @@ class Settings:
     monitor: Path = ROOT / "data" / "monitor"  # the daily numbers and alerts (Day 131)
     watchlist: Path = ROOT / "data" / "watchlist.txt"  # saved questions (Day 132)
     briefs: Path = ROOT / "data" / "briefs"  # the checked briefs (Day 132)
+    claims: Path = ROOT / "data" / "claims.db"  # saved reviews, watched (Day 134)
+    dossiers: Path = ROOT / "data" / "dossiers"  # fixtures and their dossiers (Day 137)
+    match_reports: Path = ROOT / "data" / "match_reports"  # one per match (Day 140)
+    # the tipline (Day 141): the bot's token is a secret, only ever in backend/.env
+    telegram_token: str = ""
+    telegram_api: str = "https://api.telegram.org"
+    public_url: str = "http://localhost:8000"  # where a reply's receipts link points
+    tipline: Path = (
+        ROOT / "data" / "tipline"
+    )  # how far it got, and the cards it was sent
+    # the competitions reported on after each refresh (Day 140)
+    report_competitions: tuple[str, ...] = (
+        "Bangladesh Premier League",
+        "Indian Premier League",
+    )
 
 
 def load_settings(env_file: Path = ENV_FILE) -> Settings:
@@ -86,4 +101,24 @@ def load_settings(env_file: Path = ENV_FILE) -> Settings:
         monitor=Path(get("MONITOR", str(ROOT / "data" / "monitor"))),
         watchlist=Path(get("WATCHLIST", str(ROOT / "data" / "watchlist.txt"))),
         briefs=Path(get("BRIEFS", str(ROOT / "data" / "briefs"))),
+        claims=Path(get("CLAIMS", str(ROOT / "data" / "claims.db"))),
+        dossiers=Path(get("DOSSIERS", str(ROOT / "data" / "dossiers"))),
+        match_reports=Path(get("MATCH_REPORTS", str(ROOT / "data" / "match_reports"))),
+        telegram_token=get("TELEGRAM_TOKEN", ""),
+        telegram_api=get("TELEGRAM_API", "https://api.telegram.org"),
+        public_url=get("PUBLIC_URL", "http://localhost:8000"),
+        tipline=Path(get("TIPLINE", str(ROOT / "data" / "tipline"))),
+        report_competitions=listed(
+            get(
+                "REPORT_COMPETITIONS", "Bangladesh Premier League,Indian Premier League"
+            )
+        ),
     )
+
+
+def listed(text: str) -> tuple[str, ...]:
+    found = []
+    for part in text.split(","):
+        if part.strip():
+            found.append(part.strip())
+    return tuple(found)

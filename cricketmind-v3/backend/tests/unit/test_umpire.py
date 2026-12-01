@@ -8,6 +8,7 @@ import dataclasses
 from cricketmind_v3.application.assurance.umpire import review_claim
 from cricketmind_v3.application.ports import FakeShortlist
 from cricketmind_v3.domain.claim_review import (
+    MORE_THAN,
     OVER,
     RANK,
     VALUE,
@@ -21,6 +22,8 @@ from cricketmind_v3.domain.umpire import (
     OVERTURNED,
     STANDS,
     UMPIRES_CALL,
+    as_of,
+    counts_on,
     fairer_line,
     nearby_cuts,
     point_holds,
@@ -169,3 +172,72 @@ def test_the_rules_alone():
 
 def test_no_fairer_line_when_none_holds():
     assert fairer_line(claim(), [(1.0, 10.0)]) is None
+
+
+# Found by the Phase 6B review (2026-12-01)
+
+
+def test_a_comparison_is_reviewed_not_crashed():
+    """MORE_THAN: the other side is counted on the same cut (a TypeError since Day 103:
+    the other side's name was given twice)."""
+    kohli = CricketSubject(player="V Kohli", match_format="T20")
+    bumrah = CricketSubject(player="JJ Bumrah", match_format="T20")
+    better = ClaimToReview(
+        id="k1",
+        words="Kohli has a better strike rate than Bumrah in T20s",
+        metric="strike_rate",
+        kind=MORE_THAN,
+        subject=kohli,
+        other=bumrah,
+    )
+    source = engines(
+        ("strike_rate", kohli, Fact(value=134.0, n=9000)),
+        ("strike_rate", bumrah, Fact(value=90.0, n=150)),
+    )
+    found = review_claim(better, source, None)
+    assert found.verdict == STANDS
+    assert found.measured.value == 134.0 and found.measured.other == 90.0
+
+
+def test_as_of_keeps_a_cut_that_ends_earlier():
+    in_2019 = CricketSubject(
+        player="X", match_format="T20", since="2019", before="2020"
+    )
+    assert as_of(in_2019, "2023-04-12") == in_2019
+    assert as_of(CHASES, "2023-04-12").before == "2023-04-12"
+    assert as_of(cut(before="2024-06"), "2024-05-31").before == "2024-05-31"
+
+
+def test_counts_on_reads_the_cuts_own_dates():
+    in_2019 = CricketSubject(
+        player="X", match_format="T20", since="2019", before="2020"
+    )
+    assert counts_on(in_2019, "2019-12-31")
+    assert not counts_on(in_2019, "2020-01-01")
+    assert not counts_on(in_2019, "2018-12-31")
+    assert counts_on(CHASES, "2026-10-20")
+    assert not counts_on(cut(date="2026-10-19"), "2026-10-20")
+
+
+def test_a_claim_about_one_year_said_later_is_judged_on_that_year():
+    """ "In 2019 X averaged over 40", said in 2023: 2019 alone is counted then, as now;
+    never 2019 to 2023 (which would print "it was true on 2023-04-12")."""
+    in_2019 = CricketSubject(
+        player="X", match_format="T20", since="2019", before="2020"
+    )
+    wider = dataclasses.replace(in_2019, before="2023-04-12")
+    said = ClaimToReview(
+        id="k1",
+        words="In 2019 X averaged over 40 in T20s",
+        metric="batting_average",
+        kind=OVER,
+        subject=in_2019,
+        number=written_number("40"),
+        said_on="2023-04-12",
+    )
+    source = engines(
+        ("batting_average", in_2019, average(38.0)),
+        ("batting_average", wider, average(41.0)),
+    )
+    found = review_claim(said, source, None)
+    assert found.verdict == OVERTURNED and found.true_then is False

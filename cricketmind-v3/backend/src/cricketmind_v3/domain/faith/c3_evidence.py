@@ -1,6 +1,7 @@
 from cricketmind_v3.domain.faith.gate import Context, Failure
 from cricketmind_v3.domain.faith.text import has_phrase, sentence_of
 from cricketmind_v3.domain.findings import Finding
+from cricketmind_v3.domain.matches import day_after
 from cricketmind_v3.domain.provenance import Provenance
 from cricketmind_v3.domain.registry import lookup
 from cricketmind_v3.domain.render import counted
@@ -21,6 +22,17 @@ QUALIFIERS = (
 )
 
 
+def one_match(subject) -> bool:
+    """A cut of a single day: one match, counted whole. Its numbers are what happened in
+    it, not a sample of a player's form: the Match Report's "4 for 9 off 18 balls" needs
+    no warning, as a result needs none (Day 45)."""
+    since = getattr(subject, "since", None)
+    before = getattr(subject, "before", None)
+    if since is None or before is None or len(since) != 10 or len(before) != 10:
+        return False
+    return day_after(since) == before
+
+
 def check_c3(finding: Finding, context: Context) -> list[Failure]:
     """C3: a count on a small sample must say so in its own sentence."""
     failures = []
@@ -32,6 +44,8 @@ def check_c3(finding: Finding, context: Context) -> list[Failure]:
             continue  # C1 reports it
         if not claim_type.sample:
             continue  # one match's result is a fact, not a sample (Day 45)
+        if one_match(claim.subject):
+            continue  # nor is what a player did in one match (Day 139)
         floor = FLOORS[claim_type.unit]
         if claim.n >= floor:
             continue

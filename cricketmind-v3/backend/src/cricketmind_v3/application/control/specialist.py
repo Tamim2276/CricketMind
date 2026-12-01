@@ -23,14 +23,13 @@ from cricketmind_v3.application.evidence.tools import (
 )
 from cricketmind_v3.application.ports import LLM, FactSource, LLMError
 from cricketmind_v3.domain.agent_spec import AgentSpec, agent_prompt, system_prompt
-from cricketmind_v3.domain.claims import Claim, ClaimError
+from cricketmind_v3.domain.claims import Claim
 from cricketmind_v3.domain.faith.gate import Failure
 from cricketmind_v3.domain.findings import Finding
-from cricketmind_v3.domain.ledger import LedgerFact, SubTask
+from cricketmind_v3.domain.ledger import LedgerFact, SubTask, claim_from_entry
 from cricketmind_v3.domain.premise import Premise
 from cricketmind_v3.domain.readback import subject_words
 from cricketmind_v3.domain.receipts import query_text
-from cricketmind_v3.domain.registry import lookup
 from cricketmind_v3.domain.render import render_claim
 from cricketmind_v3.domain.specialists import Specialist
 from cricketmind_v3.domain.subject import Subject
@@ -318,28 +317,6 @@ def claims_from_ledger(
         if claim is not None:
             claims.append(claim)
     return tuple(claims)
-
-
-def claim_from_entry(claim_id: str, entry: LedgerFact) -> Claim | None:
-    """A claim made from a ledger fact, pointing to it. The model never fills these."""
-    row = lookup(entry.metric)
-    if row is None:
-        return None
-    try:
-        return Claim(
-            id=claim_id,
-            kind=row.provenance,
-            metric=entry.metric,
-            subject=entry.subject,
-            value=entry.fact.value,
-            n=entry.fact.n,
-            interval=entry.fact.interval,
-            clip_id=entry.clip,
-            source=row.source,
-            fact_id=entry.id,
-        )
-    except ClaimError:
-        return None  # a count with no sample, or a chance with no range, cannot be said
 
 
 def write_from_ledger(
