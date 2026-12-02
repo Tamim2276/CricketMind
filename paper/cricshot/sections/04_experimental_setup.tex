@@ -1,0 +1,60 @@
+% !TEX root = ../main.tex
+\section{Experimental setup}\label{sec:setup}
+
+\subsection{Model selection and evaluation protocol}\label{sec:selection}
+
+The two models were not fixed in advance. Starting from the rebuilt
+CricShotNet, we screened 68 candidates in ten families, all trained on both
+splits with the recipe of Table~\ref{tab:models}. They covered frozen
+pretrained features with a linear layer or a small MLP, 14 temporal heads on
+frozen frame features, classical classifiers, eight image and eight video
+backbones fine-tuned end to end, a port of the authors' training code, models
+built on body pose and on bat and ball trajectories, motion inputs such as
+optical flow, and five changes to CricShotNet (Online Resource~1). On the
+validation set of the match-level split, MViTv2-S was the best video model
+and F02 the best frame model. We then tried 27 single changes to their
+training: higher and lower learning rates, a smaller learning rate for the
+pretrained layers, label smoothing~\cite{szegedy2016rethinking}, a
+class-balanced loss, stronger dropout or stochastic depth, weight decay with
+AdamW~\cite{loshchilov2019adamw}, colour jitter, random crops, small shifts
+in time and, for F02, 20 frames per clip instead of 15. Because a single run
+can be lucky, a change had to beat the original by a clear margin and then
+keep its lead over two more seeds. None did
+(Section~\ref{sec:screening_results}).
+
+Every decision, from the screening and tuning to test-time mirroring and the
+way the two models are combined, was made on the validation set of the
+match-level split. Its test set, 1,970 clips from 102 matches used neither
+for training nor for selection, was evaluated once, after the final system
+had been fixed. Single runs use seed 42; for the two ensemble members we also
+trained seeds 1 and 2 and report the mean and standard deviation. Results on
+the author split only place our models beside the dataset paper
+(Section~\ref{sec:following}) and played no part in any decision.
+
+\subsection{Evaluation metrics}\label{sec:metrics}
+
+The main metric is top-1 accuracy, the share of clips whose predicted class
+is correct. Since the classes are imbalanced, we also report macro-averaged
+precision, recall and F1. With $TP_c$, $FP_c$ and $FN_c$ the true positives,
+false positives and false negatives of class $c$,
+\begin{equation}
+  P_c = \frac{TP_c}{TP_c + FP_c}, \qquad
+  R_c = \frac{TP_c}{TP_c + FN_c}, \qquad
+  F1_c = \frac{2\,P_c R_c}{P_c + R_c},
+\end{equation}
+and macro-F1 is the plain mean of $F1_c$ over the $C = 15$ classes, so a
+model cannot score well on it by doing well only on the common shots. For
+the final system we also give top-2 and top-3 accuracy and the full
+confusion matrix.
+
+\subsection{Implementation details}\label{sec:implementation}
+
+All models are implemented in PyTorch~\cite{paszke2019pytorch}. The ImageNet
+and Kinetics-400 weights of EfficientNetV2-S and MViTv2-S come from
+torchvision, and the detector runs through the Ultralytics
+library~\cite{jocher2024yolo11}. Training used a single Intel Arc B580 GPU
+with 12\,GB of memory and bfloat16 mixed precision; the same code runs
+unchanged on NVIDIA GPUs. A training run took 4.9 to 9.2 hours for MViTv2-S
+and 2.3 to 4.2 hours for F02, depending on when early stopping ended it. At
+test time the ensemble needs twelve forward passes per clip (two models,
+three seeds and two views).

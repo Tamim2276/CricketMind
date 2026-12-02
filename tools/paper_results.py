@@ -21,6 +21,30 @@ TAB_DIR = os.path.join("paper", "cricshot", "tables")
 INK = "#2b2a28"
 MUTED = "#6b6a66"
 
+# the paper's text block is 31 pc wide; figures are drawn at that size so
+# their lettering prints at the size set here
+TEXT_WIDTH_IN = 31 * 12 / 72.27
+
+
+def paper_style():
+    """Springer artwork rules: one sans-serif face, small but even lettering,
+    fonts embedded, white background."""
+    plt.rcParams.update({
+        "font.family": "Arial",
+        "font.size": 7.5,
+        "axes.labelsize": 7.5,
+        "axes.titlesize": 7.5,
+        "xtick.labelsize": 7,
+        "ytick.labelsize": 7,
+        "legend.fontsize": 7,
+        "axes.linewidth": 0.6,
+        "xtick.major.width": 0.6,
+        "ytick.major.width": 0.6,
+        "pdf.fonttype": 42,
+        "figure.facecolor": "white",
+        "savefig.facecolor": "white",
+    })
+
 
 def draw_matrix(ax, matrix, classes, count_size, label_size,
                 show_x=True, show_y=True):
@@ -50,13 +74,14 @@ def draw_matrix(ax, matrix, classes, count_size, label_size,
     ax.set_xticks(range(n))
     ax.set_yticks(range(n))
     if show_x:
-        ax.set_xticklabels(classes, rotation=55, ha="right", fontsize=label_size)
-        ax.set_xlabel("Predicted", fontsize=label_size + 1, color=MUTED)
+        ax.set_xticklabels(classes, rotation=55, ha="right",
+                           rotation_mode="anchor", fontsize=label_size)
+        ax.set_xlabel("Predicted shot", fontsize=label_size + 1, color=INK)
     else:
         ax.set_xticklabels([])
     if show_y:
         ax.set_yticklabels(classes, fontsize=label_size)
-        ax.set_ylabel("True", fontsize=label_size + 1, color=MUTED)
+        ax.set_ylabel("True shot", fontsize=label_size + 1, color=INK)
     else:
         ax.set_yticklabels([])
     ax.tick_params(length=0)
@@ -110,25 +135,26 @@ def members_figure(report, path):
         baseline = json.load(fh)
 
     panels = [
-        ("(a) CricShotNet, rebuilt (B01)", np.array(baseline["confusion"])),
-        ("(b) MViTv2-S (C06)", stream_confusion("C06_mvitv2_s", classes)),
-        ("(c) Multi-scale hybrid (F02)", stream_confusion("F02_multiscale_tf", classes)),
-        ("(d) Final system", np.array(report["confusion"])),
+        ("CricShotNet (rebuilt)", np.array(baseline["confusion"])),
+        ("MViTv2-S (C06)", stream_confusion("C06_mvitv2_s", classes)),
+        ("Multi-scale hybrid (F02)", stream_confusion("F02_multiscale_tf", classes)),
+        ("Ensemble", np.array(report["confusion"])),
     ]
+    letters = ["a", "b", "c", "d"]
 
-    plt.rcParams["font.family"] = "serif"
-    fig, axes = plt.subplots(2, 2, figsize=(6.6, 7.0))
+    paper_style()
+    fig, axes = plt.subplots(2, 2, figsize=(TEXT_WIDTH_IN, 5.45))
     for k in range(4):
         title, matrix = panels[k]
         ax = axes[k // 2][k % 2]
-        draw_matrix(ax, matrix, classes, count_size=3.6, label_size=5,
+        draw_matrix(ax, matrix, classes, count_size=5, label_size=6,
                     show_x=(k >= 2), show_y=(k % 2 == 0))
         accuracy = np.trace(matrix) / matrix.sum() * 100
-        ax.set_title(f"{title}, {accuracy:.2f}%", fontsize=6.5, color=INK,
-                     loc="left")
+        ax.set_title(f"({letters[k]}) {title}, {accuracy:.2f}%", fontsize=7,
+                     color=INK, loc="left", pad=3)
 
-    fig.tight_layout(w_pad=0.6, h_pad=0.8)
-    fig.savefig(path, bbox_inches="tight")
+    fig.tight_layout(w_pad=0.4, h_pad=0.6)
+    fig.savefig(path, bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
 
 
@@ -140,26 +166,40 @@ def per_class_table(report, path):
     order = list(range(len(classes)))
     order.sort(key=lambda i: scores["f1"][i])
 
+    # one row of cells per class, then the macro average
+    rows = []
+    for i in order:
+        rows.append(f"{classes[i]} & {scores['support'][i]} & "
+                    f"{scores['precision'][i]:.3f} & {scores['recall'][i]:.3f} & "
+                    f"{scores['f1'][i]:.3f}")
+    rows.append(f"Macro average & {report['clips']} & "
+                f"{report['macro_precision']:.3f} & {report['macro_recall']:.3f} & "
+                f"{report['macro_f1']:.3f}")
+
+    # two blocks side by side, so the table is half as tall
+    half = (len(rows) + 1) // 2
+    left = rows[:half]
+    right = rows[half:]
+
     lines = []
     lines.append("% Written by tools/paper_results.py from G01_final__grouped's test report.")
-    lines.append("\\begin{table}[ht]")
+    lines.append("\\begin{table}[t]")
     lines.append("\\centering")
     lines.append("\\caption{The final system on the match-level test set, per class, "
-                 "hardest first. $n$ is the number of test clips.}")
+                 "from the hardest to the easiest. $n$ is the number of test clips; "
+                 "P, R and F1 are precision, recall and F1.}")
     lines.append("\\label{tab:per_class}")
-    lines.append("\\small")
-    lines.append("\\begin{tabular}{@{}lrccc@{}}")
+    lines.append("\\footnotesize")
+    lines.append("\\setlength{\\tabcolsep}{3.5pt}")
+    lines.append("\\begin{tabular}{@{}lrccc@{\\hspace{12pt}}lrccc@{}}")
     lines.append("\\toprule")
-    lines.append("Shot & $n$ & Precision & Recall & F1 \\\\")
+    lines.append("Shot & $n$ & P & R & F1 & Shot & $n$ & P & R & F1 \\\\")
     lines.append("\\midrule")
-    for i in order:
-        lines.append(f"{classes[i]} & {scores['support'][i]} & "
-                     f"{scores['precision'][i]:.3f} & {scores['recall'][i]:.3f} & "
-                     f"{scores['f1'][i]:.3f} \\\\")
-    lines.append("\\midrule")
-    lines.append(f"Macro average & {report['clips']} & "
-                 f"{report['macro_precision']:.3f} & {report['macro_recall']:.3f} & "
-                 f"{report['macro_f1']:.3f} \\\\")
+    for k in range(half):
+        if k < len(right):
+            lines.append(left[k] + " & " + right[k] + " \\\\")
+        else:
+            lines.append(left[k] + " & & & & & \\\\")
     lines.append("\\bottomrule")
     lines.append("\\end{tabular}")
     lines.append("\\end{table}")
@@ -174,14 +214,16 @@ VAL_COLOUR = "#e0812a"
 
 def training_curves_figure(path):
     """Loss and accuracy per epoch for the baseline and the two members,
-    seed-42 runs on the grouped split. A dashed line marks the kept epoch."""
+    seed-42 runs on the grouped split. Solid is train, dashed validation,
+    dotted the kept epoch, so it still reads in grey."""
     runs = [
         ("CricShotNet (rebuilt)", "B01_effnetv2s__grouped"),
-        ("MViTv2-S", "C06_mvitv2_s__grouped"),
-        ("Multi-scale hybrid", "F02_multiscale_tf__grouped"),
+        ("MViTv2-S (C06)", "C06_mvitv2_s__grouped"),
+        ("Multi-scale hybrid (F02)", "F02_multiscale_tf__grouped"),
     ]
-    plt.rcParams["font.family"] = "serif"
-    fig, axes = plt.subplots(2, 3, figsize=(7.0, 4.3), sharex="col")
+    letters = ["a", "b", "c"]
+    paper_style()
+    fig, axes = plt.subplots(2, 3, figsize=(TEXT_WIDTH_IN, 3.15), sharex="col")
 
     for k in range(3):
         title, run = runs[k]
@@ -203,33 +245,95 @@ def training_curves_figure(path):
         best = epochs[int(np.argmax(val_acc))]
 
         top = axes[0][k]
-        top.plot(epochs, train_loss, color=TRAIN_COLOUR, linewidth=1.6,
-                 label="train")
-        top.plot(epochs, val_loss, color=VAL_COLOUR, linewidth=1.6,
-                 label="validation")
-        top.set_title(title, fontsize=8.5, color=INK)
+        top.plot(epochs, train_loss, color=TRAIN_COLOUR, linewidth=1.2,
+                 label="Training")
+        top.plot(epochs, val_loss, color=VAL_COLOUR, linewidth=1.2,
+                 linestyle="--", label="Validation")
+        top.set_title(f"({letters[k]}) {title}", color=INK, loc="left", pad=3)
 
         bottom = axes[1][k]
-        bottom.plot(epochs, train_acc, color=TRAIN_COLOUR, linewidth=1.6)
-        bottom.plot(epochs, val_acc, color=VAL_COLOUR, linewidth=1.6)
-        bottom.set_xlabel("Epoch", fontsize=7.5, color=MUTED)
+        bottom.plot(epochs, train_acc, color=TRAIN_COLOUR, linewidth=1.2)
+        bottom.plot(epochs, val_acc, color=VAL_COLOUR, linewidth=1.2,
+                    linestyle="--")
+        bottom.set_xlabel("Epoch", color=INK)
         bottom.set_ylim(30, 101)
 
         for ax in (top, bottom):
-            ax.axvline(best, color=MUTED, linewidth=0.8, linestyle="--")
-            ax.tick_params(labelsize=7, length=2, colors=MUTED)
-            ax.grid(axis="y", color="#e4e4e2", linewidth=0.6)
+            ax.axvline(best, color=MUTED, linewidth=0.7, linestyle=":")
+            ax.tick_params(length=2, colors=INK)
+            ax.grid(axis="y", color="#e4e4e2", linewidth=0.5)
             for side in ("top", "right"):
                 ax.spines[side].set_visible(False)
-            for side in ("left", "bottom"):
-                ax.spines[side].set_color("#b9b8b4")
 
-    axes[0][0].set_ylabel("Cross-entropy loss", fontsize=7.5, color=MUTED)
-    axes[1][0].set_ylabel("Top-1 accuracy (%)", fontsize=7.5, color=MUTED)
-    axes[0][0].legend(fontsize=7, frameon=False, loc="upper right")
+    axes[0][0].set_ylabel("Loss", color=INK)
+    axes[1][0].set_ylabel("Accuracy (%)", color=INK)
+    axes[0][0].legend(frameon=False, loc="upper right", handlelength=2.2)
 
-    fig.tight_layout(w_pad=1.0, h_pad=0.8)
-    fig.savefig(path, bbox_inches="tight")
+    fig.tight_layout(w_pad=0.8, h_pad=0.5)
+    fig.savefig(path, bbox_inches="tight", pad_inches=0.02)
+    plt.close(fig)
+
+
+def _tile_boxes(image, background):
+    """Where the photo tiles sit in a Grad-CAM sheet: runs of rows and of
+    columns that differ from the sheet's background, kept if long enough."""
+    diff = np.abs(image.astype(int) - np.array(background)).sum(axis=2) > 40
+
+    def runs(profile, minimum):
+        found = []
+        start = None
+        for i in range(len(profile)):
+            if profile[i] and start is None:
+                start = i
+            if not profile[i] and start is not None:
+                if i - start >= minimum:
+                    found.append((start, i))
+                start = None
+        if start is not None and len(profile) - start >= minimum:
+            found.append((start, len(profile)))
+        return found
+
+    rows = runs(diff.sum(axis=1) > image.shape[1] * 0.3, 60)
+    cols = runs(diff.sum(axis=0) > image.shape[0] * 0.3, 60)
+    return rows, cols
+
+
+def gradcam_figure(source, path, row_labels):
+    """The Grad-CAM sheet from tools.gradcam, rebuilt for print: the photo
+    tiles only, relabelled at print size, no title, white background."""
+    from PIL import Image
+
+    sheet = np.array(Image.open(source).convert("RGB"))
+    background = sheet[2, 2]
+    rows, cols = _tile_boxes(sheet, background)
+    frames = [1, 3, 5, 7, 9, 11, 13, 15]
+
+    paper_style()
+    tile = (TEXT_WIDTH_IN - 0.72) / len(cols)
+    height = tile * len(rows) + 0.22
+    fig = plt.figure(figsize=(TEXT_WIDTH_IN, height))
+    for r in range(len(rows)):
+        for c in range(len(cols)):
+            top, bottom = rows[r]
+            left, right = cols[c]
+            ax = fig.add_axes([
+                (0.72 + c * tile) / TEXT_WIDTH_IN,
+                1 - (0.2 + (r + 1) * tile - 0.03) / height,
+                (tile - 0.04) / TEXT_WIDTH_IN,
+                (tile - 0.04) / height,
+            ])
+            ax.imshow(sheet[top:bottom, left:right])
+            ax.set_xticks([])
+            ax.set_yticks([])
+            for side in ax.spines.values():
+                side.set_visible(False)
+            if r == 0:
+                ax.set_title(f"Frame {frames[c]}", fontsize=7, pad=2,
+                             color=INK)
+            if c == 0:
+                ax.text(-0.08, 0.5, row_labels[r], transform=ax.transAxes,
+                        ha="right", va="center", fontsize=7, color=INK)
+    fig.savefig(path, pad_inches=0.01)
     plt.close(fig)
 
 
@@ -403,7 +507,7 @@ def all_results_table(final_report, path):
                  "splits. Single runs, no test-time augmentation. Test was "
                  "read once, after the final system was chosen on match-level "
                  "validation. Runs marked $^{\\dagger}$ were repeated with two "
-                 "more seeds (Table~\\ref{tab:main}); the seed-42 run "
+                 "more seeds (see the main results of the paper); the seed-42 run "
                  "is shown.}\\label{tab:all_results}\\\\")
     header = []
     header.append("\\toprule")
@@ -467,9 +571,13 @@ def main():
         report = json.load(fh)
     os.makedirs(FIG_DIR, exist_ok=True)
 
-    confusion_figure(report, os.path.join(FIG_DIR, "fig_confusion.pdf"))
     members_figure(report, os.path.join(FIG_DIR, "fig_confusion_members.pdf"))
     training_curves_figure(os.path.join(FIG_DIR, "fig_training_curves.pdf"))
+    # a validation Pull that F02 called a Hook, from tools.gradcam's sheet
+    gradcam_figure(
+        os.path.join("notes", "figures", "gradcam", "F02_multiscale_tf__grouped", "07.png"),
+        os.path.join(FIG_DIR, "fig_gradcam.pdf"),
+        ["Input", "Hook\n(predicted)", "Pull\n(true)"])
     per_class_table(report, os.path.join(TAB_DIR, "tab_per_class.tex"))
     all_results_table(report, os.path.join(TAB_DIR, "tab_all_results.tex"))
 

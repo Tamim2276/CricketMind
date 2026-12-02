@@ -1,95 +1,79 @@
 % !TEX root = ../main.tex
 \section{Introduction}\label{sec:intro}
 
-Cricket is followed by a very large audience, and almost every professional
-match is now filmed and broadcast. Analysts already tag each delivery by hand:
-who bowled it, where it pitched, and what shot the batter played. The shot is
-one of the most basic labels in that record. Coaches use it to study a
-batter's scoring areas, broadcasters use it to find highlights, and players
-use it to review their own technique. Tagging shots by hand is slow and needs
-people who know the game, which is why automatic recognition of batting shots
-from video has drawn steady interest from the computer vision
-community~\cite{thomas2017sports,wu2023sportsurvey}.
+Cricket has a very large following, particularly in South Asia, and nearly
+every professional match is now televised. Analysts log each ball by hand,
+including the shot the batter played. These labels feed coaching reports,
+scouting and broadcast graphics, and they make it possible to search video
+archives for particular strokes. Labelling by hand is slow and needs people
+who know the game, so automatic shot recognition has become a recurring topic
+in sports video analysis~\cite{thomas2017sports,wu2023sportsurvey}.
 
-The task is harder than it first looks. The difference between two shots is
-often small. A pull and a hook are played with almost the same body movement;
-what separates them is mainly how high the ball is when it meets the bat. A
-square cut and an upper cut differ in the same way, and a lofted shot to the
-off side looks very much like a lofted shot to the leg side until the ball
-leaves the bat. Left-handed batters play the mirror image of every shot. On
-top of this, broadcast footage is not made for analysis. The batter fills only
-a small part of the frame, the camera zooms and sometimes cuts to another
-view, and the picture also holds the bowler, the fielders, the crowd and the
-channel's graphics. A whole shot takes about one second.
+The task is fine-grained. A pull and a hook are both cross-bat shots to a
+short ball, hit to the leg side; they differ mainly in whether the ball
+arrives at chest or at head height. The square cut and the upper cut differ in
+a similar way, and a lofted shot over the off side looks much like one over
+the leg side until the ball has left the bat. Left-handed batters play the
+mirror image of every shot. Broadcast footage adds to the difficulty. The main
+camera sits behind the bowler, so the batter appears small and shares the
+frame with the non-striker, the wicketkeeper, fielders and on-screen
+graphics. A shot lasts about a second, and the camera sometimes cuts away in
+the middle of it.
 
-Earlier work on the problem used small, purpose-built datasets of four to ten
-shot types, with convolutional networks followed by a recurrent layer
-\cite{semwal2018cricket,foysal2019shotnet,sen2021cricshotclassify,ahmad2023cricket}
-or with body pose features \cite{siddiqui2023cricket,datta2024cricket}.
-Reported accuracies on these sets are high, but a recent re-implementation
-study found that several of them drop sharply under a common evaluation
-protocol~\cite{kang2025baselines}. CricShot10k~\cite{dihan2026cricshot10k}
-changed the scale of the problem. It holds about 10,000 clips of 15 shot types
-cut from 534 broadcast match videos, and it comes with a reference model,
+Most earlier systems were built on small collections of four to ten shot
+types. They usually apply a CNN to each frame followed by a recurrent
+layer~\cite{semwal2018cricket,foysal2019shotnet,sen2021cricshotclassify,ahmad2023cricket},
+or train classifiers on body keypoints~\cite{siddiqui2023cricket,datta2024cricket}.
+Their reported accuracies are high, but several of them lost much of that
+accuracy when re-implemented under a common protocol~\cite{kang2025baselines}.
+CricShot10k~\cite{dihan2026cricshot10k} raised the scale to about 10,000
+clips of 15 shot types from 534 match videos. Its authors also released
 CricShotNet, which crops the batter with a YOLO11 detector, overlays a
-segmentation mask, and classifies the clip with an EfficientNetV2-S network
-followed by a GRU. The authors report 89.09\% accuracy on their test set.
+segmentation mask and classifies the clip with EfficientNetV2-S and a GRU;
+they report 89.09\% accuracy.
 
-We began by following CricShotNet closely. We used the authors' own detector
-to crop the batter and rebuilt their classifier from the model file they
-released. This gave us a solid and well-understood starting point, and it
-taught us two things. First, the rebuilt model reached 78.14\% on the authors'
-split, and even at its best epoch it fitted only about 77\% of the training
-clips on our match-level split. A network that looks at one frame at a time
-and joins the frames only at the very end seems to miss much of the fast
-movement that separates one shot from another. Second, the authors keep the
-clips of one shot type from one match together, but the same match can still
-appear in the training and test sets through its other shots. To see how a
-model does on matches it has never seen, which is the situation a real tool
-would face, we also built a split in which every match video belongs to
-exactly one of the training, validation and test sets. This paper is about the
-models we built from that starting point, and it uses the match-level split
-for all of its main results.
+We started by rebuilding CricShotNet as closely as we could, using the
+authors' detector and the model file they released. The rebuilt model
+reached 78.14\% on the authors' split and gave us a reliable baseline, but it
+also showed two problems. First, even at its best epoch it classified only
+about 77\% of its own training clips correctly. Encoding each frame
+separately and joining the frames only through a small GRU seems to miss much
+of the movement that separates one shot from another. Second, the authors'
+split keeps each shot type from a match together, but a match can still give
+other shots to both the training and the test set, and 382 of its 384 test
+matches do. A deployed system would mostly meet new matches, so we also built
+a split in which each match belongs to one subset only, and all main results
+in this paper use it.
 
-We propose two models that look at a shot in different ways, and we combine
-them. The first is MViTv2-S~\cite{li2022mvitv2}, a video transformer that
-reads space and time together and was pretrained on the Kinetics-400 action
-dataset~\cite{kay2017kinetics}. We fine-tune all of it on cricket shots. The
-second stays close to CricShotNet's frame-by-frame design but changes the two
-places where we found it weak: it takes features from three depths of
-EfficientNetV2-S instead of only the last one, and it joins the 15 frames with
-a small transformer instead of a GRU. Each model is trained three times with
-different random seeds, every run also scores the mirror image of the clip,
-and the two models then vote with equal weight. On the match-level split this
-ensemble reaches 84.82\% top-1 accuracy on 1,970 unseen test clips, 9.6
-points above the rebuilt CricShotNet.
-
-The main contributions of this work are:
+We propose two models that look at a shot in different ways. The first is
+MViTv2-S~\cite{li2022mvitv2}, a video transformer pretrained on
+Kinetics-400~\cite{kay2017kinetics} that models space and time together; we
+fine-tune all of it. The second keeps CricShotNet's frame-by-frame design but
+takes EfficientNetV2-S features from three depths and relates the 15 frames
+with a two-layer transformer instead of a GRU. Each model is trained with
+three seeds and applied to every clip and its mirror image, and the two then
+vote with equal weight. On the match-level split this ensemble classifies
+84.82\% of 1,970 test clips correctly, 9.6 percentage points more than the
+rebuilt CricShotNet. Our contributions are:
 \begin{enumerate}
-  \item A batter-centred preprocessing pipeline built on the CricShot10k
-  detector. It follows the striker across the clip, keeps the main camera
-  shot, and produces a steady square crop around the batter
-  (Section~\ref{sec:preprocessing}).
-  \item Two models for cricket shot recognition: a fine-tuned MViTv2-S video
-  transformer and a multi-scale EfficientNetV2-S with a transformer over the
-  frames. Over three seeds they reach 82.47\% and 80.47\% test accuracy on
-  the match-level split, against 75.23\% for the rebuilt CricShotNet
-  (Sections~\ref{sec:c06} and~\ref{sec:f02}).
-  \item A simple ensemble of the two, with seed averaging and mirror-image
-  test-time augmentation, which reaches 84.82\% accuracy and a macro-F1 score
-  of 0.843. Every choice behind it was made on validation data, and the test
-  set was read only once (Section~\ref{sec:ensemble}).
-  \item A match-level evaluation of CricShot10k, with results for 68 screened
-  models and 27 tuning runs, and an analysis of the remaining errors with
-  confusion matrices and Grad-CAM (Section~\ref{sec:results} and the
-  Appendix).
+  \item a preprocessing pipeline that follows the batter through each clip,
+  keeps the main camera shot and produces a steady square crop
+  (Section~\ref{sec:preprocessing});
+  \item two models, a fine-tuned MViTv2-S and a multi-scale CNN--transformer,
+  with mean test accuracies of 82.47\% and 80.47\% over three seeds, against
+  75.23\% for the rebuilt CricShotNet (Sections~\ref{sec:c06}
+  and~\ref{sec:f02});
+  \item an equal-weight ensemble with seed averaging and mirror-image
+  test-time augmentation that reaches 84.82\% accuracy and a macro-F1 score
+  of 0.843, designed on validation data and tested once
+  (Section~\ref{sec:ensemble});
+  \item a match-level evaluation of CricShot10k that covers 68 screened models
+  and 27 tuning runs, with an error analysis based on confusion matrices and
+  Grad-CAM (Section~\ref{sec:results} and Online Resource~1).
 \end{enumerate}
 
-The rest of the paper is organised as follows.
-Section~\ref{sec:related} reviews related work, and Section~\ref{sec:dataset}
-describes the dataset and the two splits. Section~\ref{sec:method} presents
-the preprocessing, the CricShotNet baseline, our two models and the ensemble.
-Section~\ref{sec:setup} gives the experimental setup, and
-Section~\ref{sec:results} reports the results. Section~\ref{sec:discussion}
-discusses what they mean and where the approach falls short, and
-Section~\ref{sec:conclusion} concludes.
+Section~\ref{sec:related} reviews related work and Section~\ref{sec:method}
+presents the data and methods. Section~\ref{sec:setup} describes the
+experimental setup and Section~\ref{sec:results} the results.
+Section~\ref{sec:discussion} discusses the findings and their limitations,
+and Section~\ref{sec:conclusion} concludes the paper.

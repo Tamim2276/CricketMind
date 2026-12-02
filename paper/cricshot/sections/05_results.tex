@@ -1,0 +1,165 @@
+% !TEX root = ../main.tex
+\section{Results}\label{sec:results}
+
+% Test was read once on 2026-11-17 (G01_final__grouped). No choice may use it.
+
+\subsection{Main results and the ensemble}\label{sec:main_results}
+
+Table~\ref{tab:main} gives the results on the match-level split. Averaged
+over three seeds, MViTv2-S classifies 82.47\% of the 1,970 test clips
+correctly and the multi-scale hybrid 80.47\%, against 75.23\% for the rebuilt
+CricShotNet. Averaging each model's three runs over the clip and its mirror
+image adds one to two points, and the vote reaches 84.82\% top-1 accuracy and
+a macro-F1 score of 0.843, 9.6 points above the baseline. The true shot is
+among the ensemble's top two classes for 95.48\% of the clips and among the
+top three for 98.38\%. Test accuracy is about 2.6 points below validation
+accuracy for every model, as expected after choosing on validation data, but
+the models rank the same way on both sets.
+
+On test, three seeds raise accuracy from 82.47\% to 83.65\% for MViTv2-S and
+from 80.47\% to 82.44\% for F02, and mirroring alone adds 0.2 and 0.9 points.
+The vote is the largest single step. With one run per model and no mirroring
+it already reaches 84.06\%, 1.9 points above the better model, and with three
+seeds but no mirroring 84.57\%. On validation the equal vote (87.38\%) also
+beat a weight per model (86.93\%) and logistic stacking (87.06\%), both fitted
+by five-fold cross-validation with every match kept in one fold and scored on
+the folds they had not seen. With two models and about 1,500 validation
+clips, fitted weights add more noise than information.
+
+The vote works because the two models often disagree. They give different
+answers for 259 test clips (13.1\%): both are right on 1,527 clips, only
+MViTv2-S on 123, only F02 on 98 and neither on 222, and when exactly one is
+right the vote sides with it in 141 of 221 cases. Always picking the right
+member would give 88.73\%, so up to four points remain for a better way of
+combining the two. The ensemble's confidence is informative too, with a mean
+top probability of 0.92 on correct and 0.71 on incorrect predictions.
+
+\input{tables/tab_results}
+
+\subsection{Comparison with CricShotNet on the author split}\label{sec:following}
+
+Table~\ref{tab:following} shows what we obtained by following CricShotNet on
+its authors' split. We did not reach the published 89.09\%. Our rebuilt
+classifier scored 78.14\%, and a port of the authors' training code, run on a
+copy of their cropping, scored 75.96\%. Adding the segmentation overlay as the
+paper describes it did not help (76.97\%). The authors' released classifier
+weights, run on our crops with the overlay, reached only 43.22\% on the same
+test clips, so the classifier is very sensitive to the exact form of its
+input. The authors' notebooks draw a new box around the striker and the bat
+in every frame and stretch it to 224\,$\times$\,224 without keeping the
+aspect ratio, while our pipeline keeps one smooth square box. We believe the
+remaining gap lies in preprocessing details of this kind. For this reason we
+compare our models with the rebuilt CricShotNet, which sees the same crops,
+and not with the published figure. Measured this way, the gain holds on both
+splits: MViTv2-S improves on the rebuilt CricShotNet by 4.65 points on the
+author split and 6.90 on the match-level split, and F02 by 1.97 and 5.99
+points (single runs, seed 42).
+
+\begin{table}[t]
+\centering
+\caption{Results on the author split, which follows the protocol of the
+dataset paper. All rows but the first are our single runs (seed 42) on 1,976
+test clips.}
+\label{tab:following}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Model & Input frames & Val (\%) & Test (\%) \\
+\midrule
+CricShotNet, as published~\cite{dihan2026cricshot10k} & their crops, mask overlay & -- & 89.09 \\
+Authors' training code, ported & replica of their crops & 76.77 & 75.96 \\
+Authors' training code, ported & our crops & 79.17 & 79.20 \\
+CricShotNet (rebuilt) & our crops & 79.23 & 78.14 \\
+CricShotNet (rebuilt) & our crops, mask overlay & 76.07 & 76.97 \\
+MViTv2-S (C06) & our crops & 83.40 & 82.79 \\
+Multi-scale hybrid (F02) & our crops & 80.68 & 80.11 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Model screening and tuning}\label{sec:screening_results}
+
+Table~\ref{tab:screening} shows the best model of each screened family. No
+model reading frozen image or video features alone passed 70\% on test, and
+fine-tuning the whole network was worth ten points or more. The batter's
+pose and the trajectories of bat and ball carry information about the shot
+but stayed below 70\% on their own, partly because the bat and ball are small
+and often missed; in a 30-clip sample the ball was found in only about 40\% of
+the frames. Among
+frame models, the way the frames were read mattered more than the backbone:
+eight image backbones under the same GRU gave 75.2--80.2\% on test, whereas
+F02, with CricShotNet's backbone but new features and head, reached 81.2\%.
+Fine-tuned video models were the strongest family, with SlowFast, X3D-M,
+VideoMAE-B and MViTv2-S all above 80.9\%.
+
+None of the 27 tuning runs gave a lasting improvement. A class-balanced loss
+raised the validation accuracy of MViTv2-S from 84.51\% to 85.79\% in one run,
+but over three seeds, paired with label smoothing for F02, the tuned models
+voted 86.93\% without mirroring against 87.06\% for the untuned pair. F02 with
+20 frames scored 83.94\% once but averaged 82.94\% over three seeds, below the
+original 83.39\%. Such differences lie within the seed-to-seed spread. A few
+tuning runs scored higher on test than the original, such as MViTv2-S with
+time jitter (84.16\%), but validation did not favour them, and one run cannot
+separate such a gain from chance.
+
+\subsection{Results per class}\label{sec:per_class}
+
+The hardest classes for the ensemble are Upper Cut (F1 0.725), Late Cut
+(0.764), Hook (0.767) and Pull (0.776), and the easiest Reverse Sweep
+(0.950), Flick (0.916) and Sweep (0.913) (Table~\ref{tab:per_class}).
+Similarity matters more than class size: Reverse Sweep and Scoop are among the
+smallest classes but are recognised well. Most errors fall into pairs of
+similar shots (Fig.~\ref{fig:confusion}):
+Lofted Offside predicted as Lofted Legside (22 clips), Hook and Pull confused
+in both directions (19 each), Down The Wicket predicted as Lofted Offside (14)
+and Upper Cut predicted as Square Cut (10). The shots in each pair share most
+of their movement and differ in the direction or height of the ball, which is
+small and often outside the crop. These pairs are the hardest for every
+model, but the counts fall from the baseline to the ensemble: Hook predicted
+as Pull drops from 32 clips to 19, Lofted Offside as Lofted Legside from 37 to
+22, and Sweep as Reverse Sweep from 11 to 2. The members also have different
+strengths. MViTv2-S recognises more Hook (78 against 72), Lofted Legside (187
+against 178) and Defensive shots (111 against 103), F02 more Late Cut (45
+against 41) and Down The Wicket shots (144 against 139).
+
+\input{tables/tab_per_class}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_confusion_members.pdf}
+  \caption{Confusion matrices on the match-level test set (1,970 clips), with
+  top-1 accuracy in each panel title. (a)~The rebuilt CricShotNet, one run.
+  (b,~c)~The two models as they enter the vote: three runs averaged over the
+  clip and its mirror image. (d)~The ensemble. Numbers are clip counts; the
+  shading shows each count as a share of its true class.}
+  \label{fig:confusion}
+\end{figure}
+
+\subsection{Where the models look}\label{sec:gradcam}
+
+To check that the models look at the batter and not at the background, we
+computed Grad-CAM maps~\cite{selvaraju2020gradcam} on validation clips. For
+F02 we use the last stage of EfficientNetV2-S, frame by frame; for MViTv2-S
+we use the tokens entering its last block, whose eight time steps we stretch
+over the 15 frames. The maps of F02 are sharp and centre on the batter around
+the moment of contact. In the Pull of Fig.~\ref{fig:gradcam}, which F02 took
+for a Hook, the evidence for Hook lies on the batter's upper body in frames 11
+to 13, as the bat finishes high over the shoulder, which is exactly where the
+two shots look alike. The maps of MViTv2-S are
+much more diffuse and cover the pitch and grass as well as the batter. This
+need not mean that it relies on the background: its last block works on a
+coarse 7\,$\times$\,7 grid and only the class token reaches the classifier,
+so Grad-CAM gives only a blurred picture of what it uses. Both models made one
+identical confident mistake on the validation set, an Upper Cut that each
+called a Square Cut with near-certainty.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_gradcam.pdf}
+  \caption{Grad-CAM maps of F02 for a validation Pull that it classified as a
+  Hook. Top row: the cropped clip (eight of the 15 frames). Middle and bottom
+  rows: the regions that raised the score of Hook and of Pull; the stronger
+  the orange, the larger the effect.}
+  \label{fig:gradcam}
+\end{figure}

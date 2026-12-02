@@ -41,9 +41,5 @@
 \node[answer, anchor=east] (out) at ([xshift=-8mm]cls.west) {\shots};
 \draw[up] (cls.west) -- (out.east);
 
-\node[sidenote, anchor=east, align=left, text width=4.3cm] at ([xshift=-5mm]out.west)
-  {Before this, CricShotNet crops each frame around the striker and the bat
-   with a YOLO11 detector, and can paint the striker blue and the bat green
-   with a segmentation mask.};
 \end{tikzpicture}
 \end{document}

@@ -1,0 +1,45 @@
+% Online Resource 1 for the CricShot paper: the screened models and every
+% result. Build: latexmk supplementary.tex  (upload as supplementary material)
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage{hyperref}
+
+\graphicspath{{figures/arch/}{figures/results/}}
+
+\begin{document}
+
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thesection}{S\arabic{section}}
+
+\title[Online Resource 1]{Online Resource 1: Cricket Batting Shot Recognition
+from Broadcast Video with an Ensemble of a Video Transformer and a Multi-Scale
+CNN--Transformer}
+
+% TODO: same authors as main.tex
+\author*[1]{\fnm{First} \sur{Author}}\email{author@example.com}
+\author[1]{\fnm{Second} \sur{Author}}
+\affil*[1]{\orgdiv{Department of Computer Science and Engineering},
+  \orgname{Military Institute of Science and Technology},
+  \orgaddress{\city{Dhaka}, \country{Bangladesh}}}
+
+\abstract{This supplement describes the 68 models screened before the two
+members of the final system were chosen, and lists the validation and test
+accuracy of every model trained in the study on both splits of CricShot10k.}
+
+\maketitle
+
+\input{sections/supplement_body}
+
+\bibliography{references}
+
+\end{document}

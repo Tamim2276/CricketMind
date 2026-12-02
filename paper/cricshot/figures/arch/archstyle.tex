@@ -2,9 +2,12 @@
 % input at the bottom, tokens above it, one grey block, an orange head on top.
 \PassOptionsToPackage{table}{xcolor}
 \usepackage[T1]{fontenc}
-\usepackage{newtxtext}
-\usepackage{newtxmath}
+% Springer asks for a sans-serif face in artwork: Helvetica, math to match
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
 \usepackage{amsmath}
+\usepackage{sansmath}
+\AtBeginDocument{\sansmath}
 \usepackage{array}
 \usepackage{graphicx}
 \usepackage{fontawesome5}

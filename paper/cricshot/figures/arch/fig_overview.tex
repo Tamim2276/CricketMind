@@ -1,0 +1,60 @@
+% Figure: the whole system, left to right, as the first figure of the
+% methodology. Drawn at print width so its lettering stays near 8 pt.
+% Build: pdflatex fig_overview.tex
+\documentclass[border=3pt]{standalone}
+\input{archstyle}
+
+% a clip as a deck of three of its frames, mirrored
+\newcommand{\mirrordeck}[3]{%
+  \node[frame] (#1-c) at ($(#2)+(0.16,0.16)$)
+    {\reflectbox{\includegraphics[width=#3]{img/crop15.jpg}}};
+  \node[frame] (#1-b) at ($(#2)+(0.08,0.08)$)
+    {\reflectbox{\includegraphics[width=#3]{img/crop08.jpg}}};
+  \node[frame] (#1-a) at (#2) {\reflectbox{\includegraphics[width=#3]{img/crop01.jpg}}};
+  \node[fit=(#1-a)(#1-b)(#1-c), inner sep=0pt] (#1) {};
+}
+% the same deck, as filmed (archstyle's \clipdeck uses a wider offset)
+\newcommand{\filmdeck}[3]{%
+  \node[frame] (#1-c) at ($(#2)+(0.16,0.16)$) {\includegraphics[width=#3]{img/crop15.jpg}};
+  \node[frame] (#1-b) at ($(#2)+(0.08,0.08)$) {\includegraphics[width=#3]{img/crop08.jpg}};
+  \node[frame] (#1-a) at (#2) {\includegraphics[width=#3]{img/crop01.jpg}};
+  \node[fit=(#1-a)(#1-b)(#1-c), inner sep=0pt] (#1) {};
+}
+
+\begin{document}
+\begin{tikzpicture}
+% broadcast clip and preprocessing
+\node[frame] (raw) at (0,0) {\includegraphics[width=1.2cm]{img/raw.jpg}};
+\node[size, anchor=north, align=center] at ([yshift=-0.5mm]raw.south) {broadcast\\clip};
+\node[embed, text width=1.9cm, right=0.3cm of raw] (prep)
+  {Preprocessing\\[-1pt]{\footnotesize\color{note}track the batter,\\crop, 15 frames}};
+\draw[up] (raw) -- (prep);
+
+% the two views
+\filmdeck{v1}{$(prep.east)+(0.75,0.62)$}{0.62cm}
+\mirrordeck{v2}{$(prep.east)+(0.75,-0.78)$}{0.62cm}
+\node[size, anchor=north] at ([yshift=-0.3mm]v1.south) {as filmed};
+\node[size, anchor=north] at ([yshift=-0.3mm]v2.south) {mirrored};
+\draw[up] (prep.east) -- ++(0.18,0) |- (v1.west);
+\draw[up] (prep.east) -- ++(0.18,0) |- (v2.west);
+
+% the two models, three runs each
+\node[encoder, text width=2.75cm, anchor=west] (A) at ([xshift=0.85cm]v1.east)
+  {Model 1: MViTv2-S\\[-1pt]{\footnotesize\color{note}3 runs \by\ 2 views}};
+\node[encoder, text width=2.75cm, anchor=west] (B) at ([xshift=0.85cm]v2.east |- v2.center)
+  {Model 2: F02\\[-1pt]{\footnotesize\color{note}3 runs \by\ 2 views}};
+\draw[up] (v1.east) -- (A.west);
+\draw[up] (v2.east) -- (B.west);
+\draw[up] (v1.east) -- ([yshift=1.5mm]B.west);
+\draw[up] (v2.east) -- ([yshift=-1.5mm]A.west);
+
+% the vote
+\coordinate (mid) at ($(A.east)!0.5!(B.east)$);
+\node[head, text width=1.75cm, anchor=west] (vote) at ([xshift=0.75cm]mid)
+  {Equal vote\\[-1pt]{\footnotesize $\tfrac12\bar{p}_1 + \tfrac12\bar{p}_2$}};
+\draw[up] (A.east) -- node[dim, above, pos=0.5] {$\bar{p}_1$} ++(0.45,0) |- ([yshift=2mm]vote.west);
+\draw[up] (B.east) -- node[dim, below, pos=0.5] {$\bar{p}_2$} ++(0.45,0) |- ([yshift=-2mm]vote.west);
+\node[answer, anchor=west, minimum width=1.5cm] (out) at ([xshift=0.35cm]vote.east) {\shots};
+\draw[up] (vote.east) -- (out.west);
+\end{tikzpicture}
+\end{document}

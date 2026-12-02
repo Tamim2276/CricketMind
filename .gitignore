@@ -43,5 +43,6 @@ paper/**/*.fls
 paper/**/*.fdb_latexmk
 paper/**/*.synctex.gz
 paper/cricshot/main.pdf
+paper/cricshot/supplementary.pdf
 paper/cricshot/submit.tex
 paper/cricshot_overleaf.zip

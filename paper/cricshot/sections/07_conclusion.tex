@@ -1,0 +1,16 @@
+% !TEX root = ../main.tex
+\section{Conclusion}\label{sec:conclusion}
+
+Starting from CricShotNet, the model released with CricShot10k, we built a
+preprocessing pipeline that follows the batter through each clip and
+proposed two models that see a shot in different ways: MViTv2-S, a video
+transformer fine-tuned from Kinetics-400, and a multi-scale hybrid that takes
+EfficientNetV2-S features from three depths and relates the frames with a
+transformer. Averaged over three seeds and mirrored clips and combined by an
+equal vote, they reach 84.82\% top-1 accuracy and a macro-F1 score of 0.843 on
+matches never seen during training or selection, 9.6 points above the
+rebuilt CricShotNet on the same crops. Most remaining errors involve shots
+that differ mainly in the height or direction of the ball. Future work will
+add a ball trajectory from the full broadcast frame, learn when to trust each
+member of the ensemble, and test the models on footage from other cameras and
+competitions.

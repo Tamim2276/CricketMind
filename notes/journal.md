@@ -4132,3 +4132,35 @@ moved to the appendix. Two new architecture figures (CricShotNet, MViTv2-S),
 a training-curve figure, a Grad-CAM figure, and an ablation table of what
 seeds, flip and the vote each add. References grew to about 55, checked
 against the publishers where I could.
+
+## 2026-11-28 — The paper, edited down to 24 pages
+
+Three requests at once: humanise the writing, drop the separate Dataset
+section, and get the whole PDF under 25 pages. The dataset and its splits
+are now the first part of the Methodology, with a table that explains each
+of the 15 shots for readers who don't know cricket. The 68-model appendix
+moved out into Online Resource 1 (supplementary.tex, 10 pages). The main
+results and ablation tables became one, the model and training tables became
+one, and the per-class table now sits in two columns. Every section was
+rewritten tighter. The main PDF went from 40 pages to 24.
+
+A fact check on the way caught one error: the 211 clips that preprocessing
+drops are not mostly "no striker found". 115 fail because the kept camera
+shot is under 8 frames, 93 because the striker is found in under 40% of its
+frames, and only 3 because no striker is found at all.
+
+## 2026-12-02 — The figures, redrawn to journal standard
+
+Checked against Springer's artwork guidance: lettering of about 8 pt at print
+size, one sans-serif face, no titles inside figures. Ours failed on all three.
+The architecture figures were scaled down to 5-6 pt, the confusion counts
+printed at about 3 pt, the plots used a different font from the diagrams, and
+the Grad-CAM picture carried a title and a grey background.
+
+Now every figure uses Helvetica or Arial at its final width. A new Fig. 1 shows
+the whole system left to right, the way most deep-learning papers open their
+methods. MViTv2-S and F02 each lost a textbook "one block" panel. The training
+curves use solid, dashed and dotted lines so they read in grey. The Grad-CAM
+figure is rebuilt from the frames of the existing picture with proper labels,
+and nothing was rerun. Model selection moved into the experimental setup,
+which now has numbered subsections. The paper is still 24 pages.

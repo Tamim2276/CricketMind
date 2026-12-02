@@ -1,5 +1,5 @@
-% Figure: F02, drawn like the ViT paper's Figure 1. F01 is the same encoder
-% under GRU-128. Springer's single column is 13.1 cm; this is drawn near it.
+% Figure: F02, the multi-scale hybrid. (a) the model, (b) inside the frame
+% encoder. Drawn at print width so its lettering stays near 8 pt.
 % Build: pdflatex fig_f02.tex
 \documentclass[border=3pt]{standalone}
 \input{archstyle}
@@ -12,80 +12,53 @@
 \tilerow{f}{crop}{15}{\X}{0}{\P}{\W}
 \node[side, anchor=east] at ([xshift=-2.5mm]f1.west) {Clip,\\15 frames};
 
-\node[embed, fit={([xshift=-0.5mm, yshift=8mm]f1.north west)([xshift=0.5mm, yshift=18mm]f15.north east)},
+\node[embed, fit={([xshift=-0.5mm, yshift=6mm]f1.north west)([xshift=0.5mm, yshift=15mm]f15.north east)},
   inner sep=0pt] (enc) {};
-\node[align=center] at (enc) {Multi-scale EfficientNetV2-S, then Linear $\to$ 256\\[-1pt]
-  {\footnotesize\color{note}the same weights for every frame; see (c)}};
+\node[align=center] at (enc) {Multi-scale EfficientNetV2-S, then linear $\to$ 256\\[-1pt]
+  {\footnotesize\color{note}shared by all frames; detail in (b)}};
 \foreach \t in {1,...,15} {
   \draw[up] (f\t.north) -- (f\t.north |- enc.south);
-  \token{k\t}{$(f\t.north |- enc.north)+(0,0.95)$}{\t}
+  \token{k\t}{$(f\t.north |- enc.north)+(0,0.8)$}{\t}
   \draw[up] (k\t-s |- enc.north) -- (k\t-s);
 }
-\node[side, anchor=east] at ([xshift=-2.5mm]k1-a.west) {Frame feature\\+ position};
+\node[side, anchor=east] at ([xshift=-2.5mm]k1-a.west) {Frame vector\\+ position};
 
-\node[encoder, fit={([yshift=8mm]k1-a.north west)([yshift=18mm]k15-b.north east)},
+\node[encoder, fit={([yshift=6mm]k1-a.north west)([yshift=15mm]k15-b.north east)},
   inner sep=0pt] (tf) {};
-\node[font=\normalsize] at (tf) {Transformer Encoder};
+\node[align=center] at (tf) {Transformer encoder\\[-1pt]
+  {\footnotesize\color{note}2 layers, 4 attention heads}};
 \foreach \t in {1,...,15} \draw[up] (k\t-n) -- (k\t-n |- tf.south);
 
-\node[op, anchor=south, minimum height=6mm, font=\footnotesize] (mean)
-  at ([xshift=1.55cm, yshift=5mm]tf.north west) {mean over the 15 frames};
-\node[head, anchor=south, text width=3.1cm] (cls) at ([yshift=5mm]mean.north)
-  {Classifier\\[-1pt]{\footnotesize BatchNorm, FC 1,024,\\ReLU, FC 15}};
-\draw[up] (mean.south |- tf.north) -- (mean.south);
-\draw[up] (mean) -- (cls);
-\node[answer, anchor=east] (out) at ([xshift=-8mm]cls.west) {\shots};
+\node[head, anchor=south, text width=4.8cm] (cls) at ([xshift=2.5cm, yshift=5mm]tf.north west)
+  {Mean of the 15 outputs, then\\[-1pt]{\footnotesize BatchNorm, FC 1,024, ReLU, FC 15}};
+\draw[up] (cls.south |- tf.north) -- (cls.south);
+\node[answer, anchor=east] (out) at ([xshift=-7mm]cls.west) {\shots};
 \draw[up] (cls.west) -- (out.east);
-\node[letter, anchor=south west] at ([yshift=4mm]out.north west) {(a)};
+\node[letter, anchor=south west] at ([yshift=1.5mm]out.north west) {(a)};
 
-% ---- (b) one encoder layer, as the ViT paper draws its own ----
-\begin{scope}[shift={($(tf.east)+(1.95,-2.9)$)},
-  layer/.style={box, minimum width=2.0cm, minimum height=6.5mm, inner sep=2pt,
-    font=\footnotesize}]
-  \node[font=\footnotesize] (inp) at (0,0) {frame tokens};
-  \node[layer, fill=headOrange!55] (n1) at (0,1.05) {LayerNorm};
-  \node[layer, fill=embedPink] (att) at (0,2.05) {Multi-head\\[-2pt]attention, 4 heads};
-  \node[circle, draw=ink, line width=0.55pt, inner sep=0pt, minimum size=4mm] (p1) at (0,2.95) {$+$};
-  \node[layer, fill=headOrange!55] (n2) at (0,3.75) {LayerNorm};
-  \node[layer, fill=tokLav] (mlp) at (0,4.75) {MLP\\[-2pt]256$\to$512$\to$256};
-  \node[circle, draw=ink, line width=0.55pt, inner sep=0pt, minimum size=4mm] (p2) at (0,5.65) {$+$};
-  \coordinate (top) at (0,6.25);
-  \draw[up] (inp) -- (n1); \draw[up] (n1) -- (att); \draw[up] (att) -- (p1);
-  \draw[up] (p1) -- (n2); \draw[up] (n2) -- (mlp); \draw[up] (mlp) -- (p2);
-  \draw[up] (p2) -- (top);
-  \draw[up] (0,0.5) -- (1.22,0.5) |- (p1.east);
-  \draw[up] (0,3.3) -- (1.22,3.3) |- (p2.east);
-  \begin{scope}[on background layer]
-    \node[encoder, fit={(-1.15,0.72)(1.4,5.95)}, inner sep=0pt] (layerbox) {};
-  \end{scope}
-  \node[font=\normalsize\bfseries, anchor=east] at ([xshift=-1mm]layerbox.west) {2\by};
-  \node[font=\normalsize, anchor=south] at (top) {Transformer Encoder};
-  \node[letter, anchor=south] at ([yshift=6mm]top) {(b)};
-\end{scope}
-
-% ---- (c) inside the pink block, for one frame ----
-\begin{scope}[shift={($(f1.south west)+(-2.25,-2.35)$)},
-  stage/.style={embed, minimum height=1.1cm, text width=1.3cm, font=\footnotesize},
-  small/.style={op, text width=1.55cm, minimum height=7mm, font=\footnotesize}]
-  \node[letter, anchor=south west] at (0,0.95) {(c)\enspace Inside the pink block, for one frame};
-  \node[frame, anchor=west] (one) at (0,0) {\includegraphics[width=0.95cm]{img/crop08.jpg}};
-  \node[stage, right=0.45cm of one] (s13) {Stages 1--3\\{\color{note}64\by28\sq}};
-  \node[stage, right=0.8cm of s13] (s45) {Stages 4--5\\{\color{note}160\by14\sq}};
-  \node[stage, right=0.8cm of s45] (s67) {Stages 6--7\\{\color{note}1,280\by7\sq}};
+% ---- (b) inside the frame encoder, for one frame ----
+\begin{scope}[shift={($(f1.south west)+(-2.0,-2.2)$)},
+  stage/.style={embed, minimum height=1.05cm, text width=1.55cm, font=\footnotesize},
+  small/.style={op, text width=1.6cm, minimum height=7mm, font=\footnotesize}]
+  \node[letter, anchor=south west] at (-0.05,0.85) {(b)};
+  \node[frame, anchor=west] (one) at (0.45,0) {\includegraphics[width=0.9cm]{img/crop08.jpg}};
+  \node[stage, right=0.4cm of one] (s13) {Stages 1--3\\{\color{note}64\by28\sq}};
+  \node[stage, right=0.5cm of s13] (s45) {Stages 4--5\\{\color{note}160\by14\sq}};
+  \node[stage, right=0.5cm of s45] (s67) {Stages 6--7\\{\color{note}1,280\by7\sq}};
   \draw[up] (one) -- (s13);
   \draw[up] (s13) -- coordinate[pos=0.4] (t3) (s45);
   \draw[up] (s45) -- coordinate[pos=0.4] (t5) (s67);
-  \node[small, anchor=north] (pa) at ([yshift=-0.8cm]t3) {BatchNorm,\\pool to 7\by7};
-  \node[small, anchor=north] (pb) at ([yshift=-0.8cm]t5) {BatchNorm,\\pool to 7\by7};
+  \node[small, anchor=north] (pa) at ([yshift=-0.75cm]t3) {normalise,\\pool to 7\by7};
+  \node[small, anchor=north] (pb) at ([yshift=-0.75cm]t5) {normalise,\\pool to 7\by7};
   \fill[ink] (t3) circle (1pt); \fill[ink] (t5) circle (1pt);
   \draw[up] (t3) -- (pa); \draw[up] (t5) -- (pb);
-  \node[small, text width=1.95cm, anchor=center] (stk) at ([xshift=1.4cm]s67.east |- pb)
-    {stack, flatten:\\1,504\by7\sq\ = 73,696};
+  \node[small, text width=1.9cm, anchor=center] (stk) at ([xshift=1.2cm]s67.east |- pb)
+    {stack, flatten:\\1,504\by7\sq};
   \draw[up] (s67.east) -| (stk.north);
   \draw[up] (pb) -- (stk);
   \draw[up] (pa.south) -- ++(0,-0.3) -| (stk.south);
-  \node[embed, text width=1.25cm, minimum height=7mm, font=\footnotesize, right=0.5cm of stk] (lin)
-    {Linear\\$\to$ 256};
+  \node[embed, text width=1.2cm, minimum height=7mm, font=\footnotesize, right=0.35cm of stk] (lin)
+    {linear\\$\to$ 256};
   \draw[up] (stk) -- (lin);
 \end{scope}
 \end{tikzpicture}
