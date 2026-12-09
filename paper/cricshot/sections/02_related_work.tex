@@ -1,97 +1,246 @@
 % !TEX root = ../main.tex
 \section{Related work}\label{sec:related}
 
-\subsection{Cricket shot recognition}\label{sec:related_cricket}
+\subsection{Cricket shot and stroke recognition}\label{sec:related_cricket}
 
-Early methods relied on hand-crafted motion features. Kumar
+The first attempts used hand-crafted motion features. Kumar
 et~al.~\cite{kumar2014cricket} estimated the direction of a stroke from
-optical flow, and Karmaker et~al.~\cite{karmaker2015motion} assigned shots to
-eight angle ranges using motion vectors. Deep learning took over from 2018.
+optical flow, and Karmaker et~al.~\cite{karmaker2015motion} computed motion
+vectors and assigned each shot to one of eight angle ranges. Sharma
+et~al.~\cite{sharma2015finegrain} avoided recognising the stroke visually:
+they split broadcast video into scenes with a kernel SVM and matched each
+delivery to the online text commentary, whose phrases describe the shot.
+Moodley and van der Haar~\cite{moodley2019stroke} compared
+histogram-of-oriented-gradient features under SVM and nearest-neighbour
+classifiers with a CNN on four strokes, the block, cut, drive and glance.
+Such methods need a clean view of the batter, and the hand-crafted ones do not
+learn what a shot looks like.
+
+Deep learning took over from 2018, and most of the systems since then share
+one design: a CNN encodes each frame and a recurrent layer joins the frames.
 Semwal et~al.~\cite{semwal2018cricket} classified three drives played by
-right- and left-handed batters, with accuracies of 83.1\% and 65.2\%. Foysal
-et~al.~\cite{foysal2019shotnet} proposed Shot-Net, a 13-layer CNN for six
-shots. Sen et~al.~\cite{sen2021cricshotclassify} built the ten-class
-CricShot10 dataset and reached 93\% with VGG16 and a GRU, and Ahmad
+right- and left-handed batters, with 83.1\% and 65.2\% accuracy for the two
+groups. Foysal et~al.~\cite{foysal2019shotnet} proposed Shot-Net, a 13-layer
+CNN for six shots. Sen et~al.~\cite{sen2021cricshotclassify} built the
+ten-class CricShot10 dataset and reached 93\% with VGG16 and a GRU, and Ahmad
 et~al.~\cite{ahmad2023cricket} reported 92.65\% on 722 videos with
-time-distributed convolutions and an LSTM. All of these encode each frame
-with a CNN and then join the frames with a recurrent layer. Pose-based
-studies take a different route. Siddiqui et~al.~\cite{siddiqui2023cricket}
-classified MediaPipe keypoints with classical models, Datta
-et~al.~\cite{datta2024cricket} used MoveNet keypoints with a neural network,
-Shome et~al.~\cite{shome2026pose} combined sequence models on 3D pose for four
-shots, and Moodley et~al.~\cite{moodley2022backlift} recognised the type of a
-batter's backlift with Xception. Pose is compact and easy to interpret, but
-on its own it says nothing about the bat or the ball.
+time-distributed convolutions followed by an LSTM. Gupta and
+Muthiah~\cite{gupta2023visualwords} turned 562 trimmed strokes into sequences
+of spatial and motion visual words and classified their direction of play
+into five groups with a GRU, reaching 81.13\%. Dey and
+Biswas~\cite{dey2024shotvit} took a different route and classified single
+images of seven shots with a fine-tuned vision transformer, Shot-ViT. Working
+from still images removes the motion of the stroke altogether.
+
+A second line of work describes the batter by body pose. Moodley and van der
+Haar~\cite{moodley2020casrm} fed OpenPose keypoints to an LSTM. Devanandan
+et~al.~\cite{devanandan2021rf} classified still images of shots with a random
+forest on MediaPipe keypoints, Siddiqui et~al.~\cite{siddiqui2023cricket}
+compared several classical classifiers on such keypoints and also found a
+random forest to work best, and Datta
+et~al.~\cite{datta2024cricket} used MoveNet keypoints with a neural network.
+Shome et~al.~\cite{shome2026pose} lifted the pose to 3D and combined several
+sequence models to classify four shots. Moodley
+et~al.~\cite{moodley2022backlift} asked a narrower question, whether a
+batter's backlift is straight or lateral, and found Xception to work best.
+Pose is compact and easy to explain, but on its own it carries no information
+about the bat or the ball, which is exactly what separates several pairs of
+shots.
+
+Other studies address neighbouring tasks in cricket video. Shukla
+et~al.~\cite{shukla2018highlights} built highlights from on-screen text,
+replays and views of the field, together with the excitement in the audio.
+AlexNet scene classifiers pick out the frames that show a
+stroke~\cite{moodley2020scene} or sort footage into batting, bowling,
+boundary, crowd and close-up scenes~\cite{rafiq2020scene}. Gupta and Balan
+M.~\cite{gupta2019stroke} located strokes in untrimmed match video, later
+both from a fixed camera view and across views~\cite{gupta2020viewpoint}.
+Umpire signals have been recognised from still images~\cite{ravi2018umpire}
+and from pose keypoints~\cite{mili2022umpire}, and Hussain
+et~al.~\cite{hussain2024cea} built a benchmark of match events such as
+sixes, catches and dismissals, on which CNNs did better than video
+transformers. Martinovi{\'c}~\cite{martinovic2025xai} compared SHAP, LIME
+and Grad-CAM for pose-based and CNN--LSTM shot classifiers and found SHAP the
+most useful.
 
 CricShot10k~\cite{dihan2026cricshot10k} is the largest public dataset for the
-task, with about 10,000 clips in 15 classes extracted from highlight videos by
-YOLO11 detectors and simple rules about the course of a delivery. Its model,
-CricShotNet, places a YOLO11 crop around the striker and the bat and a
+task, with about 10,000 broadcast clips in 15 classes. YOLO11 detectors locate
+the striker, the bowler and the ball in highlight videos, and simple rules
+about the course of a delivery find the start of each shot. The accompanying
+model, CricShotNet, places a YOLO11 crop around the striker and the bat and a
 semi-transparent segmentation overlay in front of an EfficientNetV2-S and GRU
-classifier, and reaches 89.09\%. Kang~\cite{kang2025baselines} re-implemented
-seven earlier cricket models under one protocol on CricShot10 and obtained
-far lower accuracies than published; the VGG16 and GRU model
-of~\cite{sen2021cricshotclassify}, for instance, fell from 93\% to 57.7\%.
-Reported numbers in this field thus depend heavily on the evaluation
-protocol. Table~\ref{tab:related} summarises these studies.
+classifier, and reaches 89.09\%. Finally, Kang~\cite{kang2025baselines}
+re-implemented seven earlier cricket models under one protocol on CricShot10
+and obtained far lower accuracies than the original papers; the VGG16 and GRU
+model of~\cite{sen2021cricshotclassify}, for instance, fell from 93\% to
+57.7\%. Reported numbers in this field therefore depend heavily on how a model
+is evaluated. Table~\ref{tab:related} summarises the cricket studies, their
+reported results and their main limitations.
 
-\begin{table}[t]
-\centering
-\caption{Earlier studies on cricket shot and stroke recognition. Accuracies
-are as reported by each study, on its own data and split, so they cannot be
-compared with one another directly.}
-\label{tab:related}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{1.9cm}@{}}
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{1.55cm}>{\raggedright\arraybackslash}p{3.25cm}@{}}
+\caption{Studies on cricket shot and stroke recognition and on related tasks
+in cricket video. Results are as
+reported by each study, on its own data and split, so they cannot be
+compared with one another directly; a dash marks a study without a single
+comparable figure.}\label{tab:related}\\
 \toprule
-Study & Data & Method & Reported result \\
+Study & Data & Method & Reported result & Main limitation \\
 \midrule
-Semwal et~al.~\cite{semwal2018cricket} & 3 drives, right- and left-handed & Deep network on video frames & 83.1\% / 65.2\% \\
-Sen et~al.~\cite{sen2021cricshotclassify} & CricShot10, 10 shots & VGG16 + GRU & 93\% \\
-Moodley et~al.~\cite{moodley2022backlift} & Backlift type, 2 classes & Xception and other CNNs & 98.2\% \\
-Ahmad et~al.~\cite{ahmad2023cricket} & 722 videos & Time-distributed CNN + LSTM & 92.65\% \\
-Siddiqui et~al.~\cite{siddiqui2023cricket} & Pose keypoints & MediaPipe + random forest & F1 0.998 \\
-Kang~\cite{kang2025baselines} & CricShot10, 10 shots & Seven earlier models re-implemented; new EfficientNet-B0 + GRU baseline & 92.25\% (new baseline) \\
-Shome et~al.~\cite{shome2026pose} & 4 shots & 3D pose + ensemble of sequence models & 97.68\% \\
-Dihan et~al.~\cite{dihan2026cricshot10k} & CricShot10k, 15 shots & Crop + mask + EfficientNetV2-S + GRU & 89.09\% \\
+\endfirsthead
+\multicolumn{5}{@{}l}{\textit{Table~\ref{tab:related}, continued}}\\
+\toprule
+Study & Data & Method & Reported result & Main limitation \\
 \midrule
-This work & CricShot10k, 15 shots, split by match & MViTv2-S and multi-scale CNN--transformer, ensembled & 84.82\% \\
+\endhead
+\bottomrule
+\endlastfoot
+Kumar et~al.~\cite{kumar2014cricket}, 2014 & Cricket video & Optical flow & -- & Direction of the stroke only; hand-crafted features \\
+Karmaker et~al.~\cite{karmaker2015motion}, 2015 & Cricket video & Motion vectors mapped to 8 angle ranges & -- & Angle ranges, not shot types \\
+Sharma et~al.~\cite{sharma2015finegrain}, 2015 & IPL broadcast video and text commentary & Kernel SVM for scenes; video matched to the commentary & -- & Shot labels come from the commentary, not the video \\
+Semwal et~al.~\cite{semwal2018cricket}, 2018 & 3 drives, right- and left-handed & Deep network on video frames & 83.1\% / 65.2\% & Three shots; weak on left-handed batters \\
+Shukla et~al.~\cite{shukla2018highlights}, 2018 & Broadcast matches & Event cues (on-screen text, replays) + audio excitement & -- & Highlights, not shot types \\
+Ravi et~al.~\cite{ravi2018umpire}, 2018 & SNOW, 390 umpire images, 5 classes & VGG19 features + linear SVM & 83.33\% (test) & Umpire signals in still images \\
+Foysal et~al.~\cite{foysal2019shotnet}, 2019 & 6 shots, own collection & 13-layer CNN (Shot-Net) & -- & Six shots; small, self-collected data \\
+Gupta and Balan M.~\cite{gupta2019stroke}, 2019 & Untrimmed match video & Temporal localisation of strokes & -- & Finds strokes but does not name them \\
+Moodley and van der Haar~\cite{moodley2019stroke}, 2019 & 4 strokes: block, cut, drive, glance & HOG + SVM and $k$-NN; a CNN & -- & Four strokes only \\
+Moodley and van der Haar~\cite{moodley2020casrm}, 2020 & Stroke videos & OpenPose keypoints + LSTM & -- & Pose only; no bat or ball \\
+Moodley and van der Haar~\cite{moodley2020scene}, 2020 & Match footage; stroke or other play & AlexNet, compared with an SVM pipeline & 96.66\% & Finds stroke frames but does not name the shot \\
+Rafiq et~al.~\cite{rafiq2020scene}, 2020 & Match videos; 5 scene types & AlexNet, transfer learning & 99.26\% & Scene types, not shots \\
+Gupta and Muthiah~\cite{gupta2020viewpoint}, 2020 & Two stroke-localisation datasets & Localisation for one camera view or any view & -- & Finds strokes but does not name them \\
+Sen et~al.~\cite{sen2021cricshotclassify}, 2021 & CricShot10, 10 shots & VGG16 + GRU & 93\% & 57.7\% when re-run under a common protocol~\cite{kang2025baselines} \\
+Devanandan et~al.~\cite{devanandan2021rf}, 2021 & Shot images, own collection & MediaPipe keypoints + random forest & F1 0.87 & Still images; pose only \\
+Moodley et~al.~\cite{moodley2022backlift}, 2022 & Backlift, 2 classes & Xception and other CNNs & 98.2\% & Backlift style, not shot type \\
+Mili et~al.~\cite{mili2022umpire}, 2022 & Umpire signals, 5 classes & Pose keypoints & -- & Umpire gestures, not batting \\
+Ahmad et~al.~\cite{ahmad2023cricket}, 2023 & 722 videos & Time-distributed CNN + LSTM & 92.65\% & Small dataset \\
+Siddiqui et~al.~\cite{siddiqui2023cricket}, 2023 & Pose keypoints & MediaPipe + classical models (random forest best) & F1 0.998 & Pose only; no bat or ball \\
+Gupta and Muthiah~\cite{gupta2023visualwords}, 2023 & 562 trimmed strokes, 5 directions & Spatial and motion visual words + GRU & 81.13\% & Direction of play, not shot type \\
+Hussain et~al.~\cite{hussain2024cea}, 2024 & 4 match events & CNN and transformer benchmark & -- & Match events, not shots \\
+Datta et~al.~\cite{datta2024cricket}, 2024 & Shot videos & MoveNet keypoints + neural network & -- & Pose only \\
+Dey and Biswas~\cite{dey2024shotvit}, 2024 & 2,160 images, 7 shots & Fine-tuned ViT (Shot-ViT) & 92.58\% (validation) & Single images; no motion \\
+Martinovi{\'c}~\cite{martinovic2025xai}, 2025 & Pose keypoints and frames & SHAP, LIME, Grad-CAM on random forest and CNN--LSTM & Qualitative & Explains models; accuracy not the aim \\
+Kang~\cite{kang2025baselines}, 2025 & CricShot10, 10 shots & Seven earlier models re-implemented; new EfficientNet-B0 + GRU & 92.25\% (new baseline) & Ten shots; one dataset \\
+Shome et~al.~\cite{shome2026pose}, 2026 & 4 shots & 3D pose + ensemble of sequence models & 97.68\% & Four shots only \\
+Dihan et~al.~\cite{dihan2026cricshot10k}, 2026 & CricShot10k, 15 shots & YOLO11 crop + mask + EfficientNetV2-S + GRU & 89.09\% & Test matches also appear in training through other shots \\
+\midrule
+This work & CricShot10k, 15 shots, split by match & MViTv2-S and multi-scale CNN--transformer, ensembled & 84.82\% & See Section~\ref{sec:limitations} \\
+\end{longtable}
+}
+
+\subsection{Action recognition in other sports}\label{sec:related_sports}
+
+Fine-grained recognition has been studied more deeply in other sports, and
+several benchmarks are close to our problem (Table~\ref{tab:sports}). THETIS
+collects twelve tennis strokes from 55 players recorded with a depth
+camera~\cite{gourgari2013thetis}. TTStroke-21 holds table-tennis strokes, on
+which a twin network that reads RGB frames and optical flow reached
+91.4\%~\cite{martin2020ttstroke}. GolfDB contains 1,400 golf swings, and its
+baseline, a CNN followed by a recurrent network, detects the swing phases with
+76.1\% accuracy~\cite{mcnally2019golfdb}. SoccerNet spots goals, cards and
+substitutions in 500 broadcast football games~\cite{giancola2018soccernet}.
+Vinyes Mora and Knottenbelt~\cite{vinyesmora2017tennis} classified the THETIS strokes
+from ordinary video with Inception features and a three-layer LSTM, the
+frame-and-recurrence design that most cricket systems still follow.
+ShuttleSet labels 36,492 strokes of 18 types in 44 professional badminton
+matches~\cite{wang2023shuttleset}, and MultiSports localises 66 actions of
+several players in space and time across four sports~\cite{li2021multisports}.
+Diving48~\cite{li2018resound} and FineGym~\cite{shao2020finegym} were
+designed to test whether models understand motion: the 48 dive classes of
+Diving48 share very similar scenes, and FineGym labels gymnastics routines
+at several levels of detail. Both show that models which rely on the scene
+rather than the movement do poorly when classes differ only in how the body
+moves, as many cricket shots do. FSD-10 holds 1,484 figure-skating clips of ten actions
+labelled by experts~\cite{liu2020fsd10}, and FineDiving annotates the steps within
+each dive in order to judge its quality~\cite{xu2022finediving}. In both, the label
+depends on fine details of one athlete's movement, as a cricket shot does.
+
+\begin{table}[tbp]
+\centering
+\caption{Related benchmarks and methods in other sports. Results are as
+reported; a dash marks a study without a single comparable figure.}\label{tab:sports}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.75cm}>{\raggedright\arraybackslash}p{2.65cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{3.0cm}@{}}
+\toprule
+Study & Sport and data & Method & Reported result & Relevance to cricket shots \\
+\midrule
+THETIS~\cite{gourgari2013thetis}, 2013 & Tennis; 12 strokes, 55 players, RGB-D & Dataset with baselines & -- & Stroke classes, but filmed indoors with a depth camera \\
+Vinyes Mora and Knottenbelt~\cite{vinyesmora2017tennis}, 2017 & Tennis; THETIS, 12 strokes & Inception features + 3-layer LSTM & -- & The frame CNN + recurrent design of most cricket models \\
+Diving48~\cite{li2018resound}, 2018 & Diving; 48 dive classes & Benchmark against scene bias & -- & Classes differ only in motion \\
+SoccerNet~\cite{giancola2018soccernet}, 2018 & Football; 500 broadcast games, 3 events & Segment classification, event spotting & 67.8\% mAP (segments) & Broadcast video, but events rather than strokes \\
+GolfDB~\cite{mcnally2019golfdb}, 2019 & Golf; 1,400 swing videos & CNN + RNN (SwingNet) & 76.1\% (swing events) & Phases of a single stroke type \\
+FineGym~\cite{shao2020finegym}, 2020 & Gymnastics; hierarchical labels & Benchmark of video models & -- & Fine-grained classes need temporal reasoning \\
+TTStroke-21~\cite{martin2020ttstroke}, 2020 & Table tennis; 21 classes & Twin RGB and optical-flow 3D CNN & 91.4\% & Strokes filmed at a single venue \\
+FSD-10~\cite{liu2020fsd10}, 2020 & Figure skating; 1,484 clips, 10 actions & Benchmark of action models & -- & Classes differ in fine details of the movement \\
+MultiSports~\cite{li2021multisports}, 2021 & 4 sports; 66 actions, 3,200 clips & Spatio-temporal action detection & -- & Several players at once; actions located in space and time \\
+FineDiving~\cite{xu2022finediving}, 2022 & Diving; steps of each dive & Procedure-aware quality assessment & -- & Steps within one action; judges quality, not class \\
+ShuttleSet~\cite{wang2023shuttleset}, 2023 & Badminton; 36,492 strokes of 18 types, 44 matches & Expert stroke-level labels for tactical analysis & -- & Broadcast strokes labelled by type, as cricket shots are \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Video action recognition}\label{sec:related_video}
+\subsection{Video models, multi-scale features and ensembles}\label{sec:related_video}
 
-Action recognition models fall into three broad groups. Frame-based models
-apply an image CNN to each frame and combine the features by pooling or with
-a recurrent network~\cite{donahue2015lrcn}, sometimes adding a second stream
-that reads optical flow~\cite{simonyan2014twostream}. 3D CNNs such as
+General action recognition models fall into three broad groups. Frame-based
+models apply an image CNN to each frame and combine the features by pooling or
+with a recurrent network~\cite{donahue2015lrcn}, sometimes with a second
+stream that reads optical flow~\cite{simonyan2014twostream}. 3D CNNs such as
 I3D~\cite{carreira2017i3d}, R(2+1)D~\cite{tran2018closer},
 SlowFast~\cite{feichtenhofer2019slowfast} and X3D~\cite{feichtenhofer2020x3d}
 convolve over several frames in every layer. Among video transformers,
 TimeSformer~\cite{bertasius2021timesformer} splits attention into a spatial
-and a temporal part, and Video Swin~\cite{liu2022videoswin} limits it to
-local windows. MViT~\cite{fan2021mvit} and MViTv2~\cite{li2022mvitv2} pool
-many small patches into fewer, wider tokens as the network gets deeper, and
+and a temporal part, and Video Swin~\cite{liu2022videoswin} limits it to local
+windows. MViT~\cite{fan2021mvit} and MViTv2~\cite{li2022mvitv2} pool many
+small patches into fewer, wider tokens as the network gets deeper, and
 VideoMAE~\cite{tong2022videomae} pretrains such models by rebuilding masked
-video. Most are pretrained on Kinetics-400~\cite{kay2017kinetics}.
-Cricket shots form a fine-grained problem in which every clip shows a
-similar scene, much like the gymnastics dataset FineGym~\cite{shao2020finegym},
-which was designed to reward models that capture motion rather than context.
+video. Most of them are pretrained on Kinetics-400~\cite{kay2017kinetics}, a
+large collection of everyday human actions.
 
-\subsection{Multi-scale features, ensembles and evaluation}\label{sec:related_other}
+The deepest layers of a CNN describe the content of an image well, but much of
+the spatial detail is gone by then. Hypercolumns~\cite{hariharan2015hypercolumns}
+and feature pyramids~\cite{lin2017fpn} recover it by combining feature maps
+from several depths, an idea that our second model applies to the frames of a
+shot. Averaging the predictions of several models is one of the most reliable
+ways of improving accuracy: deep ensembles~\cite{lakshminarayanan2017ensembles}
+retrain one architecture from different starting points, two-stream networks
+average models with different inputs~\cite{simonyan2014twostream}, and
+test-time augmentation averages over transformed copies of the input, such as
+its mirror image~\cite{shanmugam2021tta}. Finally, when related samples fall on
+both sides of a split, test scores can overstate
+performance~\cite{kapoor2023leakage}.
 
-Hypercolumns~\cite{hariharan2015hypercolumns} and feature
-pyramids~\cite{lin2017fpn} recover the spatial detail lost in the deep layers
-of a CNN by combining feature maps from several depths, an idea our second
-model applies to the frames of a shot. Averaging the predictions of several
-models is a dependable way of improving accuracy: deep
-ensembles~\cite{lakshminarayanan2017ensembles} retrain one architecture from
-different initialisations, two-stream networks average models with different
-inputs~\cite{simonyan2014twostream}, and test-time augmentation averages over
-transformed inputs such as mirror images~\cite{shanmugam2021tta}. Finally,
-when related samples fall on both sides of a split, test scores can overstate
-performance~\cite{kapoor2023leakage}. Clips from one match share the ground,
-the light, the graphics and often the batter, so our main results use a split
-in which no match appears in more than one subset.
+\subsection{Research gap}\label{sec:gap}
+
+Table~\ref{tab:related} shows how the field has developed, but also what it
+still lacks. Most studies used small, self-collected datasets with two to ten
+classes, and only CricShot10k offers broadcast clips of 15 shots at scale.
+Almost all video-based systems put a CNN on each frame and a recurrent layer
+at the end, while the video models and ensembles that lead general action
+recognition have hardly been tried on cricket. Evaluation is the weakest
+point: we found no cricket study with a split that keeps whole matches
+apart, single runs are reported without their variation across seeds, and
+the one systematic re-implementation of earlier models found most of their
+accuracy missing~\cite{kang2025baselines}. Few studies examine which shots
+are confused or what the models attend to. Table~\ref{tab:gap} lists these
+gaps and how this paper addresses each of them.
+
+\begin{table}[tbp]
+\centering
+\caption{Gaps in earlier work and how this study addresses them.}
+\label{tab:gap}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{7.0cm}@{}}
+\toprule
+Gap in earlier work & How this study addresses it \\
+\midrule
+Small datasets with few shot types & All 15 classes and 10,091 broadcast clips of CricShot10k (Section~\ref{sec:dataset}) \\
+Splits that let a match appear in training and test & A match-level split; all decisions on its validation set; the test set read once (Sections~\ref{sec:splits} and~\ref{sec:selection}) \\
+Frame-by-frame CNN--RNN designs that see motion late & A video transformer that models space and time jointly, and a multi-scale frame model with attention across frames (Sections~\ref{sec:c06} and~\ref{sec:f02}) \\
+Single models, single runs & An ensemble of two complementary models over three seeds, with mean and standard deviation for every member (Section~\ref{sec:ensemble}) \\
+Results that are hard to reproduce & The preprocessing as an algorithm, a baseline rebuilt on the same crops, and the results of every experiment (Algorithm~\ref{alg:preprocess}, Table~\ref{tab:all_results}) \\
+Little analysis of errors & Per-class scores, confusion matrices, Grad-CAM maps and a calibration analysis (Sections~\ref{sec:per_class}--\ref{sec:gradcam}) \\
+\bottomrule
+\end{tabular}
+\end{table}

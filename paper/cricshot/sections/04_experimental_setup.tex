@@ -10,42 +10,110 @@ pretrained features with a linear layer or a small MLP, 14 temporal heads on
 frozen frame features, classical classifiers, eight image and eight video
 backbones fine-tuned end to end, a port of the authors' training code, models
 built on body pose and on bat and ball trajectories, motion inputs such as
-optical flow, and five changes to CricShotNet (Online Resource~1). On the
-validation set of the match-level split, MViTv2-S was the best video model
-and F02 the best frame model. We then tried 27 single changes to their
-training: higher and lower learning rates, a smaller learning rate for the
-pretrained layers, label smoothing~\cite{szegedy2016rethinking}, a
-class-balanced loss, stronger dropout or stochastic depth, weight decay with
-AdamW~\cite{loshchilov2019adamw}, colour jitter, random crops, small shifts
-in time and, for F02, 20 frames per clip instead of 15. Because a single run
-can be lucky, a change had to beat the original by a clear margin and then
-keep its lead over two more seeds. None did
-(Section~\ref{sec:screening_results}).
+optical flow, and five changes to CricShotNet (Online Resource~1 describes
+each of them). On the validation set of the match-level split, MViTv2-S was
+the best video model and F02 the best frame model. We then tried 27 single
+changes to their training: higher and lower learning rates, a smaller
+learning rate for the pretrained layers, label
+smoothing~\cite{szegedy2016rethinking}, a class-balanced loss, stronger
+dropout or stochastic depth, weight decay with
+AdamW~\cite{loshchilov2019adamw}, colour jitter, random crops, small shifts in
+time and, for F02, 20 frames per clip instead of 15. Because a single run can
+be lucky, a change had to beat the original by a clear margin and then keep
+its lead over two more seeds. None did (Section~\ref{sec:tuning_results}).
 
 Every decision, from the screening and tuning to test-time mirroring and the
 way the two models are combined, was made on the validation set of the
-match-level split. Its test set, 1,970 clips from 102 matches used neither
-for training nor for selection, was evaluated once, after the final system
-had been fixed. Single runs use seed 42; for the two ensemble members we also
-trained seeds 1 and 2 and report the mean and standard deviation. Results on
-the author split only place our models beside the dataset paper
-(Section~\ref{sec:following}) and played no part in any decision.
+match-level split (Algorithm~\ref{alg:protocol}). Its test set, 1,970 clips
+from 102 matches used neither for training nor for selection, was evaluated
+once, after the final system had been fixed. Single runs use seed 42; for the
+two ensemble members we also trained seeds 1 and 2 and report the mean and
+standard deviation. Results on the author split only place our models beside
+the dataset paper (Section~\ref{sec:following}) and played no part in any
+decision.
+
+\begin{algorithm}[tbp]
+\caption{Selection and evaluation protocol}\label{alg:protocol}
+\footnotesize
+\begin{algorithmic}[1]
+\Require 68 candidate models; the recipe of Table~\ref{tab:models}; the match-level split
+\Ensure the final system and its test result
+\For{each candidate model}
+  \State train one run (seed 42) on each split; record its validation accuracy
+\EndFor
+\State $M_1 \gets$ best video model, $M_2 \gets$ best frame model on match-level validation
+\For{each model $M \in \{M_1, M_2\}$ and each of its single changes $\delta$}
+  \State train $M$ with $\delta$ (seed 42)
+  \If{$\delta$ clearly beats $M$ on validation}
+    \State train seeds 1 and 2 with $\delta$; keep $\delta$ only if the mean of three runs and the vote still win
+  \EndIf
+\EndFor
+\State train seeds 1 and 2 of $M_1$ and $M_2$
+\State choose test-time mirroring and the combination rule on validation; fix the system
+\State evaluate the system \emph{once} on the match-level test set
+\end{algorithmic}
+\end{algorithm}
 
 \subsection{Evaluation metrics}\label{sec:metrics}
 
-The main metric is top-1 accuracy, the share of clips whose predicted class
-is correct. Since the classes are imbalanced, we also report macro-averaged
-precision, recall and F1. With $TP_c$, $FP_c$ and $FN_c$ the true positives,
-false positives and false negatives of class $c$,
+Accuracy alone can hide a lot on an imbalanced, fine-grained dataset, so we
+report several measures. Let $N$ be the number of test clips, $C = 15$ the
+number of classes, $y_i$ the true class of clip $i$ and $p_i$ the predicted
+probabilities. \emph{Top-$k$ accuracy} is the share of clips whose true class
+is among the $k$ classes with the highest probability,
+\begin{equation}
+  \mathrm{Acc}@k = \frac{1}{N}\sum_{i=1}^{N} \mathbb{1}\bigl[y_i \in \operatorname{top}_k(p_i)\bigr],
+\end{equation}
+so top-1 accuracy is the usual accuracy. It is our main metric because it is
+the one used in earlier work, and top-2 and top-3 accuracy show how close the
+wrong answers are.
+
+For class $c$, let $TP_c$ be the clips of class $c$ predicted as $c$, $FP_c$
+the clips of other classes predicted as $c$, and $FN_c$ the clips of class $c$
+predicted as something else. Precision, recall and F1 are
 \begin{equation}
   P_c = \frac{TP_c}{TP_c + FP_c}, \qquad
   R_c = \frac{TP_c}{TP_c + FN_c}, \qquad
-  F1_c = \frac{2\,P_c R_c}{P_c + R_c},
+  F1_c = \frac{2\,P_c R_c}{P_c + R_c}.
 \end{equation}
-and macro-F1 is the plain mean of $F1_c$ over the $C = 15$ classes, so a
-model cannot score well on it by doing well only on the common shots. For
-the final system we also give top-2 and top-3 accuracy and the full
-confusion matrix.
+Precision asks how often a predicted Hook really is a Hook, and recall how
+many of the real Hooks are found. The macro average gives every class the
+same weight, $\text{macro-F1} = \frac{1}{C}\sum_c F1_c$, so a model cannot
+score well on it by doing well only on the common shots. The weighted average,
+$\sum_c \frac{n_c}{N} F1_c$ with $n_c$ the clips of class $c$, follows the
+class sizes instead. \emph{Balanced accuracy} is the mean recall over classes,
+$\frac{1}{C}\sum_c R_c$, which is the accuracy one would see if every class
+were equally frequent.
+
+Two further measures correct for agreement that could arise by chance. With
+$t_c$ the number of clips whose true class is $c$, $\hat{t}_c$ the number
+predicted as $c$, and $p_o$ the accuracy, \emph{Cohen's
+kappa}~\cite{cohen1960kappa} is
+\begin{equation}
+  \kappa = \frac{p_o - p_e}{1 - p_e}, \qquad
+  p_e = \frac{1}{N^2}\sum_{c} t_c \hat{t}_c ,
+\end{equation}
+and the multi-class \emph{Matthews correlation
+coefficient}~\cite{gorodkin2004mcc}, with $s = N$ and $k = N p_o$ the number
+of correct predictions, is
+\begin{equation}
+  \mathrm{MCC} = \frac{k\,s - \sum_c \hat{t}_c t_c}
+  {\sqrt{\bigl(s^2 - \sum_c \hat{t}_c^{\,2}\bigr)\bigl(s^2 - \sum_c t_c^{2}\bigr)}} .
+\end{equation}
+Both are 1 for perfect predictions and close to 0 for guessing.
+
+Finally, a tool that passes doubtful clips to a person needs confidence values
+that mean what they say. We measure this with the \emph{expected calibration
+error}~\cite{guo2017calibration}: the clips are sorted into $M = 10$ bins $B_b$
+by their top probability, and
+\begin{equation}
+  \mathrm{ECE} = \sum_{b=1}^{M} \frac{|B_b|}{N}\,
+  \bigl|\operatorname{acc}(B_b) - \operatorname{conf}(B_b)\bigr|,
+\end{equation}
+where $\operatorname{acc}(B_b)$ is the accuracy and $\operatorname{conf}(B_b)$
+the mean top probability of the clips in bin $b$. A well-calibrated model that
+says 80\% is right about 80\% of the time, and its ECE is close to zero. We
+also show the full confusion matrix of each model.
 
 \subsection{Implementation details}\label{sec:implementation}
 
@@ -55,6 +123,7 @@ torchvision, and the detector runs through the Ultralytics
 library~\cite{jocher2024yolo11}. Training used a single Intel Arc B580 GPU
 with 12\,GB of memory and bfloat16 mixed precision; the same code runs
 unchanged on NVIDIA GPUs. A training run took 4.9 to 9.2 hours for MViTv2-S
-and 2.3 to 4.2 hours for F02, depending on when early stopping ended it. At
-test time the ensemble needs twelve forward passes per clip (two models,
-three seeds and two views).
+and 2.3 to 4.2 hours for F02, depending on when early stopping ended it.
+Preprocessing the whole dataset took several hours on the same card, most of
+it spent in the detector. At test time the ensemble needs twelve forward
+passes per clip (two models, three seeds and two views).

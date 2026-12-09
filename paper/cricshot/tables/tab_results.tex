@@ -2,13 +2,14 @@
 % experiments/results.jsonl, each run's report_test.json and
 % experiments/G01_final__grouped.
 
-\begin{table}[t]
+\begin{table}[tbp]
 \centering
 \caption{Main results on the match-level split (top-1 accuracy, \%). Single
-runs are the mean and standard deviation over seeds 42, 1 and 2; CricShotNet
-was trained once. ``Three seeds + flip'' averages each model's three runs on
-the clip and its mirror image. Macro-F1 is for the test set and the right-hand
-setting, except for CricShotNet.}
+runs are the mean and standard deviation over seeds 42, 1 and 2 (for the vote,
+over the three pairs of runs with the same seed); CricShotNet was trained once.
+``Three seeds + flip'' averages each model's three runs on the clip and its
+mirror image. Macro-F1 is for the test set and the right-hand setting, except
+for CricShotNet.}
 \label{tab:main}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -21,13 +22,12 @@ Model & Val & Test & Val & Test & Macro-F1 \\
 CricShotNet (rebuilt) & 77.69 & 75.23 & -- & -- & 0.731 \\
 MViTv2-S (C06) & 85.06 $\pm$ 0.54 & 82.47 $\pm$ 0.39 & 86.36 & 83.76 & 0.835 \\
 Multi-scale hybrid (F02) & 83.39 $\pm$ 0.04 & 80.47 $\pm$ 0.76 & 85.47 & 82.49 & 0.816 \\
-\textbf{Equal vote of both} & 85.09$^{a}$ & 84.06$^{a}$ & \textbf{87.38} & \textbf{84.82} & \textbf{0.843} \\
+\textbf{Equal vote of both} & 85.81 $\pm$ 0.81 & 83.81 $\pm$ 0.32 & \textbf{87.38} & \textbf{84.82} & \textbf{0.843} \\
 \bottomrule
 \end{tabular}
-\par\vspace{2pt}{\footnotesize $^{a}$ vote of the two seed-42 runs, without flip.}
 \end{table}
 
-\begin{table}[t]
+\begin{table}[tbp]
 \centering
 \caption{Model screening: the best model of each family on the match-level
 split, chosen by validation accuracy (single runs, seed 42, no test-time

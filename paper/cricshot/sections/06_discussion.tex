@@ -1,50 +1,69 @@
 % !TEX root = ../main.tex
 \section{Discussion}\label{sec:discussion}
 
+\subsection{Why the two models work together}
+
 The rebuilt CricShotNet and the multi-scale hybrid share the backbone, the
 crops and the training recipe, yet the hybrid is five to six points more
 accurate on unseen matches. The difference lies in what each model is allowed
 to see. CricShotNet keeps only the coarse last feature map of each frame and
-relies on a 128-unit GRU to remember the stroke; its training curve shows
-that it cannot even fit its training data well. F02 keeps finer maps and
-compares every frame with every other. MViTv2-S goes further and mixes space
-and time from its first layer. Its Kinetics-400 pretraining probably helps
-too, since the network has already learned how people move before it sees a
-cricket shot. Neither proposed model dominates the other. They agree on
-87\% of the test clips and, on the rest, each is right about as often as the
-other, which is the setting in which an ensemble helps most. That is why a
-plain equal vote added more than any of the 27 tuning changes we tried.
+relies on a 128-unit GRU to remember the stroke; its training curve shows that
+it cannot even fit its training data well. F02 keeps finer maps and compares
+every frame with every other. The screening points the same way: with frozen
+features, attention and convolution over time beat the GRU by 14 to 17 points.
+MViTv2-S goes further and mixes space and time from its first layer. Its
+Kinetics-400 pretraining probably helps too, since the network has already
+learned how people move before it sees a cricket shot.
+
+Neither proposed model dominates the other. They agree on 87\% of the test
+clips and, on the rest, each is right about as often as the other, which is
+the setting in which an ensemble helps most. That is why a plain equal vote
+added more than any of the 27 tuning changes we tried. Averaging has a second,
+less obvious benefit: the ensemble's confidence values are much better
+calibrated than those of either model, which matters as soon as the system is
+used to decide which clips a person should check.
+
+\subsection{What remains hard}
 
 The remaining errors lie between shots that share most of their movement,
 such as the pull and the hook or the two lofted shots. A coach would tell
 them apart mainly by the height and direction of the ball, but in broadcast
 video the ball is tiny and often outside the crop, and a crop centred on the
 batter cuts away most of the direction in which the ball leaves the bat.
-Fig.~\ref{fig:gradcam} shows F02 confusing a pull with a hook on the basis of
-the high finish of the bat, which the two shots share. A ball trajectory
-taken from the full frame, or a second and wider view of each shot, seems the
-most promising remedy. The gap between the ensemble and an ideal choice
-between its members (84.82\% against 88.73\%) points to a second direction,
-a combination that learns when to trust each model, although our own fitted
-combinations suggest that this needs more validation data than we had. The
-ensemble's confidence could also be used in practice to pass doubtful clips
-to a human analyst.
+Fig.~\ref{fig:gradcam}b shows F02 confusing a pull with a hook on the basis of
+the high finish of the bat, which the two shots share. Our own ball track was
+too sparse to help (Section~\ref{sec:screening_results}). A better ball detector working on the full frame, or a second and wider view of
+each shot, seems the most promising remedy. The gap between the ensemble and
+an ideal choice between its members (84.82\% against 88.73\%) points to a
+second direction, a combination that learns when to trust each model,
+although our own fitted combinations suggest that this needs more validation
+data than we had.
 
-There is also a lesson about evaluation. Accuracy on CricShot10k depends
-strongly on preprocessing, as the authors' own classifier showed when given
-our crops, and similar drops have been reported for other cricket models
-re-run under a common protocol~\cite{kang2025baselines}; fair comparisons need
-models that see the same frames. Single runs are noisy as well, with
-seed-to-seed differences of about half a point, so we would recommend
-reporting means over several seeds and making all choices on a validation set
-separated from the test set by match.
+\subsection{Evaluation practice}
 
-\paragraph{Limitations.} All results come from one dataset and one broadcast
-camera angle. The 211 clips (2.1\%) that preprocessing discards, because the
-batter could not be followed through enough frames, are excluded from
-training and testing alike, so our accuracy applies to clips in which the
-batter is tracked. The full ensemble was evaluated on the match-level split
-only. It also needs twelve forward passes per clip, which suits recorded
-matches but may be too slow for live use on modest hardware. Finally, all
-models were trained with one fixed recipe on a single GPU, and larger models
-or longer schedules might change the ranking.
+On this dataset, accuracy depends strongly on preprocessing, as the authors'
+own classifier showed when given our crops, and similar drops have been
+reported for other cricket models re-run under a common
+protocol~\cite{kang2025baselines}. Fair comparisons therefore need models
+that see the same frames. Single runs are
+noisy as well, with seed-to-seed differences of about half a point on
+validation and up to 1.5 points on test, and several tuning runs looked like
+improvements until they were repeated. On the positive side, validation and
+test accuracy agreed closely across all 95 runs (correlation 0.996), so a
+match-level validation set is a trustworthy guide when it is used for every
+decision. We would recommend reporting means over several seeds and keeping
+whole matches out of training whenever results are meant to describe new
+matches.
+
+\subsection{Limitations}\label{sec:limitations}
+
+All results come from one dataset and one broadcast camera angle. The 211
+clips (2.1\%) that preprocessing discards, because the batter could not be
+followed through enough frames, are excluded from training and testing alike,
+so our accuracy applies to clips in which the batter is tracked. The full
+ensemble was evaluated on the match-level split only. It also needs twelve
+forward passes per clip, which suits recorded matches but may be too slow for
+live use on modest hardware. All models were trained with one fixed recipe on
+a single GPU, and larger models or longer schedules might change the ranking.
+Finally, the Grad-CAM maps show where the models look but not why, and for
+MViTv2-S they are too coarse to say much.

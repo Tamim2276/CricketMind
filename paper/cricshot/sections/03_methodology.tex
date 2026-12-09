@@ -1,15 +1,15 @@
 % !TEX root = ../main.tex
 \section{Methodology}\label{sec:method}
 
-Figure~\ref{fig:overview} gives an overview of the system. Each broadcast
-clip is first cut down to 15 frames centred on the batter. Two models then
-classify the clip, MViTv2-S and the multi-scale hybrid F02, each with three
-training runs and each seeing the clip both as filmed and mirrored. Their
-averaged outputs are combined by an equal vote. This section describes the
+Figure~\ref{fig:overview} gives an overview of the system, and
+Fig.~\ref{fig:system} shows it in full detail on one page. Each broadcast
+clip is cut down to 15 frames centred on the batter. Two models, MViTv2-S
+and the multi-scale hybrid F02, then classify it both as filmed and
+mirrored, and their averaged outputs vote with equal weight. This section describes the
 data, the preprocessing, the CricShotNet baseline, the two models, the
 ensemble and the training procedure.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
   \includegraphics[width=\textwidth]{fig_overview.pdf}
   \caption{Overview of the proposed system. Preprocessing turns a broadcast
@@ -29,14 +29,19 @@ automatically from highlight videos of men's, women's and under-19 matches,
 some dating back to 1996. Each clip shows a single shot from the standard
 broadcast view behind the bowler. The clips are 896\,$\times$\,540 pixels at
 30 frames per second and 22 to 49 frames long; three quarters have exactly 24
-frames, so a typical clip lasts 0.8\,s. Our copy contains 10,091 clips from
-534 match videos (the paper reports 10,086). Table~\ref{tab:classes} lists
-the 15 classes. They are imbalanced, from 1,123 clips of Lofted Legside to 252
-of Reverse Sweep, and some pairs are hard to tell apart even for an
-experienced viewer, notably Pull and Hook, Square Cut and Upper Cut, and the
-two lofted classes.
+frames, so a typical clip lasts 0.8\,s (Fig.~\ref{fig:stats}b). Our copy
+contains 10,091 clips from 534 match videos (the paper reports 10,086).
 
-\begin{table}[t]
+Table~\ref{tab:classes} lists the 15 classes and describes each shot for
+readers who do not follow cricket, and Fig.~\ref{fig:classes} shows an example
+of each. The classes are imbalanced, from 1,123 clips of Lofted Legside to 252
+of Reverse Sweep (Fig.~\ref{fig:stats}a), and some pairs are hard to tell
+apart even for an experienced viewer, notably Pull and Hook, Square Cut and
+Upper Cut, and the two lofted classes. The examples also show how much the
+clips vary: kits, grounds, light and camera distance change from match to
+match, and batters of both hands appear in every class.
+
+\begin{table}[tbp]
 \centering
 \caption{The 15 shot classes and the number of clips per subset of the
 match-level split after preprocessing. Off and leg side are given for a
@@ -44,7 +49,7 @@ right-handed batter.}
 \label{tab:classes}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{5.9cm}rrr@{}}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{7.3cm}rrr@{}}
 \toprule
 Shot & What the batter does & Train & Val & Test \\
 \midrule
@@ -68,6 +73,23 @@ Total & & 6,341 & 1,569 & 1,970 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig_dataset_classes.pdf}
+  \caption{One training clip of each class after preprocessing, shown by its
+  3rd, 8th and 13th frames. Each clip comes from a different match.}
+  \label{fig:classes}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig_dataset_stats.pdf}
+  \caption{The data at a glance. (a)~Clips per class in each subset of the
+  match-level split after preprocessing. (b)~Length of the raw clips in
+  frames; most have 24, 28 or 49 frames.}
+  \label{fig:stats}
+\end{figure}
 
 \subsection{Training, validation and test splits}\label{sec:splits}
 
@@ -100,8 +122,9 @@ In a raw clip the batter takes up a small part of the picture, surrounded by
 the bowler's end, fielders, the scoreboard and the channel logo. We turn every
 clip into 15 frames of 224\,$\times$\,224 pixels centred on the batter facing
 the ball (the striker), in the six steps of Fig.~\ref{fig:pipeline}.
+Algorithm~\ref{alg:preprocess} gives the exact procedure.
 
-\paragraph{1. Drop repeated frames.} Some clips show the same picture twice in
+\paragraph{1. Drop repeated frames} Some clips show the same picture twice in
 a row. This happened when the videos were changed from 25 to 30 frames per
 second: to fill the extra frames, some pictures were simply copied. In the
 28-frame clips, 15.3\% of the frames are such copies. A copy adds nothing new
@@ -114,37 +137,41 @@ and the second one is removed. We chose 1.0 after checking 150 clips: copied
 frames always differed by 0.93 or less, while frames where the batter really
 moved always differed by 1.05 or more. So 1.0 separates the two cleanly.
 
-\paragraph{2. Detect the striker and the bat.} The YOLO11x-seg
+\paragraph{2. Detect the striker and the bat} The YOLO11x-seg
 detector~\cite{jocher2024yolo11} released with the
 dataset~\cite{dihan2026cricshot10k} runs on every frame with frozen weights
 and finds two classes, \emph{Striker} and \emph{Bat}. We run it at a width of
 896 pixels. At its default of 224 pixels the batter shrinks to a few pixels,
 and on five sample clips the striker was found in only 0--75\% of the frames,
-against 71--100\% at 896.
+against 71--100\% at 896. Boxes that cannot be a person are dropped: those
+smaller than 0.4\% of the frame, with a width-to-height ratio outside 0.15--2.5,
+or touching the border, where channel logos sit.
 
-\paragraph{3. Follow the striker.} Half of all frames contain two or more
+\paragraph{3. Follow the striker} Half of all frames contain two or more
 \emph{Striker} boxes, because the non-striker, fielders and even channel
 logos are sometimes detected too. On 36 hand-labelled frames the box closest
 to the centre of the frame was correct 97\% of the time, so we pick that box
-first. A second pass then compares each frame with where the batter usually
-is in the rest of the clip and corrects the frames in which the central box
-belongs to someone else.
+first. Picks lying more than one body height away from the clip's median
+position are discarded, and the boxes that overlap the median box form a
+reference track for the clip. A second pass then picks, in every frame, the
+box that overlaps this reference most, which corrects frames in which the
+central box belongs to someone else.
 
-\paragraph{4. Keep the best camera shot.} Some clips switch to another camera
+\paragraph{4. Keep the best camera shot} Some clips switch to another camera
 part way through. We find these cuts as sudden changes across the whole
-picture, split the clip there and keep the part with the most detections.
-Frames in that part where the batter was missed are filled in from their
-neighbours.
+picture, more than three times the clip's typical change between frames, and
+split the clip there. We keep the part with the most detections, and frames
+in that part where the batter was missed are filled in from their neighbours.
 
-\paragraph{5. Smooth, square and pad the box.} Cropping each frame to its own
+\paragraph{5. Smooth, square and pad the box} Cropping each frame to its own
 box makes the batter jump around, because the box widens whenever the bat
 swings away from the body. We smooth the box centre over time with a median
 and then a mean filter, and let the size of the crop follow the height of the
 box, which changes only when the camera zooms. The crop is square and padded
-by 25\%; in 596 checked frames the whole bat stayed inside it 84\% of the
-time.
+by 25\% on each side; in 596 checked frames the whole bat stayed inside it
+84\% of the time.
 
-\paragraph{6. Sample 15 frames.} Finally, 15 frames are taken at even
+\paragraph{6. Sample 15 frames} Finally, 15 frames are taken at even
 intervals and resized to 224\,$\times$\,224 pixels, with some frames repeated
 in clips shorter than 15. The frames are stored as raw 8-bit arrays.
 
@@ -154,16 +181,42 @@ frames (115 clips), or when no striker is found at all (3 clips). The other
 9,880 clips, 97.9\% of the dataset, are used by every model in this paper
 (Table~\ref{tab:classes}).
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
   \includegraphics[width=\textwidth]{fig_pipeline.pdf}
-  \caption{Preprocessing. Every clip becomes 15 frames of
-  224\,$\times$\,224 pixels centred on the striker. Only step 2 has learned
-  weights: the dataset authors' YOLO11x-seg detector, kept frozen. The example
-  is a validation Cover Drive with 28 broadcast frames, 24 after removing
-  repeats and 15 in the camera shot with the most detections.}
+  \caption{Preprocessing of a validation Cover Drive. Left: one of its 28
+  broadcast frames, with the striker, bat and crop boxes that the pipeline
+  produced. Right: the 15 frames that every model reads. Bottom: the six
+  steps; only step 2 has learned weights, the dataset authors' YOLO11x-seg
+  detector, kept frozen.}
   \label{fig:pipeline}
 \end{figure}
+
+\begin{algorithm}[tbp]
+\caption{Preprocessing of one broadcast clip}\label{alg:preprocess}
+\footnotesize
+\begin{algorithmic}[1]
+\Require clip $V = (v_1, \dots, v_T)$; frozen detector $D$; $K = 15$ frames of $S = 224$ pixels
+\Ensure clip $X$ of $K$ frames of $S \times S \times 3$, or \textsc{reject}
+\State $F \gets (v_1)$ \Comment{step 1: drop repeated frames}
+\For{$t = 2$ \textbf{to} $T$}
+  \If{$\operatorname{mean}|v_t - \operatorname{last}(F)| \ge 1.0$} append $v_t$ to $F$ \EndIf
+\EndFor
+\For{each frame $f_i$ in $F$} \Comment{step 2: detect at 896 pixels}
+  \State $C_i \gets$ plausible \emph{Striker} boxes of $D(f_i)$, nearest to the frame centre first
+\EndFor
+\State $b_i \gets$ first box of $C_i$; discard it if more than one body height from the median \Comment{step 3}
+\State $R \gets$ boxes overlapping the median box (IoU $\ge 0.2$), interpolated: the reference track
+\State $b_i \gets \arg\max_{c \in C_i} \mathrm{IoU}(c, R_i)$, kept only if that IoU is at least 0.2
+\State split $F$ where the frame change exceeds $\max(3 \times \text{typical change}, 12)$ \Comment{step 4}
+\State keep the segment with the most boxes; $[a, z] \gets$ its first and last detected frame
+\If{boxes cover less than 40\% of $[a, z]$ \textbf{or} $z - a + 1 < 8$} \State \Return \textsc{reject} \EndIf
+\State fill the missing boxes in $[a, z]$ by linear interpolation
+\State smooth the boxes with a median filter (width 5), then a mean filter (width 3) \Comment{step 5}
+\State side $\gets 1.5 \times$ running mean (width 9) of box height; cut squares on the box centres
+\State \Return the crops at frames $\operatorname{round}(\operatorname{linspace}(a, z, K))$, resized to $S$ \Comment{step 6}
+\end{algorithmic}
+\end{algorithm}
 
 \subsection{Baseline: CricShotNet}\label{sec:cricshotnet}
 
@@ -191,15 +244,19 @@ activations. It is trained on the crops of our pipeline. We also implemented
 the segmentation overlay, but it did not help (Section~\ref{sec:following}),
 so none of our models use it.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=0.92\textwidth]{fig_cricshotnet.pdf}
+  \includegraphics[width=\textwidth]{fig_cricshotnet.pdf}
   \caption{The CricShotNet classifier~\cite{dihan2026cricshot10k} as we
-  rebuilt it. One EfficientNetV2-S reads all 15 frames, each frame's last
-  feature map is flattened, a GRU reads the frames in order, and its last
-  state is classified. Before this classifier, the original pipeline crops
-  each frame around the striker and the bat and can overlay a segmentation
-  mask. The flame marks trained parts.}
+  rebuilt it. One EfficientNetV2-S, drawn with its eight stages and their
+  output sizes (channels, grid), reads all 15 frames. Each frame's last
+  feature map is flattened into a vector $v_t$, a GRU reads the vectors in
+  order, and its last state $h_{15}$ is classified. The inset draws one GRU
+  step: the update gate $z_t$ mixes the old state with a candidate $n_t$, and
+  the reset gate $r_t$ decides how much of the old state the candidate sees.
+  Before this classifier, the original pipeline crops each frame around the
+  striker and the bat and can overlay a segmentation mask. The flame marks
+  trained parts.}
   \label{fig:cricshotnet}
 \end{figure}
 
@@ -235,13 +292,18 @@ own dropout and stochastic depth~\cite{huang2016stochastic} at a rate of 0.2.
 The model has 34.2\,M weights and is also called C06, its identifier in our
 model screening.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics{fig_c06.pdf}
-  \caption{Model 1, MViTv2-S (C06). The 15 frames become 16, a cube embedding
-  turns them into 25,088 tokens, and four stages of transformer blocks shrink
-  the grid while widening each token. Only the class token reaches the new
-  classifier.}
+  \includegraphics[width=\textwidth]{fig_c06.pdf}
+  \caption{Model 1, MViTv2-S (C06). (a)~The 15 frames become 16, a cube
+  embedding turns them into 25,088 tokens, and four stages of transformer
+  blocks shrink the grid while widening each token. Only the class token
+  reaches the new classifier. (b)~One MViTv2 block. Queries, keys and values
+  are pooled before attention, which keeps its cost down, and the pooled
+  queries are added back to the attention output. In the first block of a
+  stage the queries are pooled with a stride of 1\,$\times$\,2\,$\times$\,2,
+  and the shortcut is pooled and widened to match. The flame marks trained
+  parts.}
   \label{fig:c06}
 \end{figure}
 
@@ -249,11 +311,11 @@ model screening.
 
 Our second model, the multi-scale hybrid (F02, its screening identifier),
 keeps CricShotNet's frame-by-frame design and changes the two parts in which
-the baseline seemed limited (Fig.~\ref{fig:f02}). The first is the frame
-encoding. The final 7\,$\times$\,7 map of EfficientNetV2-S has lost much of
-the fine detail of a frame, such as the angle of the bat or the position of
-the feet, which the earlier stages still hold. Following the idea of
-hypercolumns~\cite{hariharan2015hypercolumns} and feature
+the baseline seemed limited (Fig.~\ref{fig:f02}, Algorithm~\ref{alg:f02}). The
+first is the frame encoding. The final 7\,$\times$\,7 map of EfficientNetV2-S
+has lost much of the fine detail of a frame, such as the angle of the bat or
+the position of the feet, which the earlier stages still hold. Following the
+idea of hypercolumns~\cite{hariharan2015hypercolumns} and feature
 pyramids~\cite{lin2017fpn}, F02 also takes the maps after stages 3 and 5, with
 64 and 160 channels. Their activations are about five times larger than those
 of the final stage, so each map is normalised channel by channel without
@@ -273,29 +335,49 @@ much smaller than the GRU's input layer. About half of the weights are new,
 and the model is trained end to end from an ImageNet backbone.
 Table~\ref{tab:models} compares the three models.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
   \includegraphics[width=\textwidth]{fig_f02.pdf}
   \caption{Model 2, the multi-scale hybrid (F02). (a)~Each frame passes
-  through the same multi-scale EfficientNetV2-S and a linear layer, a learned
-  position is added, and two transformer encoder layers relate the 15 frames
-  before the classifier. (b)~Inside the frame encoder: the maps after stages
-  3 and 5 are normalised, pooled to the last 7\,$\times$\,7 grid and stacked
-  with it.}
+  through the same multi-scale encoder and becomes a token of 256 values
+  (pink), to which a learned position is added (lavender). Two transformer
+  layers relate the 15 frames, and their mean is classified. (b)~The frame
+  encoder. The maps after stages 3 and 5 are normalised without learned
+  parameters, average-pooled to the 7\,$\times$\,7 grid of the last stage and
+  stacked with it; the stack is flattened and projected to 256 values.
+  (c)~One pre-norm transformer layer, with four heads of 64 values. The flame
+  marks trained parts.}
   \label{fig:f02}
 \end{figure}
+
+\begin{algorithm}[tbp]
+\caption{Forward pass of the multi-scale hybrid (F02)}\label{alg:f02}
+\footnotesize
+\begin{algorithmic}[1]
+\Require clip $x = (x_1, \dots, x_{15})$ of 224\,$\times$\,224 frames
+\Ensure scores $z \in \mathbb{R}^{15}$, one per shot class
+\For{$t = 1$ \textbf{to} 15}
+  \State $(A_3, A_5, A_7) \gets$ EfficientNetV2-S maps of $x_t$ after stage 3 (64\,$\times$\,28\,$\times$\,28), stage 5 (160\,$\times$\,14\,$\times$\,14) and the last stage (1,280\,$\times$\,7\,$\times$\,7)
+  \State $A_3 \gets \operatorname{AvgPool}_{7 \times 7}(\operatorname{Norm}(A_3))$; \quad $A_5 \gets \operatorname{AvgPool}_{7 \times 7}(\operatorname{Norm}(A_5))$
+  \State $h_t \gets W \operatorname{vec}([A_7; A_3; A_5]) + e_t$ \Comment{73,696 values to 256, plus position $e_t$}
+\EndFor
+\State $(u_1, \dots, u_{15}) \gets$ two transformer encoder layers (4 heads) applied to $(h_1, \dots, h_{15})$
+\State $\bar{u} \gets \frac{1}{15} \sum_{t} u_t$
+\State \Return $z = \operatorname{FC}_{15}(\operatorname{ReLU}(\operatorname{FC}_{1024}(\operatorname{BN}(\bar{u}))))$
+\end{algorithmic}
+\end{algorithm}
 
 \subsection{Ensemble}\label{sec:ensemble}
 
 MViTv2-S treats the clip as one block of space and time, while F02 looks at
 each frame in detail and relates the frames afterwards. Models that differ
 this much tend to make different mistakes, and averaging their outputs
-cancels some of them. In the final system (Fig.~\ref{fig:overview}), each
-model is trained with the seeds 42, 1 and 2, and every run classifies a clip
-twice, once as filmed and once mirrored left to right. Mirroring does not
-change the label: a mirrored cover drive by a right-handed batter is a
-perfectly good cover drive by a left-hander. The six probability vectors of
-each model are averaged,
+cancels some of them. In the final system (Fig.~\ref{fig:system} and
+Algorithm~\ref{alg:ensemble}), each model is trained with the seeds 42, 1 and
+2, and every run classifies a clip twice, once as filmed and once mirrored
+left to right. Mirroring does not change the label: a mirrored cover drive by
+a right-handed batter is a perfectly good cover drive by a left-hander. The
+six probability vectors of each model are averaged,
 \begin{equation}
   \bar{p}_m(x) = \frac{1}{6}\sum_{s=1}^{3}\Bigl(p_{m,s}(x) + p_{m,s}(\tilde{x})\Bigr),
   \qquad m \in \{1, 2\},
@@ -308,9 +390,40 @@ models then vote with equal weight:
   \hat{y}(x) = \arg\max_{c}\; \tfrac{1}{2}\bigl(\bar{p}_1(x) + \bar{p}_2(x)\bigr)_c .
   \label{eq:vote}
 \end{equation}
-We also tried a weight for each model fitted on the validation set and a
-logistic regression stacked on both models' outputs. Neither beat the equal
-vote (Section~\ref{sec:main_results}).
+The largest averaged probability serves as the system's confidence. A weight
+per model fitted on validation data and a logistic regression stacked on
+both outputs did not beat the equal vote (Section~\ref{sec:ensemble_results}).
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth,height=0.87\textheight,keepaspectratio]{fig_system.pdf}
+  \caption{The complete system on one page. Top: the six preprocessing steps
+  turn a broadcast clip into 15 frames around the batter. Middle: the two
+  models with their layers and tensor sizes; in MViTv2-S the queries are
+  pooled at the start of each new stage, and keys and values in every block.
+  Bottom: each model's three runs on the clip and its mirror image are
+  averaged, and the two averages vote with equal weight.}
+  \label{fig:system}
+\end{figure}
+
+\begin{algorithm}[tbp]
+\caption{Classifying one clip with the ensemble}\label{alg:ensemble}
+\footnotesize
+\begin{algorithmic}[1]
+\Require preprocessed clip $x$; trained runs $f_{m,s}$ for models $m \in \{1, 2\}$ and seeds $s \in \{42, 1, 2\}$
+\Ensure predicted shot $\hat{y}$ and its confidence $q$
+\State $\tilde{x} \gets x$ mirrored left to right
+\For{$m = 1$ \textbf{to} 2}
+  \State $\bar{p}_m \gets \mathbf{0}$
+  \For{each seed $s$}
+    \State $\bar{p}_m \gets \bar{p}_m + \operatorname{softmax}(f_{m,s}(x)) + \operatorname{softmax}(f_{m,s}(\tilde{x}))$
+  \EndFor
+  \State $\bar{p}_m \gets \bar{p}_m / 6$ \Comment{Eq.~\eqref{eq:member}}
+\EndFor
+\State $p \gets (\bar{p}_1 + \bar{p}_2) / 2$ \Comment{Eq.~\eqref{eq:vote}}
+\State \Return $\hat{y} = \arg\max_c p_c$, \; $q = \max_c p_c$
+\end{algorithmic}
+\end{algorithm}
 
 \subsection{Loss function and training}\label{sec:training}
 
@@ -330,11 +443,12 @@ grows quickly when the model is confident and wrong. We use neither label
 smoothing nor class weights, since neither helped when tried
 (Section~\ref{sec:selection}). Optimisation uses Adam~\cite{kingma2015adam}
 with a learning rate of $10^{-4}$ and batches of four clips. The learning rate
-is divided by ten when validation accuracy has not improved for four epochs,
-training stops after ten such epochs, and the weights of the epoch with the
-best validation accuracy are kept. The only augmentation is a horizontal flip,
-for the same reason that mirroring works at test time. Table~\ref{tab:models}
-lists all settings.
+is divided by ten after five epochs in a row without a gain in validation
+accuracy (a patience of four), training stops after ten epochs without a
+gain, and the weights of the epoch with the
+best validation accuracy are kept (Algorithm~\ref{alg:train}). The only
+augmentation is a horizontal flip, for the same reason that mirroring works
+at test time. Table~\ref{tab:models} lists all settings.
 
 Figure~\ref{fig:curves} shows the training curves. Both proposed models fit
 the training set almost perfectly within 15 to 25 epochs. Their validation
@@ -344,9 +458,34 @@ wrong well before they stop getting more clips right, which is why we choose
 the best epoch by accuracy rather than by loss. CricShotNet learns much more
 slowly, and even at its best epoch it classifies only 77\% of the training
 clips correctly; the flattened frame vector and the small GRU seem to be its
-bottleneck.
+bottleneck. Section~\ref{sec:tuning_results} shows how the curves change with
+the random seed and with each tuning change.
 
-\begin{table}[t]
+\begin{algorithm}[tbp]
+\caption{Training one run}\label{alg:train}
+\footnotesize
+\begin{algorithmic}[1]
+\Require model $f_\theta$ with pretrained weights; training and validation clips; seed $s$
+\Ensure weights $\theta^{*}$ of the best validation epoch
+\State fix the random seed to $s$; $\eta \gets 10^{-4}$; $a^{*} \gets 0$; $w \gets 0$; $r \gets 0$
+\For{epoch $= 1$ \textbf{to} 100}
+  \For{each batch of four training clips $(x, y)$}
+    \State flip each clip left to right with probability 0.5
+    \State $\mathcal{L} \gets$ cross-entropy of $f_\theta(x)$ against $y$ \Comment{Eq.~\eqref{eq:ce}}
+    \State update $\theta$ with Adam at learning rate $\eta$
+  \EndFor
+  \State $a \gets$ top-1 accuracy of $f_\theta$ on the validation clips
+  \If{$a > a^{*}$} \State $a^{*} \gets a$; \; $\theta^{*} \gets \theta$; \; $w \gets 0$; \; $r \gets 0$
+  \Else \State $w \gets w + 1$; \; $r \gets r + 1$
+  \EndIf
+  \If{$r > 4$} \State $\eta \gets \eta / 10$; \; $r \gets 0$ \Comment{patience of four} \EndIf
+  \If{$w = 10$} \textbf{break} \Comment{early stopping} \EndIf
+\EndFor
+\State \Return $\theta^{*}$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[tbp]
 \centering
 \caption{The baseline and the two proposed models, with the training
 settings they share.}
@@ -367,7 +506,7 @@ Time per epoch & 6.7\,min & 11.7\,min & 7.1\,min \\
 \midrule
 \multicolumn{4}{@{}p{11.8cm}@{}}{\emph{Shared:} cross-entropy loss; Adam
 ($\beta_1 = 0.9$, $\beta_2 = 0.999$), learning rate $10^{-4}$ divided by 10
-after 4 epochs without gain, no weight decay; batches of 4 clips; early
+after 5 epochs without gain, no weight decay; batches of 4 clips; early
 stopping after 10 epochs without gain (at most 100); best epoch by
 validation top-1 accuracy; horizontal flip with $p = 0.5$; bfloat16 mixed
 precision; seeds 42, 1 and 2.} \\
@@ -375,7 +514,7 @@ precision; seeds 42, 1 and 2.} \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
   \includegraphics[width=\textwidth]{fig_training_curves.pdf}
   \caption{Training curves on the match-level split (seed 42). Top row:

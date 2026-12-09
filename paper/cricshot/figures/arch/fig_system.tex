@@ -1,0 +1,150 @@
+% Figure: the whole system on one page, top to bottom: preprocessing, the two
+% models with their layers, the averaging and the vote. Sizes are the real
+% ones (torchvision mvit_v2_s, efficientnet_v2_s). Drawn at print width.
+% Build: pdflatex fig_system.tex
+\documentclass[border=3pt]{standalone}
+\input{archstyle}
+
+\begin{document}
+\begin{tikzpicture}[
+  pstep/.style={op, text width=2.85cm, minimum height=8.5mm, align=left,
+    font=\footnotesize},
+  col/.style={box, text width=5.55cm, minimum height=6.5mm, align=center,
+    inner sep=2pt},
+  stg/.style={encoder, text width=5.55cm, minimum height=5.5mm, align=left,
+    inner sep=1.5pt, font=\footnotesize},
+  tap/.style={embed, text width=1.6cm, minimum height=8mm, align=center,
+    inner sep=1.5pt, font=\scriptsize},
+]
+
+% ---------------- input and preprocessing ----------------
+\node[frame, anchor=north west] (raw) at (0,0)
+  {\includegraphics[width=2.35cm]{img/raw.jpg}};
+\node[size, anchor=north, align=center] at ([yshift=-0.5mm]raw.south)
+  {broadcast clip\\22--49 frames, 896\by540};
+
+\node[pstep, anchor=north west] (p1) at (3.2,0) {\textbf{1}\enspace Drop repeated frames};
+\node[pstep, fill=embedPink, right=0.25cm of p1] (p2)
+  {\textbf{2}\enspace Detect striker, bat:\\\phantom{\textbf{2}}\enspace YOLO11x-seg\,\frozen};
+\node[pstep, right=0.25cm of p2] (p3) {\textbf{3}\enspace Follow the striker\\\phantom{\textbf{3}}\enspace (two passes)};
+\node[pstep, below=0.3cm of p1] (p4) {\textbf{4}\enspace Keep the best\\\phantom{\textbf{4}}\enspace camera shot};
+\node[pstep, right=0.25cm of p4] (p5) {\textbf{5}\enspace Smooth, square,\\\phantom{\textbf{5}}\enspace pad the box 25\%};
+\node[pstep, right=0.25cm of p5] (p6) {\textbf{6}\enspace Sample 15 frames,\\\phantom{\textbf{6}}\enspace resize to 224\,px};
+\draw[up] (p1) -- (p2);
+\draw[up] (p2) -- (p3);
+\draw[up] (p3.south) -- ++(0,-0.1) -| (p4.north);
+\draw[up] (p4) -- (p5);
+\draw[up] (p5) -- (p6);
+\begin{scope}[on background layer]
+  \node[group, fit=(p1)(p6), inner sep=3.5pt] (prep) {};
+\end{scope}
+\node[grouplabel, anchor=south west] at ([yshift=0.3mm]prep.north west)
+  {Preprocessing, once per clip (Section 3.3)};
+\draw[up] (raw.east |- p1) -- (prep.west |- p1);
+
+% the clip every model reads, and its mirror image
+\foreach \t in {1,...,15} {
+  \ifnum\t<10 \edef\nm{0\t}\else\edef\nm{\t}\fi
+  \node[frame] (c\t) at ({0.42+(\t-1)*0.86}, -3.05)
+    {\includegraphics[width=0.74cm]{img/crop\nm.jpg}};
+}
+\node[size, anchor=north west] at ([yshift=-0.4mm]c1.south west)
+  {clip $x$ (15\by224\by224) and its mirror image $\tilde{x}$};
+\draw[up] (p6.south) -- (p6.south |- c15.north);
+
+% ---------------- model 1: MViTv2-S ----------------
+\node[col, op, anchor=north west] (l1) at (0.2,-4.45) {Repeat the middle frame: 16 frames};
+\node[col, embed, below=0.22cm of l1] (l2)
+  {Cube embedding: 3\by7\by7 kernel\\stride 2\by4\by4\\[-1pt]
+   {\footnotesize\color{note}8\by56\by56 tokens of 96 values, plus a class token}};
+\node[stg, below=0.22cm of l2] (s1) {Stage 1\enspace 1 block\hfill 96 ch., 8\by56\by56};
+\node[stg, below=0.12cm of s1] (s2) {Stage 2\enspace 2 blocks\hfill 192 ch., 8\by28\by28};
+\node[stg, below=0.12cm of s2] (s3) {Stage 3\enspace 11 blocks\hfill 384 ch., 8\by14\by14};
+\node[stg, below=0.12cm of s3] (s4) {Stage 4\enspace 2 blocks\hfill 768 ch., 8\by7\by7};
+\node[col, head, below=0.22cm of s4] (l7)
+  {Class token: LayerNorm, dropout 0.5,\\FC 768\,\arrowto\,15 (new)};
+\node[col, tokB, below=0.22cm of l7, minimum height=5.5mm, font=\footnotesize] (l8)
+  {softmax: $p_{1,s}(x)$ and $p_{1,s}(\tilde{x})$};
+\draw[up] (l1) -- (l2);
+\draw[up] (l2) -- (s1);
+\draw[up] (s1) -- (s2);
+\draw[up] (s2) -- (s3);
+\draw[up] (s3) -- (s4);
+\draw[up] (s4) -- (l7);
+\draw[up] (l7) -- (l8);
+\begin{scope}[on background layer]
+  \node[group, fit=(l1)(l8), inner sep=3.5pt] (m1) {};
+\end{scope}
+\node[grouplabel, anchor=south west, align=left] at ([yshift=0.3mm]m1.north west)
+  {\textbf{Model 1: MViTv2-S (C06)}\,\trained};
+
+% ---------------- model 2: multi-scale hybrid ----------------
+\node[col, encoder, anchor=north west] (r1) at (6.95,-4.45)
+  {EfficientNetV2-S on every frame\\[-1pt]{\footnotesize\color{note}ImageNet weights, shared by the 15 frames}};
+\node[tap, anchor=north west] (t3) at ([yshift=-0.22cm]r1.south west) {stage 3\\64\by28\sq};
+\node[tap, right=0.25cm of t3] (t5) {stage 5\\160\by14\sq};
+\node[tap, right=0.25cm of t5] (t7) {last stage\\1,280\by7\sq};
+\node[col, op, anchor=north west] (r3) at ([yshift=-0.22cm]t3.south west)
+  {stages 3, 5: normalise, pool to 7\by7;\\[-1pt]stack all three: 1,504\by7\by7};
+\node[col, embed, below=0.22cm of r3] (r4)
+  {flatten, linear\,\arrowto\,256, + learned position};
+\node[col, encoder, below=0.22cm of r4] (r5)
+  {Transformer encoder\\[-1pt]{\footnotesize\color{note}2 layers, 4 heads; each frame attends to all 15}};
+\node[col, op, below=0.22cm of r5] (r6) {mean of the 15 outputs};
+\node[col, head, below=0.22cm of r6] (r7)
+  {BatchNorm, FC 1,024, ReLU,\\FC 15 (new)};
+\node[col, tokB, below=0.22cm of r7, minimum height=5.5mm, font=\footnotesize] (r8)
+  {softmax: $p_{2,s}(x)$ and $p_{2,s}(\tilde{x})$};
+\draw[up] (r1.south -| t3) -- (t3.north);
+\draw[up] (r1.south -| t5) -- (t5.north);
+\draw[up] (r1.south -| t7) -- (t7.north);
+\draw[up] (t3.south) -- (t3.south |- r3.north);
+\draw[up] (t5.south) -- (t5.south |- r3.north);
+\draw[up] (t7.south) -- (t7.south |- r3.north);
+\draw[up] (r3) -- (r4);
+\draw[up] (r4) -- (r5);
+\draw[up] (r5) -- (r6);
+\draw[up] (r6) -- (r7);
+\draw[up] (r7) -- (r8);
+\begin{scope}[on background layer]
+  \node[group, fit=(r1)(r8), inner sep=3.5pt] (m2) {};
+\end{scope}
+\node[grouplabel, anchor=south west, align=left] at ([yshift=0.3mm]m2.north west)
+  {\textbf{Model 2: multi-scale hybrid (F02)}\,\trained};
+
+% the clip feeds the first layer of both models, clear of their labels
+\draw[up] (c7.south) -- ++(0,-0.5) -| ([xshift=-0.6cm]l1.north east);
+\draw[up] (c15.south) -- ++(0,-0.5) -| ([xshift=-0.35cm]r1.north east);
+
+% ---------------- averaging and the vote ----------------
+\coordinate (low) at (m1.south |- m2.south);
+\node[tokB, minimum width=5.7cm, minimum height=7.5mm, align=center, font=\footnotesize, anchor=north]
+  (a1) at ([yshift=-0.4cm]m1.south |- low)
+  {$\bar{p}_1$: mean over 3 runs (seeds 42, 1, 2)\\and 2 views, Eq.~(1)};
+\node[tokB, minimum width=5.7cm, minimum height=7.5mm, align=center, font=\footnotesize, anchor=north]
+  (a2) at ([yshift=-0.4cm]m2.south)
+  {$\bar{p}_2$: mean over 3 runs (seeds 42, 1, 2)\\and 2 views, Eq.~(1)};
+\draw[up] (m1.south) -- (m1.south |- a1.north);
+\draw[up] (m2.south) -- (a2.north);
+
+\coordinate (mid) at ($(a1.south)!0.5!(a2.south)$);
+\node[head, text width=4.6cm, anchor=north] (vote) at ([yshift=-0.4cm]mid)
+  {Equal vote, Eq.~(2)\\[-1pt]{\footnotesize $\hat{y} = \arg\max_c \tfrac12\bigl(\bar{p}_1 + \bar{p}_2\bigr)_c$}};
+\draw[up] (a1.south) |- (vote.west);
+\draw[up] (a2.south) |- (vote.east);
+
+\node[answer, anchor=north, rounded corners=6pt, inner sep=3.5pt] (out) at ([xshift=1.1cm, yshift=-0.35cm]vote.south)
+  {\textbf{Shot}\enspace{\footnotesize(15 classes)}\\[1pt]
+   {\footnotesize\begin{tabular}{@{}lll@{}}
+   Cover Drive & Late Cut & Reverse Sweep\\
+   Defensive & Lofted Legside & Scoop\\
+   Down The Wicket & Lofted Offside & Square Cut\\
+   Flick & Pull & Straight Drive\\
+   Hook & Sweep & Upper Cut
+   \end{tabular}}};
+\draw[up] (vote.south -| out.north) -- (out.north);
+
+\node[sidenote, anchor=north west, align=left, text width=3.4cm] at (m1.south west |- out.north)
+  {\textbf{Training, every run:} cross-entropy, Adam at $10^{-4}$, batches of 4, horizontal flip, best epoch on validation accuracy (Section 3.8).};
+\end{tikzpicture}
+\end{document}

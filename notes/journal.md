@@ -4164,3 +4164,61 @@ curves use solid, dashed and dotted lines so they read in grey. The Grad-CAM
 figure is rebuilt from the frames of the existing picture with proper labels,
 and nothing was rerun. Model selection moved into the experimental setup,
 which now has numbered subsections. The paper is still 24 pages.
+
+## 2026-12-09 — The paper, grown to the 45-page limit
+
+The journal allows 45 pages, so the paper now fills out what it had to
+squeeze before. The introduction is two pages and lists the challenges of
+the task one by one. Related work has two review tables (18 cricket studies,
+six benchmarks from other sports) and a new 2.4 Research gap with a table
+that links each gap to the part of the paper that answers it. Five
+algorithms give the pseudocode for preprocessing, the F02 forward pass, the
+ensemble, one training run and the selection protocol. A new full-page
+figure shows the whole system, from the broadcast clip to the vote.
+
+More figures: one clip of each of the 15 shots, the class counts and clip
+lengths, the three seeds of each member, every tuning run against the
+untuned one, what each ensemble step adds, a reliability diagram, the
+screening scatter, per-class F1, the ensemble's confusion matrix and two
+more Grad-CAM examples. The table of every experiment moved back into the
+main paper, with a paragraph on each family, and the evaluation metrics
+section now defines each measure (top-k, precision, recall, F1, balanced
+accuracy, Cohen's kappa, MCC, ECE).
+
+Two things checked on the way. The learning rate is cut after five epochs
+without a gain, not four (PyTorch's patience of four), so the text and the
+training algorithm now say that. And large figures had drifted past the
+references; they now use [tbp] placement with a float barrier before the
+Results and the Discussion. Main paper: 44 pages, Online Resource 1: 6.
+
+## 2026-12-09 — Detailed architecture figures and a wider literature review
+
+The three model figures are redrawn at full text width with every layer
+shown. CricShotNet shows all eight EfficientNetV2-S stages with their output
+sizes, plus an inset of one GRU step. MViTv2-S shows its four stages with
+the pooling strides, plus one block drawn out. F02 shows the frame encoder
+with its taps after stages 3 and 5, plus one transformer layer. The sizes in
+them were checked against the code: F02's projection maps 73,696 values to
+256 (18.9 M weights), and the GRU of CricShotNet holds 24.1 M of its 44.5 M.
+Algorithm 2 now stacks the maps in the code's order, last stage first.
+
+Two arrow bugs fixed. In the preprocessing figure, the arrow into step 4
+started from step 1's row, so it read as if step 1 led to step 4. In the
+system figure, the clip arrows now end at the first box of each model.
+
+Fourteen more references, each checked against Crossref or the paper itself.
+Table 1 now holds 27 cricket studies, including neighbouring tasks:
+highlights, scene and umpire-signal recognition, and stroke localisation.
+Table 2 holds 11 studies from other sports. When a study gives no single comparable
+number, the table shows a dash instead of a guess. The full results table
+now spans the text width.
+
+All this pushed the paper to 47 pages. It came back to 45 without dropping a
+figure, a table row or a reference. Figures may now share pages with the
+Discussion, with the float barrier moved to just before the declarations.
+Paragraph headings now run into their paragraph, Table 2 floats, and the
+class table's description column is wider. The two tuning figures are
+flatter but keep the same width and lettering. A few sentences that repeated
+a caption or another section were cut. The abstract is 233 words, under
+Springer's 250. One cross-reference was wrong: the fitted-weight comparison
+is in Section 5.2, not 5.1. Main paper: 45 pages, Online Resource 1: 6.

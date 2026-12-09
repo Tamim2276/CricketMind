@@ -1,8 +1,8 @@
 % Written by tools/paper_results.py from every run's reports.
-{\small
+{\footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{longtable}{@{}llcccc@{}}
-\caption{Every experiment: top-1 accuracy (\%) on both splits. Single runs, no test-time augmentation. Test was read once, after the final system was chosen on match-level validation. Runs marked $^{\dagger}$ were repeated with two more seeds (see the main results of the paper); the seed-42 run is shown.}\label{tab:all_results}\\
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.95cm}>{\raggedright\arraybackslash}p{\dimexpr\textwidth-6.15cm-10\tabcolsep\relax}*{4}{>{\centering\arraybackslash}p{1.3cm}}@{}}
+\caption{Results of every experiment: top-1 accuracy (\%) on both splits. Single runs with seed 42, no test-time augmentation. Test scores were stored for every run but looked at only once, after the final system had been chosen on match-level validation. Runs marked $^{\dagger}$ were repeated with two more seeds (Table~\ref{tab:main}).}\label{tab:all_results}\\
 \toprule
  & & \multicolumn{2}{c}{Author split} & \multicolumn{2}{c}{Match-level split} \\
 \cmidrule(lr){3-4}\cmidrule(l){5-6}

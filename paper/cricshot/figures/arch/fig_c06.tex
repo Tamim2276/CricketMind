@@ -1,58 +1,142 @@
-% Figure: C06, MViTv2-S fine-tuned on the shots. Sizes are torchvision's
-% mvit_v2_s. Drawn at print width so its lettering stays near 8 pt.
+% Figure: C06, MViTv2-S fine-tuned on the shots. (a) the model, stage by
+% stage; (b) one MViTv2 block with pooling attention. Sizes are torchvision's
+% mvit_v2_s. Drawn at print width (13 cm).
 % Build: pdflatex fig_c06.tex
 \documentclass[border=3pt]{standalone}
 \input{archstyle}
 
 \begin{document}
-\begin{tikzpicture}
-\def\P{0.56}\def\X{2.3}\def\W{0.5cm}
+\begin{tikzpicture}[
+  wide/.style={box, minimum width=7.0cm, anchor=south west, inner sep=2pt,
+    font=\footnotesize},
+  stage/.style={wide, fill=encGrey, minimum height=7.8mm, align=left,
+    text width=6.8cm},
+  blk/.style={box, text width=3.4cm, minimum height=4.2mm, inner sep=1.5pt,
+    font=\footnotesize},
+  pool/.style={box, fill=white, text width=0.95cm, minimum height=6mm,
+    inner sep=1pt, font=\scriptsize},
+  plus/.style={circle, draw=ink, line width=0.5pt, fill=white, inner sep=0pt,
+    minimum size=2.8mm, font=\scriptsize},
+  small/.style={-{Stealth[length=1.3mm, width=1.1mm]}, line width=0.5pt, draw=ink},
+  lab/.style={font=\scriptsize, text=note, inner sep=1pt},
+]
+% ================= (a) the model =================
+\def\P{0.47}\def\W{0.43cm}
+\tilerow{f}{crop}{15}{0.35}{0}{\P}{\W}
+\node[lab, font=\footnotesize, anchor=north] at (3.64,-0.3)
+  {clip $x$: 15 frames of 3\by224\by224};
 
-\tilerow{f}{crop}{15}{\X}{0}{\P}{\W}
-\node[side, anchor=east] at ([xshift=-2.5mm]f1.west) {Clip,\\15 frames};
-\coordinate (L) at ([xshift=-0.5mm]f1.west);
+\node[wide, fill=white, minimum height=5.5mm] (rep) at (0.13,0.55)
+  {Repeat the middle frame: 16 frames of 3\by224\by224};
+\foreach \t in {1,...,15} \draw[small] (f\t.north) -- (f\t.north |- rep.south);
+\node[lab, anchor=west] at ([xshift=0.3mm, yshift=1.1mm]f8.north) {\by2};
 
-\node[op, anchor=south west, minimum width=8.45cm, minimum height=6.5mm] (prep)
-  at ([yshift=5mm]L |- f1.north) {Repeat the middle frame: 16 frames of 224\,px};
-\foreach \t in {1,4,8,12,15} \draw[up] (f\t.north) -- (f\t.north |- prep.south);
+\node[wide, fill=embedPink, minimum height=10mm, text width=6.8cm] (emb) at (0.13,1.45)
+  {Cube embedding: Conv3d, 3 \arrowto\ 96 channels\\[-1pt]
+   {\scriptsize\color{note}kernel 3\by7\by7, stride 2\by4\by4, padding 1\by3\by3}\\[-2pt]
+   {\scriptsize\color{note}8\by56\by56 grid = 25,088 tokens, plus a class token}};
+\draw[up] (emb.south |- rep.north) -- (emb.south);
 
-\node[embed, anchor=south west, minimum width=8.45cm] (emb) at ([yshift=5mm]prep.north west)
-  {Cube embedding, kernel 3\by7\by7, stride 2\by4\by4\\[-1pt]
-   {\footnotesize\color{note}8\by56\by56 tokens of 96 values, plus a class token}};
-\draw[up] (prep.north) -- (emb.south);
+% the four stages: the grid shrinks, the tokens widen
+\node[stage] (s1) at (0.13,3.05)
+  {\textbf{Stage 1}\enspace 1 block, 1 head, 96 channels\\[-1pt]
+   {\color{note}8\by56\by56 tokens; keys and values pooled 1\by8\by8}};
+\node[stage] (s2) at (0.13,4.25)
+  {\textbf{Stage 2}\enspace 2 blocks, 2 heads, 192 channels\\[-1pt]
+   {\color{note}8\by28\by28 tokens; keys and values pooled 1\by4\by4}};
+\node[stage] (s3) at (0.13,5.45)
+  {\textbf{Stage 3}\enspace 11 blocks, 4 heads, 384 channels\\[-1pt]
+   {\color{note}8\by14\by14 tokens; keys and values pooled 1\by2\by2}};
+\node[stage] (s4) at (0.13,6.65)
+  {\textbf{Stage 4}\enspace 2 blocks, 8 heads, 768 channels\\[-1pt]
+   {\color{note}8\by7\by7 tokens; keys and values pooled 1\by1\by1}};
+\begin{scope}[on background layer]
+  \coordinate (encTop) at ([yshift=4.6mm]s4.north);
+  \node[group, fit=(s1)(s4)(encTop), inner sep=3pt] (enc) {};
+\end{scope}
+\node[grouplabel, anchor=north west] at ([xshift=1mm, yshift=-0.6mm]enc.north west)
+  {MViTv2-S, 16 blocks, Kinetics-400 weights\,\trained};
+\draw[up] (emb) -- (s1);
+\foreach \a/\b in {s1/s2, s2/s3, s3/s4} {
+  \draw[up] (\a) -- node[lab, right=1mm] {queries pooled 1\by2\by2} (\b);
+}
 
-% the four stages
-\node[encoder, anchor=south west, minimum width=8.45cm, minimum height=6.5mm] (s1)
-  at ([yshift=6mm]emb.north west) {};
-\node[anchor=west] at ([xshift=2mm]s1.west) {Stage 1\enspace{\footnotesize\color{note}1 block}};
-\node[anchor=east, dim] at ([xshift=-2mm]s1.east) {96 channels, 8\by56\by56};
-\node[encoder, anchor=south west, minimum width=8.45cm, minimum height=6.5mm] (s2)
-  at ([yshift=2.5mm]s1.north west) {};
-\node[anchor=west] at ([xshift=2mm]s2.west) {Stage 2\enspace{\footnotesize\color{note}2 blocks}};
-\node[anchor=east, dim] at ([xshift=-2mm]s2.east) {192 channels, 8\by28\by28};
-\node[encoder, anchor=south west, minimum width=8.45cm, minimum height=6.5mm] (s3)
-  at ([yshift=2.5mm]s2.north west) {};
-\node[anchor=west] at ([xshift=2mm]s3.west) {Stage 3\enspace{\footnotesize\color{note}11 blocks}};
-\node[anchor=east, dim] at ([xshift=-2mm]s3.east) {384 channels, 8\by14\by14};
-\node[encoder, anchor=south west, minimum width=8.45cm, minimum height=6.5mm] (s4)
-  at ([yshift=2.5mm]s3.north west) {};
-\node[anchor=west] at ([xshift=2mm]s4.west) {Stage 4\enspace{\footnotesize\color{note}2 blocks}};
-\node[anchor=east, dim] at ([xshift=-2mm]s4.east) {768 channels, 8\by7\by7};
-\draw[up] (emb.north) -- (s1.south);
-\draw[up] (s1.north) -- (s2.south);
-\draw[up] (s2.north) -- (s3.south);
-\draw[up] (s3.north) -- (s4.south);
+% the head
+\node[box, fill=white, anchor=south east, text width=4.3cm, minimum height=5mm,
+  inner sep=2pt, font=\footnotesize] (ln) at ([yshift=5mm]s4.north east |- enc.north)
+  {LayerNorm; keep the class token, 768};
+\node[head, anchor=south, text width=4.3cm, minimum height=5mm, inner sep=2pt,
+  font=\footnotesize] (fc) at ([yshift=2.5mm]ln.north)
+  {Dropout 0.5, FC 768\,\arrowto\,15 (new)\,\trained};
+\draw[up] (s4.north -| ln.south) -- (ln.south);
+\draw[up] (ln) -- (fc);
+\node[answer, anchor=north west, font=\footnotesize, minimum width=1.9cm,
+  inner sep=3pt] (out) at ([yshift=0mm]0.13,0 |- fc.north) {\shots};
+\draw[up] (fc.west) -- (fc.west -| out.east);
+\node[letter, anchor=south west] at ([yshift=1.5mm]out.north west) {(a)};
+\node[lab, font=\footnotesize, anchor=south east] at ([yshift=1.5mm]fc.north east)
+  {34.2\,M weights, all trained};
+
+% ================= (b) one block =================
+\def\C{9.95}
+\coordinate (bin) at (\C,0.05);
+\node[lab, font=\footnotesize, anchor=north] at (bin)
+  {$D_\mathrm{in}$ channels, $T\by H\by W$ tokens};
+\node[blk, fill=white] (ln1) at (\C,0.95) {LayerNorm};
+\node[blk, fill=white] (qkv) at (\C,1.7) {Linear to $Q$, $K$, $V$};
+\node[pool] (pq) at (\C-1.2,2.65) {pool $Q$\\[-1pt]{\color{note}$s_q$}};
+\node[pool] (pk) at (\C,2.65) {pool $K$\\[-1pt]{\color{note}$s_{kv}$}};
+\node[pool] (pv) at (\C+1.2,2.65) {pool $V$\\[-1pt]{\color{note}$s_{kv}$}};
+\node[blk, fill=encGrey, minimum height=9mm] (att) at (\C,3.85)
+  {$\operatorname{softmax}\bigl(QK^{\top}/\sqrt{d} + E_\mathrm{rel}\bigr)\,V$\\[-1pt]
+   {\scriptsize\color{note}$E_\mathrm{rel}$: relative positions in $t$, $h$, $w$}};
+\node[plus] (r1) at (\C,4.7) {$+$};
+\node[blk, fill=white] (prj) at (\C,5.3) {Linear $D_\mathrm{out}$\,\arrowto\,$D_\mathrm{out}$};
+\node[plus] (a1) at (\C,5.95) {$+$};
+\node[blk, fill=white] (ln2) at (\C,6.75) {LayerNorm};
+\node[blk, fill=encGrey, minimum height=8.5mm] (mlp) at (\C,7.6)
+  {MLP: Linear $D$\,\arrowto\,$4D$,\\[-1pt]GELU, Linear $4D$\,\arrowto\,$D$};
+\node[plus] (a2) at (\C,8.45) {$+$};
+\coordinate (bout) at (\C,8.95);
+\node[lab, font=\footnotesize, anchor=west, align=left] at ([xshift=1.5mm, yshift=-0.5mm]bout)
+  {$D_\mathrm{out}$ channels,\\[-1pt]grid pooled by $s_q$};
+
+\draw[small] (bin) -- (ln1);
+\draw[small] (ln1) -- (qkv);
+\foreach \p in {pq, pk, pv} {
+  \draw[small] (qkv.north -| \p) -- (\p);
+  \draw[small] (\p) -- (att.south -| \p);
+}
+\draw[small] (att) -- (r1);
+\draw[small] (r1) -- (prj);
+\draw[small] (prj) -- (a1);
+\draw[small] (a1) -- (ln2);
+\draw[small] (ln2) -- (mlp);
+\draw[small] (mlp) -- (a2);
+\draw[small] (a2) -- (bout);
+% residual pooling: the pooled queries are added to the attention output
+\draw[small] (pq.west) -- ++(-0.22,0) |- (r1.west);
+\node[lab, anchor=west] at ([xshift=1mm]r1.east) {residual pooling};
+% shortcut around the attention, changed only in a stage's first block
+\node[box, fill=white, text width=1.2cm, inner sep=1.5pt, font=\scriptsize]
+  (sc) at (12.42,3.3)
+  {first block\\of a stage:\\Linear and\\max-pool\\1\by3\by3};
+\fill[ink] (\C,0.42) circle (0.9pt);
+\draw[plain] (\C,0.42) -| (sc.south);
+\draw[small] (sc.north) |- (a1.east);
+% the second skip, around the MLP
+\fill[ink] (\C,6.3) circle (0.9pt);
+\draw[small] (\C,6.3) -- (12.0,6.3) |- (a2.east);
 
 \begin{scope}[on background layer]
-  \node[group, fit=(s1)(s4), inner sep=4pt] (enc) {};
+  \node[group, fit={(7.65,-0.55)(13.1,9.95)}, inner sep=0pt] (bbox) {};
 \end{scope}
-\node[side, anchor=east] at ([xshift=-2.5mm]enc.west)
-  {MViTv2-S\\{\footnotesize\mdseries Kinetics-400}\\{\footnotesize\mdseries weights}\,\trained};
-
-\node[head, anchor=south, text width=4.9cm] (cls) at ([xshift=1.6cm, yshift=6mm]enc.north)
-  {Class token: LayerNorm,\\dropout 0.5, FC 768\,\arrowto\,15 (new)};
-\draw[up] (s4.north -| cls.south) -- (cls.south);
-\node[answer, anchor=east] (out) at ([xshift=-7mm]cls.west) {\shots};
-\draw[up] (cls.west) -- (out.east);
+\node[letter, anchor=north west] at ([xshift=1.5mm, yshift=-1.5mm]bbox.north west) {(b)};
+\node[anchor=north west, font=\footnotesize, inner sep=0pt, align=left]
+  at ([xshift=6.5mm, yshift=-1.8mm]bbox.north west)
+  {\textbf{One MViTv2 block}\\[-1pt]
+   {\scriptsize\color{note}pool = depthwise conv 3\by3\by3 + LayerNorm}};
+\draw[zoom] (enc.north east) -- (bbox.north west);
+\draw[zoom] (enc.south east) -- (bbox.south west);
 \end{tikzpicture}
 \end{document}

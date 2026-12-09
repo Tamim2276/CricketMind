@@ -223,7 +223,7 @@ def training_curves_figure(path):
     ]
     letters = ["a", "b", "c"]
     paper_style()
-    fig, axes = plt.subplots(2, 3, figsize=(TEXT_WIDTH_IN, 3.15), sharex="col")
+    fig, axes = plt.subplots(2, 3, figsize=(TEXT_WIDTH_IN, 3.6), sharex="col")
 
     for k in range(3):
         title, run = runs[k]
@@ -500,15 +500,17 @@ def all_results_table(final_report, path):
 
     lines = []
     lines.append("% Written by tools/paper_results.py from every run's reports.")
-    lines.append("{\\small")
+    lines.append("{\\footnotesize")
     lines.append("\\setlength{\\tabcolsep}{4pt}")
-    lines.append("\\begin{longtable}{@{}llcccc@{}}")
-    lines.append("\\caption{Every experiment: top-1 accuracy (\\%) on both "
-                 "splits. Single runs, no test-time augmentation. Test was "
-                 "read once, after the final system was chosen on match-level "
-                 "validation. Runs marked $^{\\dagger}$ were repeated with two "
-                 "more seeds (see the main results of the paper); the seed-42 run "
-                 "is shown.}\\label{tab:all_results}\\\\")
+    # full text width: the model column takes what the others leave
+    lines.append("\\begin{longtable}{@{}>{\\raggedright\\arraybackslash}p{0.95cm}>{\\raggedright\\arraybackslash}p{\\dimexpr\\textwidth-6.15cm-10\\tabcolsep\\relax}*{4}{>{\\centering\\arraybackslash}p{1.3cm}}@{}}")
+    lines.append("\\caption{Results of every experiment: top-1 accuracy (\\%) "
+                 "on both splits. Single runs with seed 42, no test-time "
+                 "augmentation. Test scores were stored for every run but "
+                 "looked at only once, after the final system had been chosen "
+                 "on match-level validation. Runs marked "
+                 "$^{\\dagger}$ were repeated with two more seeds "
+                 "(Table~\\ref{tab:main}).}\\label{tab:all_results}\\\\")
     header = []
     header.append("\\toprule")
     header.append(" & & \\multicolumn{2}{c}{Author split} & "

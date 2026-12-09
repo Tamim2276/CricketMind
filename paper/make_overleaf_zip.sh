@@ -24,7 +24,7 @@ out = sys.argv[2]
 # build leftovers and files Overleaf makes itself
 skip_ext = (".aux", ".log", ".out", ".bbl", ".blg", ".fls",
             ".fdb_latexmk", ".synctex.gz")
-skip_names = ("main.pdf", "submit.tex")
+skip_names = ("main.pdf", "supplementary.pdf", "submit.tex")
 
 count = 0
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

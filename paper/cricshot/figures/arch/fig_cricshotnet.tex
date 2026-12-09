@@ -1,45 +1,134 @@
-% Figure: CricShotNet, the dataset authors' classifier, as we rebuilt it.
+% Figure: CricShotNet, the dataset authors' classifier, as we rebuilt it:
+% the stages of EfficientNetV2-S, the frame vectors, the unrolled GRU with one
+% step drawn out, and the head. Sizes are the real ones (torchvision
+% efficientnet_v2_s and our PyTorch rebuild). Drawn at print width.
 % Build: pdflatex fig_cricshotnet.tex
 \documentclass[border=3pt]{standalone}
 \input{archstyle}
 
 \begin{document}
-\begin{tikzpicture}
-\def\P{0.56}\def\X{2.3}\def\W{0.5cm}
+\begin{tikzpicture}[
+  chip/.style={box, fill=white, text width=1.24cm, minimum height=1.42cm,
+    inner sep=1.5pt, font=\scriptsize, align=center},
+  small/.style={-{Stealth[length=1.3mm, width=1.1mm]}, line width=0.5pt, draw=ink},
+  hd/.style={head, text width=1.75cm, minimum height=5.5mm, inner sep=2pt,
+    font=\footnotesize},
+  cell/.style={encoder, minimum width=3mm, minimum height=5mm, inner sep=0pt},
+  gate/.style={op, minimum width=6mm, minimum height=4.2mm, inner sep=1pt,
+    font=\footnotesize},
+  times/.style={circle, draw=ink, line width=0.5pt, fill=white, inner sep=0pt,
+    minimum size=2.6mm, font=\scriptsize},
+]
+\def\P{0.5}\def\X{3.05}\def\W{0.45cm}
 
+% ---- the clip ----
 \tilerow{f}{crop}{15}{\X}{0}{\P}{\W}
-\node[side, anchor=east] at ([xshift=-2.5mm]f1.west) {Clip,\\15 frames};
+\node[side, anchor=east] at (2.75,0)
+  {Clip $x$\\{\footnotesize\mdseries 15\by3\by224\by224}};
 
-% one backbone, shared by every frame
-\node[embed, fit={([xshift=-0.5mm, yshift=8mm]f1.north west)([xshift=0.5mm, yshift=20.5mm]f15.north east)},
-  inner sep=0pt] (bb) {};
-\node[align=center] at (bb) {EfficientNetV2-S, pretrained on ImageNet\hspace{1mm}\trained\\[-1pt]
-  {\footnotesize\color{note}the same weights for all 15 frames; trained with the rest}};
+% ---- EfficientNetV2-S, one copy for all frames, with its stages ----
+\node[embed, anchor=south west, minimum width=13.05cm, minimum height=2.4cm]
+  (bb) at (0,0.62) {};
+\node[anchor=west, font=\footnotesize, inner sep=0pt] at (0.2,2.76)
+  {\textbf{EfficientNetV2-S}, ImageNet weights\,\trained};
+\node[anchor=east, font=\footnotesize, text=note, inner sep=0pt] at (12.85,2.76)
+  {one copy for all 15 frames; 20.2\,M weights};
+\foreach \n/\t in {
+    1/{Conv 3\by3\\stride 2\\BN, SiLU\\{\color{note}24, 112\sq}},
+    2/{Fused-\\MBConv1\\\by2\\{\color{note}24, 112\sq}},
+    3/{Fused-\\MBConv4\\\by4\\{\color{note}48, 56\sq}},
+    4/{Fused-\\MBConv4\\\by4\\{\color{note}64, 28\sq}},
+    5/{MBConv4\\with SE\\\by6\\{\color{note}128, 14\sq}},
+    6/{MBConv6\\with SE\\\by9\\{\color{note}160, 14\sq}},
+    7/{MBConv6\\with SE\\\by15\\{\color{note}256, 7\sq}},
+    8/{Conv 1\by1\\BN, SiLU\\{\color{note}1,280, 7\sq}}} {
+  \node[chip, anchor=south west] (c\n) at ({0.14+(\n-1)*1.63}, 0.74) {\t};
+}
+% stage numbers as in the EfficientNetV2 paper; F02 taps stages 3 and 5
+\foreach \n [evaluate=\n as \s using int(\n-1)] in {1,...,8} {
+  \node[font=\scriptsize, text=note, inner sep=0pt, anchor=south]
+    at ([yshift=0.8mm]c\n.north) {stage \s};
+}
+\foreach \a [count=\b from 2] in {1,...,7} \draw[small] (c\a) -- (c\b);
+\foreach \t in {1,...,15} \draw[up] (f\t.north) -- (f\t.north |- bb.south);
+
+% ---- one vector per frame ----
 \foreach \t in {1,...,15} {
-  \draw[up] (f\t.north) -- (f\t.north |- bb.south);
-  \vtok{v\t}{$(f\t.north |- bb.north)+(0,0.95)$}{\t}
+  \vtok{v\t}{$(f\t.north |- bb.north)+(0,0.53)$}{\t}
   \draw[up] (v\t-s |- bb.north) -- (v\t-s);
 }
-\node[side, anchor=east] at ([xshift=-2.5mm]v1.west)
-  {Frame vector\\{\footnotesize\mdseries 7\by7\by1,280}\\{\footnotesize\mdseries flattened: 62,720}};
+\node[side, anchor=east] at (2.75,3.55)
+  {Frame vector $v_t$\\{\footnotesize\mdseries 7\by7\by1,280, flattened}};
 
-% the GRU, unrolled over the 15 frames
+% ---- the GRU, unrolled over the 15 frames ----
 \foreach \t in {1,...,15} {
-  \node[encoder, minimum width=4.6mm, minimum height=6mm, inner sep=0pt,
-    font=\scriptsize] (g\t) at ($(v\t-n)+(0,1.0)$) {};
+  \node[cell] (g\t) at ($(v\t-n)+(0,0.65)$) {};
   \draw[up] (v\t-n) -- (g\t.south);
 }
-\foreach \t [count=\s from 2] in {1,...,14} \draw[up] (g\t.east) -- (g\s.west);
-\node[side, anchor=east] at ([xshift=-2.5mm]g1.west)
-  {GRU, 128 units\\{\footnotesize\mdseries reads frames in order}};
+\foreach \t [count=\s from 2] in {1,...,14} \draw[small] (g\t.east) -- (g\s.west);
+\draw[small] ([xshift=-4mm]g1.west) -- node[dim, above, inner sep=1.5pt] {$h_0$} (g1.west);
+\node[side, anchor=east] at ([xshift=-4.5mm]g1.west)
+  {GRU, 128 units\,\trained\\{\footnotesize\mdseries 24.1\,M weights}};
 
-% the classifier reads the last state only
-\node[head, anchor=south, text width=3.1cm] (cls) at ([yshift=9mm]g15.north -| g12.north)
-  {Classifier\\[-1pt]{\footnotesize BatchNorm, FC 1,024,\\ReLU, FC 15}};
-\draw[up] (g15.north) |- ([yshift=-3mm]cls.south) -| (cls.south);
-\node[dim, anchor=west] at ([xshift=1mm, yshift=4mm]g15.north) {last state, 128};
-\node[answer, anchor=east] (out) at ([xshift=-8mm]cls.west) {\shots};
-\draw[up] (cls.west) -- (out.east);
+% ---- the head reads the last state only ----
+\node[hd, anchor=west, text width=1.75cm] (bn) at ([xshift=8.5mm]g15.east)
+  {BatchNorm\\[-1pt]{\scriptsize\color{note}$\epsilon{=}10^{-3}$,\\[-1pt]momentum 0.99}};
+\node[hd, above=2.5mm of bn] (fc1) {FC 1,024, ReLU};
+\node[hd, above=2.5mm of fc1] (fc2) {FC 15, softmax};
+\node[answer, above=2.5mm of fc2, font=\footnotesize, minimum width=1.95cm,
+  inner sep=3pt] (out) {\shots};
+\draw[up] (g15.east) -- node[dim, above, inner sep=1.5pt] {$h_{15}$} (bn.west);
+\draw[up] (bn) -- (fc1);
+\draw[up] (fc1) -- (fc2);
+\draw[up] (fc2) -- (out);
+\node[dim, align=center, font=\scriptsize] at (bn.south |- v1)
+  {head 0.15\,M\,\trained\\[-1pt]model 44.5\,M};
 
+% ---- inside one GRU step ----
+\begin{scope}[yshift=3mm]
+\node[group, anchor=south west, minimum width=10.75cm, minimum height=3.5cm]
+  (cellbox) at (0,4.82) {};
+\node[anchor=north west, font=\footnotesize, inner sep=0pt] at (0.15,8.17)
+  {\textbf{One GRU step $t$}\enspace{\color{note}PyTorch form}};
+% lanes: the state on top, the frame vector below, a bus between them
+\coordinate (hin) at (0.75,7.4);
+\coordinate (vin) at (0.5,5.4);
+\node[anchor=east, inner sep=1pt, font=\footnotesize] at (hin) {$h_{t-1}$};
+\node[anchor=east, inner sep=1pt, font=\footnotesize] at (vin) {$v_t$};
+\node[gate] (z) at (2.05,6.85) {$\sigma$};
+\node[gate] (r) at (2.05,6.2) {$\sigma$};
+\node[gate, minimum width=8mm] (n) at (2.05,5.4) {tanh};
+\node[times] (m1) at (3.55,7.4) {$\times$};
+\node[gate, minimum width=5mm, minimum height=3.6mm, font=\scriptsize] (one) at (3.55,6.1) {$1-$};
+\node[times] (m2) at (3.55,5.4) {$\times$};
+\node[times] (add) at (4.55,7.4) {$+$};
+\draw[plain] (1.0,7.4) -- (1.0,5.4);
+\fill[ink] (1.0,7.4) circle (0.9pt);
+\fill[ink] (1.0,5.4) circle (0.9pt);
+\draw[small] (hin) -- (m1);
+\draw[small] (vin) -- (n);
+\draw[small] (1.0,6.85) -- (z);
+\draw[small] (1.0,6.2) -- (r);
+\draw[small] (r) -- node[dim, right, inner sep=1.5pt] {$r_t$} (n);
+\draw[plain] (z.east) -- node[dim, above, inner sep=1.5pt] {$z_t$} (3.55,6.85);
+\fill[ink] (3.55,6.85) circle (0.9pt);
+\draw[small] (3.55,6.85) -- (m1);
+\draw[small] (3.55,6.85) -- (one);
+\draw[small] (one) -- (m2);
+\draw[small] (n) -- node[dim, above, inner sep=1.5pt] {$n_t$} (m2);
+\draw[small] (m2) -| (add);
+\draw[small] (m1) -- (add);
+\draw[small] (add) -- (5.15,7.4) node[anchor=west, inner sep=1pt, font=\footnotesize] {$h_t$};
+% the same step as equations
+\node[anchor=north west, align=left, font=\footnotesize, inner sep=0pt]
+  at (5.75,7.72)
+  {$r_t = \sigma(W_r v_t + U_r h_{t-1} + b_r)$\\[3pt]
+   $z_t = \sigma(W_z v_t + U_z h_{t-1} + b_z)$\\[3pt]
+   $n_t = \tanh\bigl(W_n v_t + b_n + r_t \odot (U_n h_{t-1} + b'_n)\bigr)$\\[3pt]
+   $h_t = (1 - z_t) \odot n_t + z_t \odot h_{t-1}$\\[5pt]
+   {\scriptsize\color{note}$W_r, W_z, W_n$ are 128\by62,720 each}\\[-1pt]{\scriptsize\color{note}and hold 24.1\,M weights together}};
+\end{scope}
+\draw[zoom] (g4.north west) -- (g4.north west |- cellbox.south);
+\draw[zoom] (g4.north east) -- (g4.north east |- cellbox.south);
 \end{tikzpicture}
 \end{document}

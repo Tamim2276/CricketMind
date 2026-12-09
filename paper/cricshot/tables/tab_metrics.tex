@@ -1,0 +1,19 @@
+% Written by tools/paper_figures.py from the test reports and probabilities.
+\begin{table}[tbp]
+\centering
+\caption{Further test metrics on the match-level split. The members are scored as they vote (three runs, clip and mirror image). ECE is the expected calibration error over ten confidence bins; it needs probabilities, which were not kept for the CricShotNet test run.}
+\label{tab:metrics}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Model & Top-1 & Balanced & Macro & Weighted & Cohen's & MCC & ECE \\
+ & (\%) & acc.\ (\%) & F1 & F1 & $\kappa$ & & (\%) \\
+\midrule
+CricShotNet (rebuilt) & 75.23 & 73.67 & 0.731 & 0.749 & 0.731 & 0.731 & -- \\
+MViTv2-S (C06) & 83.76 & 82.70 & 0.835 & 0.837 & 0.823 & 0.823 & 8.52 \\
+Multi-scale hybrid (F02) & 82.49 & 81.51 & 0.816 & 0.824 & 0.809 & 0.810 & 6.73 \\
+\textbf{Ensemble} & 84.82 & 83.75 & 0.843 & 0.848 & 0.835 & 0.835 & 4.19 \\
+\bottomrule
+\end{tabular}
+\end{table}

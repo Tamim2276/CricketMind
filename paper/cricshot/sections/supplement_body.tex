@@ -7,8 +7,8 @@ Before choosing the two members of the final system, we screened 68 models
 in ten families. All of them were trained on both splits with the recipe of
 the main paper (Adam with a learning rate of $10^{-4}$, batches of four clips,
 horizontal flips) and from the same crops. Each model has an identifier made
-of its family letter and a number, and these identifiers are used in
-Table~\ref{tab:all_results}.
+of its family letter and a number; the main paper lists the results of every
+one of them in its table of all experiments.
 
 \paragraph{Frame models (A, B, D, F, P, R).} A frame model looks at the clip
 one picture at a time (Fig.~\ref{fig:frame_models}). An image backbone turns
@@ -47,7 +47,7 @@ the RGB frames. W02 to W04 read trajectories of the bat and the ball built
 with the dataset authors' detector; W04 joins bat, ball and pose into 114
 values per frame.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
   \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{fig_frame_models.pdf}
   \caption{Frame models in the screening. One image backbone turns each of
@@ -58,7 +58,7 @@ values per frame.
   \label{fig:frame_models}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
   \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{fig_video_models.pdf}
   \caption{Video models in the screening. (a)~The clip is resampled to the
@@ -70,7 +70,7 @@ values per frame.
   \label{fig:video_models}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
   \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{fig_pose_tracks.pdf}
   \caption{Pose and trajectory models in the screening. (a)~MediaPipe's 33
@@ -83,13 +83,3 @@ values per frame.
 \end{figure}
 
 \input{tables/tab_models}
-
-\clearpage
-\section{All results}\label{sup:all_results}
-
-Table~\ref{tab:all_results} lists every model we trained, with its top-1
-accuracy on the validation and test sets of both splits. The T rows are the
-tuning runs described in the main paper; they were run on the match-level
-split only.
-
-\input{tables/tab_all_results}
