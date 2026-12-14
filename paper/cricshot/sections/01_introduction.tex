@@ -60,10 +60,10 @@ segmentation mask and classifies the clip with EfficientNetV2-S and a GRU,
 and they report 89.09\% accuracy on their test set.
 
 We first rebuilt CricShotNet from the detector and model file that Dihan
-et~al. released. It got 78.14\% of the original split's test clips right, a
-reliable baseline, but showed two problems. First, it could not learn even
-its training clips: at its best epoch it got only 77--84\% of them right,
-while our models reached 98--100\%. Encoding each frame separately and
+et~al. released. On the original split it got 78.14\% of the test clips
+right, a reliable baseline, but showed two problems. First, it could not
+learn even its training clips: at its best epoch it got only 83.5\% of them
+right, against 99.7\% for MViTv2-S and 98.6\% for F02. Encoding each frame separately and
 joining the frames only through a small GRU seems to miss much of the movement that
 separates one shot from another. Second, the original split keeps each shot
 type from a match together, but a match can still give other
