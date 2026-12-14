@@ -59,12 +59,14 @@ clips of 15 shot types cut from 534 match videos. Dihan et al. also released Cri
 segmentation mask and classifies the clip with EfficientNetV2-S and a GRU,
 and they report 89.09\% accuracy on their test set.
 
-We started by rebuilding CricShotNet as closely as we could, using the detector and the model file that Dihan et al. released. The rebuilt model reached
-78.14\% on the original split of the dataset and gave us a reliable baseline, but it also
-showed two problems. First, even at its best epoch it classified only about
-77\% of its own training clips correctly. Encoding each frame separately and
-joining the frames only through a small GRU seems to miss much of the
-movement that separates one shot from another. Second, that split keeps each shot type from a match together, but a match can still give other
+We first rebuilt CricShotNet from the detector and model file that Dihan
+et~al. released. It got 78.14\% of the original split's test clips right, a
+reliable baseline, but showed two problems. First, it could not learn even
+its training clips: at its best epoch it got only 77--84\% of them right,
+while our models reached 98--100\%. Encoding each frame separately and
+joining the frames only through a small GRU seems to miss much of the movement that
+separates one shot from another. Second, the original split keeps each shot
+type from a match together, but a match can still give other
 shots to both the training and the test set, and 382 of its 384 test matches
 do. A deployed system would mostly meet new matches, so we also built a split
 in which each match belongs to one subset only, and all main results in this
