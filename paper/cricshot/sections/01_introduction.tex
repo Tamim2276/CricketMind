@@ -16,9 +16,9 @@ ordinary video would make this kind of analysis cheap and widely available,
 which is why it has become a recurring topic in sports video
 analysis~\cite{thomas2017sports,wu2023sportsurvey}.
 
-Recognising a shot from video is, however, harder than recognising most of
-the everyday actions that video models are usually trained on. The main
-difficulties are the following.
+Recognising a shot from video is, however, harder than recognising most
+everyday actions that video models are usually trained on. The main
+difficulties are:
 \begin{itemize}
   \item \textbf{Fine-grained classes.} Many shots share most of their movement.
   A pull and a hook are both cross-bat shots to a short ball, hit to the leg
@@ -29,10 +29,10 @@ difficulties are the following.
   \item \textbf{Mirror-image batting.} Left-handed batters play the mirror
   image of every shot, so the same class appears in two forms that look
   opposite on screen.
-  \item \textbf{A small subject in a busy frame.} The main broadcast camera
-  sits behind the bowler. The batter is small and shares the picture with the
-  non-striker, the wicketkeeper, fielders, the crowd and on-screen graphics,
-  and the bat and ball are smaller still.
+  \item \textbf{A small subject in a busy frame.} The main camera sits
+  behind the bowler. The batter is small and shares the picture with the
+  non-striker, wicketkeeper, fielders, crowd and on-screen graphics, and the
+  bat and ball are smaller still.
   \item \textbf{Short and irregular clips.} A shot is over in about a second.
   Broadcast clips differ in length and frame rate, some contain repeated
   frames from frame-rate conversion, and the producer sometimes cuts to
@@ -63,9 +63,12 @@ We first rebuilt CricShotNet from the detector and model file that Dihan
 et~al. released. On the original split it got 78.14\% of the test clips
 right, a reliable baseline, but showed two problems. First, it could not
 learn even its training clips: at its best epoch it got only 83.5\% of them
-right, against 99.7\% for MViTv2-S and 98.6\% for F02. Encoding each frame separately and
-joining the frames only through a small GRU seems to miss much of the movement that
-separates one shot from another. Second, the original split keeps each shot
+right on the original split and 77.3\% on the match-level split described
+below, while our two models got over 98\% on both. This is a bad sign. A
+model sees its training clips again and again, so it should get nearly all
+of them right; when it cannot, the model itself is too weak for the task.
+Encoding each frame separately and joining the frames only through a small
+GRU seems to miss much of the movement that separates one shot from another. Second, the original split keeps each shot
 type from a match together, but a match can still give other
 shots to both the training and the test set, and 382 of its 384 test matches
 do. A deployed system would mostly meet new matches, so we also built a split
@@ -93,8 +96,8 @@ work are:
   80.47\% over three seeds, against 75.23\% for the rebuilt CricShotNet
   (Sections~\ref{sec:c06} and~\ref{sec:f02});
   \item an equal-weight ensemble with seed averaging and mirror-image
-  test-time augmentation that reaches 84.82\% accuracy, a macro-F1 score of
-  0.843 and better calibration than either model alone, designed on
+  test-time augmentation that reaches 84.82\% accuracy, a macro-F1 of 0.843
+  and better calibration than either model, designed on
   validation data and tested once (Sections~\ref{sec:ensemble}
   and~\ref{sec:main_results});
   \item a full match-level evaluation of CricShot10k, with the results of all
