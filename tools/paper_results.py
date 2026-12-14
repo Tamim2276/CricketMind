@@ -349,7 +349,7 @@ FAMILIES = [
     ("Temporal heads on frozen EfficientNetV2-S frames", [
         ("A01", "Mean pooling"),
         ("A02", "Max pooling"),
-        ("A03", "GRU-128 (the authors' head)"),
+        ("A03", "GRU-128 (CricShotNet's head)"),
         ("A04", "GRU-64"),
         ("A05", "BiGRU-128"),
         ("A06", "LSTM-64"),
@@ -383,7 +383,7 @@ FAMILIES = [
         ("V10", "DINOv2-B, per frame"),
     ]),
     ("Image backbones with GRU-128, fine-tuned", [
-        ("B01", "EfficientNetV2-S (the authors' model)"),
+        ("B01", "EfficientNetV2-S (CricShotNet)"),
         ("B02", "EfficientNetV2-B3"),
         ("B03", "Xception"),
         ("B04", "ConvNeXt-T"),
@@ -402,7 +402,7 @@ FAMILIES = [
         ("C07", "Video Swin-T"),
         ("C08", "VideoMAE-B"),
     ]),
-    ("Reproduction of the authors' method", [
+    ("Reproduction of the dataset authors' method", [
         ("R01", "Their recipe on their preprocessing"),
         ("R02", "Their recipe on our preprocessing"),
         ("R03", "Our B01 on their preprocessing"),
@@ -513,7 +513,7 @@ def all_results_table(final_report, path):
                  "(Table~\\ref{tab:main}).}\\label{tab:all_results}\\\\")
     header = []
     header.append("\\toprule")
-    header.append(" & & \\multicolumn{2}{c}{Author split} & "
+    header.append(" & & \\multicolumn{2}{c}{Original split} & "
                   "\\multicolumn{2}{c}{Match-level split} \\\\")
     header.append("\\cmidrule(lr){3-4}\\cmidrule(l){5-6}")
     header.append("ID & Model & Val & Test & Val & Test \\\\")

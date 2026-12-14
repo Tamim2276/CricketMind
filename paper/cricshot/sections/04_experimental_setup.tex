@@ -8,7 +8,7 @@ CricShotNet, we screened 68 candidates in ten families, all trained on both
 splits with the recipe of Table~\ref{tab:models}. They covered frozen
 pretrained features with a linear layer or a small MLP, 14 temporal heads on
 frozen frame features, classical classifiers, eight image and eight video
-backbones fine-tuned end to end, a port of the authors' training code, models
+backbones fine-tuned end to end, a port of the dataset authors' training code, models
 built on body pose and on bat and ball trajectories, motion inputs such as
 optical flow, and five changes to CricShotNet (Online Resource~1 describes
 each of them). On the validation set of the match-level split, MViTv2-S was
@@ -28,7 +28,7 @@ match-level split (Algorithm~\ref{alg:protocol}). Its test set, 1,970 clips
 from 102 matches used neither for training nor for selection, was evaluated
 once, after the final system had been fixed. Single runs use seed 42; for the
 two ensemble members we also trained seeds 1 and 2 and report the mean and
-standard deviation. Results on the author split only place our models beside
+standard deviation. Results on the original split only place our models beside
 the dataset paper (Section~\ref{sec:following}) and played no part in any
 decision.
 

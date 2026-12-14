@@ -4,14 +4,14 @@
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.95cm}>{\raggedright\arraybackslash}p{\dimexpr\textwidth-6.15cm-10\tabcolsep\relax}*{4}{>{\centering\arraybackslash}p{1.3cm}}@{}}
 \caption{Results of every experiment: top-1 accuracy (\%) on both splits. Single runs with seed 42, no test-time augmentation. Test scores were stored for every run but looked at only once, after the final system had been chosen on match-level validation. Runs marked $^{\dagger}$ were repeated with two more seeds (Table~\ref{tab:main}).}\label{tab:all_results}\\
 \toprule
- & & \multicolumn{2}{c}{Author split} & \multicolumn{2}{c}{Match-level split} \\
+ & & \multicolumn{2}{c}{Original split} & \multicolumn{2}{c}{Match-level split} \\
 \cmidrule(lr){3-4}\cmidrule(l){5-6}
 ID & Model & Val & Test & Val & Test \\
 \midrule
 \endfirsthead
 \multicolumn{6}{@{}l}{\textit{Table~\ref{tab:all_results}, continued}} \\
 \toprule
- & & \multicolumn{2}{c}{Author split} & \multicolumn{2}{c}{Match-level split} \\
+ & & \multicolumn{2}{c}{Original split} & \multicolumn{2}{c}{Match-level split} \\
 \cmidrule(lr){3-4}\cmidrule(l){5-6}
 ID & Model & Val & Test & Val & Test \\
 \midrule
@@ -28,7 +28,7 @@ P05 & CLIP ViT-B/16 & 39.14 & 38.11 & 42.96 & 44.92 \\
 \multicolumn{6}{@{}l}{\textit{Temporal heads on frozen EfficientNetV2-S frames}} \\
 A01 & Mean pooling & 52.78 & 52.13 & 58.19 & 55.18 \\
 A02 & Max pooling & 56.19 & 55.82 & 59.27 & 56.40 \\
-A03 & GRU-128 (the authors' head) & 51.96 & 50.05 & 54.11 & 52.79 \\
+A03 & GRU-128 (CricShotNet's head) & 51.96 & 50.05 & 54.11 & 52.79 \\
 A04 & GRU-64 & 52.53 & 51.11 & 49.52 & 46.55 \\
 A05 & BiGRU-128 & 55.93 & 52.68 & 56.15 & 52.89 \\
 A06 & LSTM-64 & 47.92 & 46.46 & 52.77 & 49.70 \\
@@ -62,7 +62,7 @@ V09 & CLIP ViT-B/16, per frame & 46.46 & 45.24 & 49.71 & 49.70 \\
 V10 & DINOv2-B, per frame & 61.36 & 62.45 & 64.18 & 65.94 \\
 \addlinespace
 \multicolumn{6}{@{}l}{\textit{Image backbones with GRU-128, fine-tuned}} \\
-B01 & EfficientNetV2-S (the authors' model) & 79.23 & 78.14 & 77.69 & 75.23 \\
+B01 & EfficientNetV2-S (CricShotNet) & 79.23 & 78.14 & 77.69 & 75.23 \\
 B02 & EfficientNetV2-B3 & 77.02 & 76.82 & 78.84 & 78.48 \\
 B03 & Xception & 79.92 & 78.09 & 80.82 & 80.20 \\
 B04 & ConvNeXt-T & 80.24 & 80.92 & 81.52 & 79.75 \\
@@ -81,7 +81,7 @@ C06$^{\dagger}$ & MViTv2-S & 83.40 & 82.79 & 84.51 & 82.13 \\
 C07 & Video Swin-T & 81.31 & 79.55 & 82.03 & 79.19 \\
 C08 & VideoMAE-B & 80.87 & 81.38 & 82.92 & 82.28 \\
 \addlinespace
-\multicolumn{6}{@{}l}{\textit{Reproduction of the authors' method}} \\
+\multicolumn{6}{@{}l}{\textit{Reproduction of the dataset authors' method}} \\
 R01 & Their recipe on their preprocessing & 76.77 & 75.96 & 77.44 & 75.69 \\
 R02 & Their recipe on our preprocessing & 79.17 & 79.20 & 78.65 & 79.54 \\
 R03 & Our B01 on their preprocessing & 75.44 & 76.01 & 78.14 & 75.89 \\

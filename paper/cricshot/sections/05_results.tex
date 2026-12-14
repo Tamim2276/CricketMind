@@ -81,28 +81,25 @@ leaving the clear ones to the system.
   \label{fig:reliability}
 \end{figure}
 
-\subsection{Comparison with CricShotNet on the author split}\label{sec:following}
+\subsection{Comparison with CricShotNet on the original split}\label{sec:following}
 
-Table~\ref{tab:following} shows what we obtained by following CricShotNet on
-its authors' split. We did not reach the published 89.09\%. Our rebuilt
-classifier scored 78.14\%, and a port of the authors' training code, run on a
+Table~\ref{tab:following} shows what we obtained by following CricShotNet on the original split. We did not reach the published 89.09\%. Our rebuilt
+classifier scored 78.14\%, and a port of the dataset authors' training code, run on a
 copy of their cropping, scored 75.96\%. Adding the segmentation overlay as the
-paper describes it did not help (76.97\%). The authors' released classifier
-weights, run on our crops with the overlay, reached only 43.22\% on the same
+paper describes it did not help (76.97\%). The classifier weights released with the dataset, run on our crops with the overlay, reached only 43.22\% on the same
 test clips, so the classifier is very sensitive to the exact form of its
-input. The authors' notebooks draw a new box around the striker and the bat
+input. The dataset authors' notebooks draw a new box around the striker and the bat
 in every frame and stretch it to 224\,$\times$\,224 without keeping the
 aspect ratio, while our pipeline keeps one smooth square box. We believe the
 remaining gap lies in preprocessing details of this kind. For this reason we
 compare our models with the rebuilt CricShotNet, which sees the same crops,
 and not with the published figure. Measured this way, the gain holds on both
-splits: MViTv2-S improves on the rebuilt CricShotNet by 4.65 points on the
-author split and 6.90 on the match-level split, and F02 by 1.97 and 5.99
+splits: MViTv2-S improves on the rebuilt CricShotNet by 4.65 points on the original split and 6.90 on the match-level split, and F02 by 1.97 and 5.99
 points (single runs, seed 42).
 
 \begin{table}[tbp]
 \centering
-\caption{Results on the author split, which follows the protocol of the
+\caption{Results on the original split, which follows the protocol of the
 dataset paper. All rows but the first are our single runs (seed 42) on 1,976
 test clips.}
 \label{tab:following}
@@ -113,8 +110,8 @@ test clips.}
 Model & Input frames & Val (\%) & Test (\%) \\
 \midrule
 CricShotNet, as published~\cite{dihan2026cricshot10k} & their crops, mask overlay & -- & 89.09 \\
-Authors' training code, ported & replica of their crops & 76.77 & 75.96 \\
-Authors' training code, ported & our crops & 79.17 & 79.20 \\
+Original training code, ported & replica of their crops & 76.77 & 75.96 \\
+Original training code, ported & our crops & 79.17 & 79.20 \\
 CricShotNet (rebuilt) & our crops & 79.23 & 78.14 \\
 CricShotNet (rebuilt) & our crops, mask overlay & 76.07 & 76.97 \\
 MViTv2-S (C06) & our crops & 83.40 & 82.79 \\
@@ -160,7 +157,7 @@ pretraining matters more than whether the backbone sees time.
 \paragraph{Fine-tuned models} Fine-tuning the whole network was worth ten
 points or more. Eight image backbones under CricShotNet's GRU (B01--B08) gave
 75.2--80.2\%, with ConvNeXt-T the best on validation and Xception the best on
-test. The three reproductions of the authors' method (R01--R03) fell in the
+test. The three reproductions of the dataset authors' method (R01--R03) fell in the
 same range. Changing how the frames are read helped more than changing the
 backbone. Of the five changes to CricShotNet (F01--F05), the multi-scale
 features alone (F01) gave little, but together with a transformer over the

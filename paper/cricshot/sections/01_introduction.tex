@@ -55,19 +55,16 @@ layer~\cite{semwal2018cricket,foysal2019shotnet,sen2021cricshotclassify,ahmad202
 classify single images~\cite{dey2024shotvit}, or train classifiers on body
 keypoints~\cite{siddiqui2023cricket,datta2024cricket,shome2026pose}.
 CricShot10k~\cite{dihan2026cricshot10k} raised the scale to about 10,000
-clips of 15 shot types cut from 534 match videos. Its authors also released
-CricShotNet, which crops the batter with a YOLO11 detector, overlays a
+clips of 15 shot types cut from 534 match videos. Dihan et al. also released CricShotNet, which crops the batter with a YOLO11 detector, overlays a
 segmentation mask and classifies the clip with EfficientNetV2-S and a GRU,
 and they report 89.09\% accuracy on their test set.
 
-We started by rebuilding CricShotNet as closely as we could, using the
-authors' detector and the model file they released. The rebuilt model reached
-78.14\% on the authors' split and gave us a reliable baseline, but it also
+We started by rebuilding CricShotNet as closely as we could, using the detector and the model file that Dihan et al. released. The rebuilt model reached
+78.14\% on the original split of the dataset and gave us a reliable baseline, but it also
 showed two problems. First, even at its best epoch it classified only about
 77\% of its own training clips correctly. Encoding each frame separately and
 joining the frames only through a small GRU seems to miss much of the
-movement that separates one shot from another. Second, the authors' split
-keeps each shot type from a match together, but a match can still give other
+movement that separates one shot from another. Second, that split keeps each shot type from a match together, but a match can still give other
 shots to both the training and the test set, and 382 of its 384 test matches
 do. A deployed system would mostly meet new matches, so we also built a split
 in which each match belongs to one subset only, and all main results in this
