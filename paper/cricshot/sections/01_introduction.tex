@@ -60,15 +60,15 @@ segmentation mask and classifies the clip with EfficientNetV2-S and a GRU,
 and they report 89.09\% accuracy on their test set.
 
 We first rebuilt CricShotNet from the detector and model file that Dihan
-et~al. released. On the original split it got 78.14\% of the test clips
-right, a reliable baseline, but showed two problems. First, it could not
-learn even its training clips: at its best epoch it got only 83.5\% of them
-right on the original split and 77.3\% on the match-level split described
-below, while our two models got over 98\% on both. This is a bad sign. A
-model sees its training clips again and again, so it should get nearly all
-of them right; when it cannot, the model itself is too weak for the task.
-Encoding each frame separately and joining the frames only through a small
-GRU seems to miss much of the movement that separates one shot from another. Second, the original split keeps each shot
+et~al. released. On the original split it reached a test accuracy of
+78.14\%, a reliable baseline, but showed two problems. First, it underfits:
+at its best epoch its training accuracy was only 83.5\% on the original
+split and 77.3\% on the match-level split described below, against more
+than 98\% for both of our models. Since every training clip is seen many
+times, accuracy this low signals high bias, which the usual remedies for
+overfitting, more data and stronger regularisation, do not fix. Encoding
+each frame separately and joining the frames only through a small GRU seems
+to discard much of the motion that separates one shot from another. Second, the original split keeps each shot
 type from a match together, but a match can still give other
 shots to both the training and the test set, and 382 of its 384 test matches
 do. A deployed system would mostly meet new matches, so we also built a split

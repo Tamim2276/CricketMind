@@ -8,7 +8,7 @@ crops and the training recipe, yet the hybrid is five to six points more
 accurate on unseen matches. The difference lies in what each model is allowed
 to see. CricShotNet keeps only the coarse last feature map of each frame and
 relies on a 128-unit GRU to remember the stroke; its training curve shows that
-it cannot even fit its training data well. F02 keeps finer maps and compares
+it underfits. F02 keeps finer maps and compares
 every frame with every other. The screening points the same way: with frozen
 features, attention and convolution over time beat the GRU by 14 to 17 points.
 MViTv2-S goes further and mixes space and time from its first layer. Its
