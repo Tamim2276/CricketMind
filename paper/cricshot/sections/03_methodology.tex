@@ -449,14 +449,17 @@ augmentation is a horizontal flip, for the same reason that mirroring works
 at test time. Table~\ref{tab:models} lists all settings.
 
 Figure~\ref{fig:curves} shows the training curves. Both proposed models fit
-the training set almost perfectly within 15 to 25 epochs. Their validation
-loss rises after the first few epochs while validation accuracy still
-improves or levels off. The models grow over-confident on the clips they get
-wrong well before they stop getting more clips right, which is why we choose
-the best epoch by accuracy rather than by loss. CricShotNet learns much more
-slowly and underfits: even at its best epoch it classifies only 77.3\% of the training
-clips of the match-level split correctly; the flattened frame vector and the small GRU seem to be its
-bottleneck. Section~\ref{sec:tuning_results} shows how the curves change with
+the training set almost perfectly within 15 to 25 epochs, but their
+validation accuracy stays about 15 points lower, so they overfit. Their
+validation loss rises after the first few epochs while validation accuracy
+still improves or levels off. The models grow over-confident on the clips
+they get wrong well before they stop getting more clips right, which is why
+we choose the best epoch by accuracy rather than by loss, and why averaging
+several runs helps (Section~\ref{sec:ensemble_results}). CricShotNet learns
+much more slowly and underfits: even at its best epoch its training accuracy
+on the match-level split is only 77.3\%, no higher than its validation
+accuracy (77.7\%); the flattened frame vector and the small GRU seem to be
+its bottleneck. Section~\ref{sec:tuning_results} shows how the curves change with
 the random seed and with each tuning change.
 
 \begin{algorithm}[tbp]

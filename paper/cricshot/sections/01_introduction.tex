@@ -63,9 +63,9 @@ We first rebuilt CricShotNet from the detector and model file that Dihan
 et~al. released. On the original split it reached a test accuracy of
 78.14\%, a reliable baseline, but showed two problems. First, it underfits:
 at its best epoch its training accuracy was only 83.5\% on the original
-split and 77.3\% on the match-level split described below, against more
-than 98\% for both of our models. Since every training clip is seen many
-times, accuracy this low signals high bias, which the usual remedies for
+split and 77.3\% on the match-level split described below. Since every
+training clip is seen many times, accuracy this low signals high bias,
+which the usual remedies for
 overfitting, more data and stronger regularisation, do not fix. Encoding
 each frame separately and joining the frames only through a small GRU seems
 to discard much of the motion that separates one shot from another. Second, the original split keeps each shot
@@ -82,7 +82,9 @@ together; we fine-tune all of it. The second keeps CricShotNet's
 frame-by-frame design but takes EfficientNetV2-S features from three depths
 and relates the 15 frames with a two-layer transformer instead of a GRU. Each
 model is trained with three seeds and applied to every clip and its mirror
-image, and the two then vote with equal weight. Both models, and the way they
+image, and the two then vote with equal weight. Unlike CricShotNet, they
+overfit rather than underfit (Section~\ref{sec:training}), and averaging
+reduces the resulting variance. Both models, and the way they
 are combined, were chosen from a screening of 68 candidate models and 27
 tuning runs, all judged on validation data. The main contributions of this
 work are:
